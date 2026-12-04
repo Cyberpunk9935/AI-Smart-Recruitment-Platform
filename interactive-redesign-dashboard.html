@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redesign Dashboard</title>
+    <style>
+        :root {
+            --primary: #3a86ff;
+            --secondary: #8338ec;
+            --accent: #ff006e;
+            --success: #38b000;
+            --warning: #ff9e00;
+            --bg-light: #ffffff;
+            --bg-dim: #f8f9fa;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --border: #e5e5e5;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --bg-light: #121212;
+                --bg-dim: #1a1a1a;
+                --text-primary: #ffffff;
+                --text-secondary: #a0a0a0;
+                --border: #333333;
+                color-scheme: dark;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-light);
+            color: var(--text-primary);
+            padding: 40px 24px;
+            max-width: 1400px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(56, 176, 0, 0.1);
+            color: var(--success);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .timeline {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin: 40px 0;
+        }
+
+        .phase {
+            background: var(--bg-dim);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            position: relative;
+        }
+
+        .phase::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 12px 12px 0 0;
+        }
+
+        .phase h3 {
+            color: var(--primary);
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+
+        .phase p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+        }
+
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin: 40px 0;
+        }
+
+        .skill-box {
+            background: var(--bg-dim);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .skill-box:hover {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(58, 134, 255, 0.1);
+        }
+
+        .skill-emoji {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .skill-name {
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+        }
+
+        .skill-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin: 40px 0;
+        }
+
+        .metric {
+            background: var(--bg-dim);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .section {
+            margin: 48px 0;
+            padding: 32px;
+            background: var(--bg-dim);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .section h2 {
+            font-size: 1.8rem;
+            margin-bottom: 24px;
+            color: var(--text-primary);
+        }
+
+        .checklist {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 12px;
+        }
+
+        .checklist li {
+            padding: 12px;
+            background: var(--bg-light);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .checklist li::before {
+            content: '☐ ';
+            color: var(--primary);
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .integration-map {
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 32px;
+            margin: 24px 0;
+            text-align: center;
+        }
+
+        .integration-map p {
+            color: var(--text-secondary);
+            margin: 12px 0;
+            line-height: 1.8;
+        }
+
+        .command-ref {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .command {
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .command-name {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .command-code {
+            font-family: 'Courier New', monospace;
+            background: var(--bg-dim);
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: var(--primary);
+            margin-bottom: 8px;
+            overflow-x: auto;
+        }
+
+        .command-use {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 48px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-weight: 600;
+            z-index: 1000;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .badge.success {
+            background: rgba(56, 176, 0, 0.1);
+            color: var(--success);
+        }
+
+        .badge.warning {
+            background: rgba(255, 158, 0, 0.1);
+            color: var(--warning);
+        }
+
+        .badge.primary {
+            background: rgba(58, 134, 255, 0.1);
+            color: var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .section {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" onclick="toggleTheme()">🌓</button>
+
+    <div class="header">
+        <h1>AI Smart Recruitment Redesign</h1>
+        <p class="subtitle">Comprehensive plan using all 9 Claude Code skills</p>
+        <div class="status">
+            ✓ Strategic Planning Complete • Ready for Implementation
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>📋 Overview</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 16px;">
+            This redesign coordinates all 9 installed Claude Code skills to systematically improve the platform across architecture, code quality, UX design, performance, and developer experience.
+        </p>
+        <div class="skills-grid">
+            <div class="skill-box">
+                <div class="skill-emoji">🦸</div>
+                <div class="skill-name">Superpowers</div>
+                <div class="skill-desc">TDD & systematic design</div>
+            </div>
+            <div class="skill-box">
+                <div class="skill-emoji">🔍</div>
+                <div class="skill-name">Code Review</div>
+                <div class="skill-desc">Quality & security</div>
+            </div>
+            <div class="skill-box">
+                <div class="skill-emoji">💾</div>
+                <div class="skill-name">Claude-Mem</div>
+                <div class="skill-desc">Learning & patterns</div>
+            </div>
+            <div class="skill-box">
+                <div class="skill-emoji">📚</div>
+                <div class="skill-name">Obsidian</div>
+                <div class="skill-desc">Knowledge vault</div>
+            </div>
+            <div class="skill-box">
+                <div class="skill-emoji">🎨</div>
+                <div class="skill-name">Awesome Design</div>
+                <div class="skill-desc">Component system</div>
+            </div>
+            <div class="skill-box">
+                <div class="skill-emoji">🚀</div>
+                <div class="skill-name">Vercel Skills</div>
+                <div class="skill-desc">Performance & deploy</div>
+            </div>
+            <div class="skill-box">
+                <div class="skill-emoji">✨</div>
+                <div class="skill-name">Taste Skill</div>
+                <div class="skill-desc">Visual excellence</div>
+            </div>
+            <div class="skill-box">
+                <div class="skill-emoji">🪶</div>
+                <div class="skill-name">Ponytail</div>
+                <div class="skill-desc">Code simplification</div>
+            </div>
+            <div class="skill-box">
+                <div class="skill-emoji">🍌</div>
+                <div class="skill-name">Banana Claude</div>
+                <div class="skill-desc">Advanced workflows</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>📅 10-Week Timeline</h2>
+        <div class="timeline">
+            <div class="phase">
+                <h3>Weeks 1-2</h3>
+                <p><strong>Foundation</strong></p>
+                <p>Testing infrastructure + security audit</p>
+                <p><span class="badge primary">Superpowers</span><span class="badge primary">Code Review</span></p>
+            </div>
+            <div class="phase">
+                <h3>Weeks 3-4</h3>
+                <p><strong>Architecture</strong></p>
+                <p>Design patterns + refactored services</p>
+                <p><span class="badge primary">Superpowers</span><span class="badge primary">Ponytail</span></p>
+            </div>
+            <div class="phase">
+                <h3>Weeks 5-6</h3>
+                <p><strong>Documentation & Design</strong></p>
+                <p>Knowledge vault + component library</p>
+                <p><span class="badge primary">Obsidian</span><span class="badge primary">Awesome Design</span></p>
+            </div>
+            <div class="phase">
+                <h3>Weeks 7-8</h3>
+                <p><strong>Optimization</strong></p>
+                <p>Performance tuning + bundle reduction</p>
+                <p><span class="badge primary">Vercel</span><span class="badge primary">Ponytail</span></p>
+            </div>
+            <div class="phase">
+                <h3>Weeks 9-10</h3>
+                <p><strong>Knowledge & Workflows</strong></p>
+                <p>Capture learnings + advanced workflows</p>
+                <p><span class="badge primary">Claude-Mem</span><span class="badge primary">Banana Claude</span></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>🎯 Success Metrics</h2>
+        <div class="metrics-grid">
+            <div class="metric">
+                <div class="metric-label">Code Coverage</div>
+                <div class="metric-value">85%+</div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">Lighthouse</div>
+                <div class="metric-value">90+</div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">TTI</div>
+                <div class="metric-value">&lt;3.5s</div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">Bundle Size</div>
+                <div class="metric-value">140KB</div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">Components</div>
+                <div class="metric-value">25+</div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">Documents</div>
+                <div class="metric-value">50+</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>🦸 Superpowers - TDD Cycle</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 20px;">
+            <strong>RED → GREEN → REFACTOR</strong> structure for systematic development
+        </p>
+        <ul class="checklist">
+            <li><strong>RED:</strong> Write 31 failing tests (Analytics, Matching, Scheduling, Alerts)</li>
+            <li><strong>GREEN:</strong> Implement Repository, Factory, and Observer patterns</li>
+            <li><strong>REFACTOR:</strong> Optimize code while maintaining 100% test pass rate</li>
+            <li><strong>Repository Pattern:</strong> Centralized data access layer</li>
+            <li><strong>Factory Pattern:</strong> Pluggable matching strategies (50-30-20 weighted)</li>
+            <li><strong>Observer Pattern:</strong> Event-driven real-time updates</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>🔍 Code Review Dimensions</h2>
+        <ul class="checklist">
+            <li><span class="badge success">✅</span> <strong>Security:</strong> Input validation, XSS, Auth/CORS</li>
+            <li><span class="badge success">✅</span> <strong>Performance:</strong> N+1 queries, bundle size, caching</li>
+            <li><span class="badge success">✅</span> <strong>Best Practices:</strong> TypeScript strict, error handling, SOLID</li>
+            <li><span class="badge success">✅</span> <strong>Accessibility:</strong> WCAG 2.1 AA, semantic HTML, keyboard nav</li>
+            <li><span class="badge warning">⚠️</span> <strong>Severity Levels:</strong> BLOCKING, IMPORTANT, NIT, PRAISE</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>💾 Claude-Mem Queries</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 20px;">Capture architectural decisions and learnings for future reference</p>
+        <div class="command-ref">
+            <div class="command">
+                <div class="command-name">Architecture Decisions</div>
+                <div class="command-code">mem-search: "multi-factor matching weights"</div>
+                <div class="command-use">Why 50-30-20? Trade-offs? Validation?</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Implementation Patterns</div>
+                <div class="command-code">mem-search: "websocket updates pattern"</div>
+                <div class="command-use">30-sec intervals, auto-reconnect, subscriptions</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Bug Solutions</div>
+                <div class="command-code">mem-search: "N+1 query problem"</div>
+                <div class="command-use">Past solutions, root causes, prevention</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Team Learnings</div>
+                <div class="command-code">mem-search: "candidate scoring accuracy"</div>
+                <div class="command-use">Experiments, success rates, A/B results</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>📚 Obsidian Vault Structure</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 20px;">PARA method: Projects, Areas, Resources, Archives</p>
+        <div class="command-ref">
+            <div class="command">
+                <div class="command-name">Projects</div>
+                <div class="command-code">Analytics Dashboard, Candidate Matching, Alert System</div>
+                <div class="command-use">Current active work with interconnected notes</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Areas</div>
+                <div class="command-code">Frontend, Backend, Infrastructure, HR Domain</div>
+                <div class="command-use">Ongoing knowledge by topic area</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Resources</div>
+                <div class="command-code">API Docs, Design System, Tool Guides</div>
+                <div class="command-use">Reference materials and standards</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Archives</div>
+                <div class="command-code">Completed Features, Lessons Learned</div>
+                <div class="command-use">Historical records and post-mortems</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>🎨 Design System Phases</h2>
+        <ul class="checklist">
+            <li><span class="badge primary">Phase 1:</span> Button, Card, Input, Select, Badge (Weeks 5-6)</li>
+            <li><span class="badge primary">Phase 2:</span> Table, Modal, Dropdown, Tabs, Accordion (Week 7)</li>
+            <li><span class="badge primary">Phase 3:</span> Charts, Progress, Stats, Timeline (Week 8)</li>
+            <li><span class="badge primary">Phase 4:</span> Forms, Loading, Empty, Error, Success (Week 9)</li>
+            <li><span class="badge success">Colors:</span> Primary (#3a86ff), Secondary (#8338ec), Success, Warning</li>
+            <li><span class="badge success">Typography:</span> Inter (headings), System UI (body), JetBrains Mono (code)</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>🚀 Performance Targets</h2>
+        <ul class="checklist">
+            <li><span class="badge success">Lighthouse:</span> 90+ (up from ~75)</li>
+            <li><span class="badge success">FCP:</span> &lt;1.5s (down from ~2.1s)</li>
+            <li><span class="badge success">LCP:</span> &lt;2.5s (down from ~3.2s)</li>
+            <li><span class="badge success">TTI:</span> &lt;3.5s (down from ~4.8s)</li>
+            <li><span class="badge success">Bundle:</span> 140KB gzipped (down from 250KB = 44% reduction)</li>
+            <li><span class="badge warning">Remove:</span> moment.js, lodash, axios (use native JS)</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>✨ Visual Refinements</h2>
+        <ul class="checklist">
+            <li><span class="badge success">Colors:</span> High contrast ✅ Colorblind-safe ✅ Adjust saturation -10-15%</li>
+            <li><span class="badge success">Typography:</span> Clear hierarchy ✅ Readable ✅ Professional pairing</li>
+            <li><span class="badge success">Cards:</span> Add subtle gradient overlay for depth</li>
+            <li><span class="badge success">Hover:</span> Scale + glow + shadow for tactile feedback</li>
+            <li><span class="badge success">Transitions:</span> 200ms ease for all animations</li>
+            <li><span class="badge success">Dark Mode:</span> Fully tested and optimized</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>🪶 Code Simplification</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 20px;">
+            <strong>44% bundle reduction</strong> through DRY patterns and dependency audit
+        </p>
+        <ul class="checklist">
+            <li>Analytics Service: 180 → 40 lines (78% reduction)</li>
+            <li>Alert Service: 150 → 40 lines (73% reduction)</li>
+            <li>Frontend Components: Remove nested ternaries, extract helpers</li>
+            <li>Use constants for repeated patterns</li>
+            <li>Strategy pattern for pluggable implementations</li>
+            <li>Factory pattern for object creation</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>🍌 Advanced Workflows</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 20px;">
+            Complex multi-step analysis and automation
+        </p>
+        <ul class="checklist">
+            <li><strong>Candidate Quality Scoring:</strong> Signals → Matching → Scoring → Ranking → Report</li>
+            <li><strong>Hiring Pipeline Optimization:</strong> Analyze → Bottlenecks → Recommendations → ROI</li>
+            <li><strong>Diversity & Inclusion Analysis:</strong> Demographics → Benchmark → Analysis → Action Plan</li>
+            <li><strong>Performance Investigation:</strong> Measure → Reproduce → Profile → Root Cause → Solution</li>
+            <li><strong>Architecture Decision:</strong> Trade-offs → Constraints → Options → Selection → Monitoring</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>⚡ Quick Command Reference</h2>
+        <div class="command-ref">
+            <div class="command">
+                <div class="command-name">Superpowers</div>
+                <div class="command-code">/plan</div>
+                <div class="command-use">Design with TDD methodology</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Code Review</div>
+                <div class="command-code">/code-review [file]</div>
+                <div class="command-use">Pre-commit quality check</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Claude-Mem</div>
+                <div class="command-code">mem-search: [query]</div>
+                <div class="command-use">Find past patterns</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Obsidian</div>
+                <div class="command-code">/obsidian</div>
+                <div class="command-use">Build knowledge vault</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Awesome Design</div>
+                <div class="command-code">design review: [comp]</div>
+                <div class="command-use">Check component consistency</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Vercel Skills</div>
+                <div class="command-code">/web-design-guidelines</div>
+                <div class="command-use">Optimize performance</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Taste</div>
+                <div class="command-code">taste review: [design]</div>
+                <div class="command-use">Visual harmony audit</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Ponytail</div>
+                <div class="command-code">ponytail - simplify [code]</div>
+                <div class="command-use">Reduce complexity</div>
+            </div>
+            <div class="command">
+                <div class="command-name">Banana Claude</div>
+                <div class="command-code">/banana</div>
+                <div class="command-use">Complex workflows</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p><strong>AI Smart Recruitment - Multi-Skill Redesign Plan</strong></p>
+        <p>Strategic Planning Complete • 10-Week Implementation Ready</p>
+        <p style="margin-top: 12px; font-size: 0.85rem;">All 9 Claude Code skills coordinated for systematic platform improvement</p>
+    </div>
+
+    <script>
+        function toggleTheme() {
+            const root = document.documentElement;
+            if (root.getAttribute('data-theme') === 'dark') {
+                root.removeAttribute('data-theme');
+            } else {
+                root.setAttribute('data-theme', 'dark');
+            }
+        }
+
+        // Add smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+</body>
+</html>

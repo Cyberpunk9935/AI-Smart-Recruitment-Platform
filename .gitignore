@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+**/node_modules/
+package-lock.json
+**/package-lock.json
+
+# Environment variables & secrets
+.env
+**/.env
+.env.local
+**/.env.local
+.env.*.local
+**/.env.*.local
+
+# Build outputs & caches
+.next/
+**/.next/
+dist/
+**/dist/
+build/
+**/build/
+*.tsbuildinfo
+**/*.tsbuildinfo
+coverage/
+**/coverage/
+
+# Local SQLite database & backups
+*.db
+*.db-journal
+*.db.backup
+*.db.bak_*
+backend/prisma/*.db*
+
+# Large media files (GitHub 100MB limit)
+background.mp4
+*.mp4
+
+# Logs & temp files
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+*.tmp
+temp/
+tmp/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

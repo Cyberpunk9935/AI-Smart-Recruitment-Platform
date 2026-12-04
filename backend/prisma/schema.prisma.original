@@ -1,0 +1,219 @@
+// This is your Prisma schema file.
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// User model for authentication
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  password  String
+  firstName String
+  lastName  String
+  role      String     @default("RECRUITER") // CANDIDATE | HR | RECRUITER | INTERVIEWER | ADMIN
+  company   String?
+  avatar    String?
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  // Relations
+  interviews Interview[] @relation("InterviewerInterviews")
+  createdJobs Job[]
+  createdCandidates Candidate[]
+
+  @@map("users")
+}
+
+// Candidate model
+model Candidate {
+  id          String   @id @default(cuid())
+  firstName   String
+  lastName    String
+  email       String   @unique
+  phone       String?
+  location    String?
+  resume      String?  // S3 URL
+  resumeText  String?  // Extracted text from resume
+  linkedIn    String?
+  portfolio   String?
+  skills      String?  // JSON string of skills array
+  experience  Int?     // Years of experience
+  score       Float?   // AI-calculated score
+  status      String   @default("NEW")
+  notes       String?
+  createdBy   String
+  creator     User     @relation(fields: [createdBy], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  applications Application[]
+  screenings   ScreeningResult[]
+  interviews   Interview[]
+
+  @@map("candidates")
+  @@index([status])
+  @@index([createdAt])
+}
+
+// Job model
+model Job {
+  id              String   @id @default(cuid())
+  title           String
+  description     String
+  requirements    String?  // JSON string of requirements array
+  skills          String?  // JSON string of skills array
+  location        String?
+  department      String
+  level           String   // Junior, Mid, Senior
+  salary_min      Float?
+  salary_max      Float?
+  currency        String   @default("USD")
+  status          String   @default("OPEN")
+  createdBy       String
+  creator         User     @relation(fields: [createdBy], references: [id])
+  postedDate      DateTime @default(now())
+  closingDate     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  applications    Application[]
+  screenings      ScreeningResult[]
+
+  @@map("jobs")
+  @@index([status])
+  @@index([createdAt])
+}
+
+// Application model
+model Application {
+  id          String   @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  jobId       String
+  job         Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status      String  @default("APPLIED")
+  appliedAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  notes       String?
+
+  // Relations
+  interviews  Interview[]
+
+  @@unique([candidateId, jobId])
+  @@map("applications")
+  @@index([status])
+  @@index([appliedAt])
+  @@index([candidateId, jobId])
+}
+
+// Interview model
+model Interview {
+  id              String   @id @default(cuid())
+  candidateId     String
+  candidate       Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  applicationId   String
+  application     Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  interviewerId   String
+  interviewer     User     @relation("InterviewerInterviews", fields: [interviewerId], references: [id])
+  type            String   @default("PHONE_SCREEN")
+  scheduledDate   DateTime
+  duration        Int?     // minutes
+  meetingLink     String?
+  feedbackScore   Float?   // 1-10
+  feedbackNotes   String?
+  status          String   @default("SCHEDULED")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("interviews")
+  @@index([scheduledDate])
+  @@index([status])
+}
+
+// Screening Result model
+model ScreeningResult {
+  id          String   @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  jobId       String
+  job         Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  score       Float    // 0-100
+  matchPercentage Float // % match with job
+  skillsMatched String? // JSON string of matched skills
+  skillsMissing String? // JSON string of missing skills
+  analysis    String   // AI analysis
+  recommendation String // Recommendation: STRONG_MATCH, MATCH, WEAK_MATCH, NO_MATCH
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([candidateId, jobId])
+  @@map("screening_results")
+  @@index([score])
+  @@index([createdAt])
+  @@index([candidateId])
+  @@index([jobId])
+  @@index([recommendation])
+}
+
+// Analytics model for recruitment metrics
+model Analytics {
+  id              String   @id @default(cuid())
+  jobId           String
+  date            DateTime @default(now())
+
+  // Funnel metrics
+  applications    Int      @default(0)
+  screened        Int      @default(0)
+  interviewed     Int      @default(0)
+  offered         Int      @default(0)
+  hired           Int      @default(0)
+
+  // Time metrics
+  timeToScreen    Int?     // days
+  timeToInterview Int?     // days
+  timeToOffer     Int?     // days
+
+  createdAt       DateTime @default(now())
+
+  @@map("analytics")
+  @@index([jobId])
+  @@index([date])
+}
+
+// Permission model for RBAC
+model Permission {
+  id          String   @id @default(cuid())
+  name        String   @unique  // e.g., "view_candidates", "create_jobs"
+  description String?
+  module      String   // e.g., "candidates", "jobs", "screening"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+  @@index([module])
+}
+
+// Role-Permission mapping model
+model RolePermission {
+  id           String   @id @default(cuid())
+  role         String   // CANDIDATE | HR | RECRUITER | INTERVIEWER | ADMIN
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  permissionId String
+  createdAt    DateTime @default(now())
+
+  @@unique([role, permissionId])
+  @@map("role_permissions")
+}

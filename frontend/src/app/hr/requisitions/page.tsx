@@ -1,0 +1,332 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import AppShell from '@/components/layout/AppShell';
+import { api } from '@/lib/api';
+import {
+  FileText,
+  CheckCircle2,
+  XCircle,
+  Plus,
+  Clock,
+  X,
+  Briefcase,
+} from 'lucide-react';
+
+interface RequisitionItem {
+  id: string;
+  title: string;
+  department: string;
+  hiringManager: string;
+  headcount: number;
+  status: 'Pending Approval' | 'Approved' | 'Rejected';
+  date: string;
+  jobId?: string;
+}
+
+export default function JobRequisitionsPage() {
+  const [requisitions, setRequisitions] = useState<RequisitionItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    title: '',
+    department: 'Engineering',
+    location: 'Remote',
+    level: 'SENIOR',
+    headcount: 1,
+    description: '',
+  });
+
+  useEffect(() => {
+    loadFromJobs();
+  }, []);
+
+  const loadFromJobs = async () => {
+    try {
+      setLoading(true);
+      const res = await api.getJobs({ limit: 50 });
+      const jobs = Array.isArray(res) ? res : (res as any)?.jobs || [];
+      const mapped: RequisitionItem[] = jobs.map((j: any) => ({
+        id: j.id,
+        jobId: j.id,
+        title: j.title,
+        department: j.department,
+        hiringManager: j.creator
+          ? `${j.creator.firstName} ${j.creator.lastName}`
+          : 'HR Lead',
+        headcount: j.vacancies || 1,
+        status:
+          j.status === 'OPEN'
+            ? 'Approved'
+            : j.status === 'CLOSED' || j.status === 'ARCHIVED'
+              ? 'Rejected'
+              : 'Pending Approval',
+        date: new Date(j.createdAt).toLocaleDateString(),
+      }));
+      setRequisitions(mapped);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load job requisitions');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleApprove = async (item: RequisitionItem) => {
+    try {
+      await api.updateJobStatus(item.id, 'OPEN');
+      await loadFromJobs();
+    } catch (err: any) {
+      setError(err.message || 'Failed to approve requisition');
+    }
+  };
+
+  const handleReject = async (item: RequisitionItem) => {
+    try {
+      await api.updateJobStatus(item.id, 'CLOSED');
+      await loadFromJobs();
+    } catch (err: any) {
+      setError(err.message || 'Failed to close requisition');
+    }
+  };
+
+  const handleCreateRequisition = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!form.title.trim() || form.title.trim().length < 2) {
+      setError('Requisition title must be at least 2 characters.');
+      return;
+    }
+    try {
+      setCreating(true);
+      await api.createJob({
+        title: form.title.trim(),
+        department: form.department,
+        location: form.location,
+        level: form.level,
+        vacancies: Math.max(1, Number(form.headcount) || 1),
+        description:
+          form.description.trim() ||
+          `Requisition for ${form.title.trim()} in ${form.department}.`,
+        skills: ['Communication', 'Domain Expertise'],
+        status: 'DRAFT',
+      });
+      setShowModal(false);
+      setForm({
+        title: '',
+        department: 'Engineering',
+        location: 'Remote',
+        level: 'SENIOR',
+        headcount: 1,
+        description: '',
+      });
+      await loadFromJobs();
+    } catch (err: any) {
+      setError(err.message || 'Failed to create requisition');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const pendingCount = requisitions.filter((r) => r.status === 'Pending Approval').length;
+  const approvedCount = requisitions.filter((r) => r.status === 'Approved').length;
+
+  return (
+    <ProtectedRoute allowedRoles={['HR', 'HIRING_MANAGER', 'ADMIN']}>
+      <AppShell>
+        <div className="space-y-6 pb-12 max-w-6xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-blue-950/40 via-slate-900/65 to-indigo-950/40 p-6 rounded-2xl border border-blue-900/30">
+            <div>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 uppercase font-semibold">
+                HR Approvals
+              </span>
+              <h1 className="text-2xl font-bold tracking-tight text-white mt-1">
+                Job Requisitions Management
+              </h1>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Review draft requisitions, approve headcount requests, and publish openings directly to candidates.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-lg shadow-blue-500/20 transition-all"
+            >
+              <Plus className="w-4 h-4" /> New Requisition
+            </button>
+          </div>
+
+          {error && (
+            <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
+              {error}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
+              <p className="text-xs text-slate-400">Total Requisitions</p>
+              <p className="text-2xl font-bold text-white">{requisitions.length}</p>
+            </div>
+            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
+              <p className="text-xs text-slate-400">Pending HR Approval (Drafts)</p>
+              <p className="text-2xl font-bold text-amber-400">{pendingCount}</p>
+            </div>
+            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
+              <p className="text-xs text-slate-400">Approved &amp; Published</p>
+              <p className="text-2xl font-bold text-emerald-400">{approvedCount}</p>
+            </div>
+          </div>
+
+          <div className="glass-panel rounded-2xl border border-slate-800 overflow-hidden text-xs">
+            <div className="p-4 border-b border-slate-800 font-semibold text-white flex items-center justify-between">
+              <span className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-blue-400" /> Requisitions Queue
+              </span>
+              <Link href="/jobs" className="text-blue-400 hover:underline flex items-center gap-1">
+                <Briefcase className="w-3.5 h-3.5" /> Open Full Job Manager
+              </Link>
+            </div>
+            {loading ? (
+              <p className="p-8 text-center text-slate-400">Loading requisitions...</p>
+            ) : requisitions.length === 0 ? (
+              <p className="p-8 text-center text-slate-400">No job requisitions found.</p>
+            ) : (
+              <div className="divide-y divide-slate-800/80">
+                {requisitions.map((req) => (
+                  <div
+                    key={req.id}
+                    className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-slate-900/40 transition-colors"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[10px] text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
+                          {req.id.slice(0, 10)}
+                        </span>
+                        <h3 className="font-bold text-white text-sm">{req.title}</h3>
+                      </div>
+                      <p className="text-slate-400">
+                        Department: <span className="text-slate-200">{req.department}</span> • Creator:{' '}
+                        <span className="text-slate-200">{req.hiringManager}</span> • Vacancies:{' '}
+                        <span className="text-slate-200 font-bold">{req.headcount}</span> • {req.date}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+                      <span
+                        className={`px-2.5 py-1 rounded-full font-semibold text-[10px] flex items-center gap-1 ${
+                          req.status === 'Approved'
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                            : req.status === 'Rejected'
+                              ? 'bg-red-500/20 text-red-300 border border-red-500/30'
+                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        }`}
+                      >
+                        {req.status === 'Approved' && <CheckCircle2 className="w-3 h-3" />}
+                        {req.status === 'Rejected' && <XCircle className="w-3 h-3" />}
+                        {req.status === 'Pending Approval' && <Clock className="w-3 h-3" />}
+                        {req.status}
+                      </span>
+                      {req.status === 'Pending Approval' && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleApprove(req)}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium transition-all"
+                          >
+                            Approve &amp; Publish
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleReject(req)}
+                            className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-medium transition-all"
+                          >
+                            Close
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {showModal && (
+          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="glass-panel w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl p-6 relative space-y-4 text-xs">
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="absolute top-4 right-4 text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <h2 className="text-lg font-bold text-white">New Job Requisition</h2>
+              <form onSubmit={handleCreateRequisition} className="space-y-3">
+                <div>
+                  <label className="block text-slate-300 mb-1">Role Title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.title}
+                    onChange={(e) => setForm({ ...form, title: e.target.value })}
+                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-slate-300 mb-1">Department</label>
+                    <input
+                      type="text"
+                      value={form.department}
+                      onChange={(e) => setForm({ ...form, department: e.target.value })}
+                      className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-300 mb-1">Headcount</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={form.headcount}
+                      onChange={(e) => setForm({ ...form, headcount: Number(e.target.value) })}
+                      className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-slate-300 mb-1">Justification / Description</label>
+                  <textarea
+                    rows={3}
+                    value={form.description}
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    className="w-full rounded-lg bg-slate-950 border border-slate-700 p-2.5 text-slate-100"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(false)}
+                    className="px-4 py-2 rounded-lg bg-slate-800 text-slate-300"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creating}
+                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                  >
+                    {creating ? 'Submitting...' : 'Submit Draft Requisition'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </AppShell>
+    </ProtectedRoute>
+  );
+}

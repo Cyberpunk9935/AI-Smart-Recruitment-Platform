@@ -1,0 +1,56 @@
+module.exports = {
+  preset: 'ts-jest',
+  testEnvironment: 'node',
+  roots: ['<rootDir>/src'],
+  testMatch: ['**/__tests__/**/*.test.ts'],
+  collectCoverageFrom: [
+    'src/services/**/*.ts',
+    '!src/**/*.d.ts',
+    '!src/index.ts',
+    '!src/server.ts',
+    '!src/**/__tests__/**',
+  ],
+  coverageThreshold: {
+    global: {
+      branches: 20,
+      functions: 20,
+      lines: 20,
+      statements: 20,
+    },
+  },
+  modulePaths: ['<rootDir>/src'],
+  moduleNameMapper: {
+    '^@config/(.*)$': '<rootDir>/src/config/$1',
+    '^@middleware/(.*)$': '<rootDir>/src/middleware/$1',
+    '^@services/(.*)$': '<rootDir>/src/services/$1',
+    '^@controllers/(.*)$': '<rootDir>/src/controllers/$1',
+    '^@routes/(.*)$': '<rootDir>/src/routes/$1',
+    '^@utils/(.*)$': '<rootDir>/src/utils/$1',
+    '^@models/(.*)$': '<rootDir>/src/models/$1',
+    '^@validators$': '<rootDir>/src/validators/index',
+    '^@/(.*)$': '<rootDir>/src/$1',
+  },
+  testPathIgnorePatterns: ['/node_modules/', '/dist/'],
+  moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
+  setupFilesAfterEnv: ['<rootDir>/src/__tests__/setup.ts'],
+  testTimeout: 10000,
+  verbose: true,
+  globals: {
+    'ts-jest': {
+      tsconfig: {
+        baseUrl: './src',
+        paths: {
+          '@/*': ['./*'],
+          '@config/*': ['./config/*'],
+          '@middleware/*': ['./middleware/*'],
+          '@services/*': ['./services/*'],
+          '@controllers/*': ['./controllers/*'],
+          '@routes/*': ['./routes/*'],
+          '@utils/*': ['./utils/*'],
+          '@models/*': ['./models/*'],
+          '@validators': ['./validators/index'],
+        },
+      },
+    },
+  },
+};

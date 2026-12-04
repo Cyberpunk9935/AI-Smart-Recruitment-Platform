@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Baseline Code Review Report</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --fg: #1e293b;
+      --accent: #3b82f6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --critical: #ef4444;
+      --muted: #64748b;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text-secondary: #475569;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f172a;
+        --fg: #f1f5f9;
+        --accent: #60a5fa;
+        --success: #34d399;
+        --warning: #fbbf24;
+        --critical: #f87171;
+        --muted: #94a3b8;
+        --surface: #1e293b;
+        --border: #334155;
+        --text-secondary: #cbd5e1;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0f172a;
+      --fg: #f1f5f9;
+      --accent: #60a5fa;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --critical: #f87171;
+      --muted: #94a3b8;
+      --surface: #1e293b;
+      --border: #334155;
+      --text-secondary: #cbd5e1;
+      color-scheme: dark;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.6;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 40px;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+    }
+
+    .summary-card-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .summary-value {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .summary-detail {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .score-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    .score-critical {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--critical);
+    }
+
+    .score-warning {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+    }
+
+    .score-good {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+    }
+
+    .review-section {
+      margin-bottom: 48px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .dimension-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--accent);
+    }
+
+    .service-review {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .service-name {
+      font-size: 1.125rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .review-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .review-dimension {
+      padding: 16px;
+      border-radius: 6px;
+      background: var(--bg);
+      border-left: 4px solid var(--border);
+    }
+
+    .review-dimension.critical {
+      background: rgba(239, 68, 68, 0.05);
+      border-left-color: var(--critical);
+    }
+
+    .review-dimension.warning {
+      background: rgba(245, 158, 11, 0.05);
+      border-left-color: var(--warning);
+    }
+
+    .review-dimension.good {
+      background: rgba(16, 185, 129, 0.05);
+      border-left-color: var(--success);
+    }
+
+    .dimension-name {
+      font-weight: 600;
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .dimension-score {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .dimension-issues {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .issue-item {
+      margin: 8px 0;
+      padding-left: 12px;
+      border-left: 2px solid var(--border);
+    }
+
+    .issue-item.high {
+      border-left-color: var(--critical);
+      color: var(--critical);
+    }
+
+    .issue-item.medium {
+      border-left-color: var(--warning);
+      color: var(--warning);
+    }
+
+    .findings {
+      background: var(--surface);
+      border-left: 4px solid var(--accent);
+      padding: 20px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+    }
+
+    .findings-title {
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--accent);
+    }
+
+    .findings-list {
+      list-style: none;
+    }
+
+    .findings-list li {
+      padding: 8px 0;
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .findings-list li:before {
+      content: "→";
+      position: absolute;
+      left: 0;
+      color: var(--muted);
+    }
+
+    .priority-actions {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.05));
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 40px;
+    }
+
+    .priority-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .priority-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .priority-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      background: var(--surface);
+      border-radius: 6px;
+      border-left: 4px solid var(--critical);
+    }
+
+    .priority-item.high {
+      border-left-color: var(--critical);
+    }
+
+    .priority-item.medium {
+      border-left-color: var(--warning);
+    }
+
+    .priority-number {
+      font-weight: 700;
+      font-size: 1.125rem;
+      color: var(--accent);
+      min-width: 24px;
+    }
+
+    .priority-content {
+      flex: 1;
+    }
+
+    .priority-name {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .priority-description {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .metrics-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+    }
+
+    .metrics-table th {
+      background: var(--bg);
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 2px solid var(--border);
+    }
+
+    .metrics-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metrics-table tr:hover {
+      background: var(--bg);
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .status-critical {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--critical);
+    }
+
+    .status-warning {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+    }
+
+    .status-good {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+    }
+
+    .timeline {
+      display: grid;
+      gap: 16px;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 20px;
+      padding: 16px;
+      background: var(--surface);
+      border-radius: 6px;
+      border-left: 4px solid var(--accent);
+    }
+
+    .timeline-week {
+      font-weight: 600;
+      color: var(--accent);
+      font-size: 0.875rem;
+      text-transform: uppercase;
+    }
+
+    .timeline-task {
+      line-height: 1.5;
+    }
+
+    @media (max-width: 768px) {
+      h1 {
+        font-size: 1.875rem;
+      }
+
+      .review-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics-table {
+        font-size: 0.875rem;
+      }
+
+      .metrics-table th,
+      .metrics-table td {
+        padding: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔍 Baseline Code Review Report</h1>
+      <p class="subtitle">AI Smart Recruitment Platform – Quality Assessment Across 5 Dimensions</p>
+      <p style="color: var(--text-secondary); margin-bottom: 24px;">Generated: 2026-10-01 | Baseline for 10-Week Redesign Initiative</p>
+    </header>
+
+    <!-- Summary Grid -->
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="summary-card-title">Overall Score</div>
+        <div class="summary-value">62/100</div>
+        <span class="score-badge score-warning">Needs Work</span>
+        <div class="summary-detail" style="margin-top: 8px;">Solid foundation with critical gaps in security, performance, and testing</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-card-title">Security</div>
+        <div class="summary-value">55/100</div>
+        <span class="score-badge score-critical">High Risk</span>
+        <div class="summary-detail" style="margin-top: 8px;">Input validation, rate limiting gaps</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-card-title">Performance</div>
+        <div class="summary-value">58/100</div>
+        <span class="score-badge score-warning">Issues Found</span>
+        <div class="summary-detail" style="margin-top: 8px;">N+1 queries, bundle size concerns</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-card-title">Best Practices</div>
+        <div class="summary-value">68/100</div>
+        <span class="score-badge score-warning">Moderate</span>
+        <div class="summary-detail" style="margin-top: 8px;">Error handling solid, logging needed</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-card-title">Accessibility</div>
+        <div class="summary-value">72/100</div>
+        <span class="score-badge score-good">Good Start</span>
+        <div class="summary-detail" style="margin-top: 8px;">Frontend components WCAG 2.1 AA ready</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-card-title">Test Coverage</div>
+        <div class="summary-value">15/100</div>
+        <span class="score-badge score-critical">Critical Gap</span>
+        <div class="summary-detail" style="margin-top: 8px;">No test files found, 0% coverage</div>
+      </div>
+    </div>
+
+    <!-- Priority Actions -->
+    <div class="priority-actions">
+      <div class="priority-title">🚨 Top Priority Actions (Week 1-2)</div>
+      <div class="priority-list">
+        <div class="priority-item high">
+          <div class="priority-number">1</div>
+          <div class="priority-content">
+            <div class="priority-name">Implement Test Infrastructure</div>
+            <div class="priority-description">Add Jest/Vitest for backend, React Testing Library for frontend. Current 0% coverage is unacceptable for production.</div>
+          </div>
+        </div>
+        <div class="priority-item high">
+          <div class="priority-number">2</div>
+          <div class="priority-content">
+            <div class="priority-name">Add Input Validation Layer</div>
+            <div class="priority-description">Implement Zod or Joi for API request validation. Services currently accept raw input without sanitization.</div>
+          </div>
+        </div>
+        <div class="priority-item high">
+          <div class="priority-number">3</div>
+          <div class="priority-content">
+            <div class="priority-name">Fix N+1 Query Issues</div>
+            <div class="priority-description">Refactor analytics.service to batch queries. Current approach fetches data 3-4x per aggregation.</div>
+          </div>
+        </div>
+        <div class="priority-item medium">
+          <div class="priority-number">4</div>
+          <div class="priority-content">
+            <div class="priority-name">Add Rate Limiting</div>
+            <div class="priority-description">Implement express-rate-limit on all public endpoints. No protection against abuse currently.</div>
+          </div>
+        </div>
+        <div class="priority-item medium">
+          <div class="priority-number">5</div>
+          <div class="priority-content">
+            <div class="priority-name">Structured Logging</div>
+            <div class="priority-description">Replace console.log with Winston/Pino. Alert service uses console which won't work in production.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detailed Reviews by Service -->
+    <div class="review-section">
+      <div class="section-header">
+        <h2 class="section-title">Backend Services Review</h2>
+      </div>
+
+      <!-- Analytics Service -->
+      <div class="service-review">
+        <div class="service-name">
+          📊 analytics.service.ts
+          <span class="score-badge score-warning">62/100</span>
+        </div>
+        <div class="review-grid">
+          <div class="review-dimension critical">
+            <div class="dimension-name">Performance</div>
+            <div class="dimension-score">45/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">N+1 queries: `getDashboardSummary()` calls 5 separate methods, each with nested includes</div>
+              <div class="issue-item high">No pagination limits on `getAllScreenings()` - fetches 50 records every time</div>
+              <div class="issue-item medium">String parsing in memory (JSON.parse) for each record instead of database-level aggregation</div>
+            </div>
+          </div>
+          <div class="review-dimension warning">
+            <div class="dimension-name">Security</div>
+            <div class="dimension-score">65/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">No input validation on date parameters - could accept invalid dates</div>
+              <div class="issue-item medium">No rate limiting on analytics endpoints</div>
+            </div>
+          </div>
+          <div class="review-dimension good">
+            <div class="dimension-name">Best Practices</div>
+            <div class="dimension-score">70/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">Date utility functions properly used (date-fns)</div>
+              <div class="issue-item medium">Defensive null checks for calculations</div>
+            </div>
+          </div>
+          <div class="review-dimension warning">
+            <div class="dimension-name">Testing</div>
+            <div class="dimension-score">0/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">No test file exists</div>
+              <div class="issue-item high">Complex calculations need unit tests</div>
+            </div>
+          </div>
+        </div>
+        <div class="findings">
+          <div class="findings-title">Key Findings</div>
+          <ul class="findings-list">
+            <li>Dashboard loads could take 2-3 seconds with concurrent users</li>
+            <li>Need database views for pre-calculated metrics</li>
+            <li>Should implement caching strategy (Redis) for 30-second updates</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Candidate Service -->
+      <div class="service-review">
+        <div class="service-name">
+          👤 candidate.service.ts
+          <span class="score-badge score-warning">68/100</span>
+        </div>
+        <div class="review-grid">
+          <div class="review-dimension warning">
+            <div class="dimension-name">Security</div>
+            <div class="dimension-score">60/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">Search function vulnerable to partial string matching attacks</div>
+              <div class="issue-item medium">No validation on email format before storing</div>
+              <div class="issue-item medium">Skills stored as JSON string, no schema validation</div>
+            </div>
+          </div>
+          <div class="review-dimension good">
+            <div class="dimension-name">Performance</div>
+            <div class="dimension-score">75/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">Pagination implemented correctly</div>
+              <div class="issue-item medium">Consider index on email field for lookups</div>
+            </div>
+          </div>
+          <div class="review-dimension good">
+            <div class="dimension-name">Best Practices</div>
+            <div class="dimension-score">72/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">Good error messages</div>
+              <div class="issue-item medium">Logical separation of concerns</div>
+            </div>
+          </div>
+          <div class="review-dimension critical">
+            <div class="dimension-name">Testing</div>
+            <div class="dimension-score">0/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">No tests - CRUD operations need coverage</div>
+            </div>
+          </div>
+        </div>
+        <div class="findings">
+          <div class="findings-title">Key Findings</div>
+          <ul class="findings-list">
+            <li>Email uniqueness constraint prevents duplicate registrations (good)</li>
+            <li>JSON parsing/stringifying creates data type inconsistency</li>
+            <li>Should normalize skills to enum or separate table</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Application Service -->
+      <div class="service-review">
+        <div class="service-name">
+          📝 application.service.ts
+          <span class="score-badge score-warning">65/100</span>
+        </div>
+        <div class="review-grid">
+          <div class="review-dimension warning">
+            <div class="dimension-name">Security</div>
+            <div class="dimension-score">62/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">No authorization check - any user can update any application</div>
+              <div class="issue-item medium">status update syncs to candidate without audit trail</div>
+            </div>
+          </div>
+          <div class="review-dimension warning">
+            <div class="dimension-name">Performance</div>
+            <div class="dimension-score">68/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">Candidate status sync on each update is extra query</div>
+              <div class="issue-item medium">Large include selects could fetch unnecessary data</div>
+            </div>
+          </div>
+          <div class="review-dimension good">
+            <div class="dimension-name">Best Practices</div>
+            <div class="dimension-score">70/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">Duplicate prevention logic is solid</div>
+            </div>
+          </div>
+          <div class="review-dimension critical">
+            <div class="dimension-name">Testing</div>
+            <div class="dimension-score">0/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">No tests for duplicate prevention</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Job Service -->
+      <div class="service-review">
+        <div class="service-name">
+          💼 job.service.ts
+          <span class="score-badge score-good">72/100</span>
+        </div>
+        <div class="review-grid">
+          <div class="review-dimension good">
+            <div class="dimension-name">Security</div>
+            <div class="dimension-score">70/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">Search filter vulnerable to case-sensitivity bypasses</div>
+            </div>
+          </div>
+          <div class="review-dimension good">
+            <div class="dimension-name">Performance</div>
+            <div class="dimension-score">75/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">_count queries are efficient</div>
+            </div>
+          </div>
+          <div class="review-dimension good">
+            <div class="dimension-name">Best Practices</div>
+            <div class="dimension-score">75/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">Consistent formatting function</div>
+            </div>
+          </div>
+          <div class="review-dimension critical">
+            <div class="dimension-name">Testing</div>
+            <div class="dimension-score">0/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">No tests</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screening Service -->
+      <div class="service-review">
+        <div class="service-name">
+          🎯 screening.service.ts
+          <span class="score-badge score-warning">60/100</span>
+        </div>
+        <div class="review-grid">
+          <div class="review-dimension warning">
+            <div class="dimension-name">Security</div>
+            <div class="dimension-score">58/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">Resume text parsing vulnerable to injection if text comes from untrusted source</div>
+              <div class="issue-item medium">No rate limiting on screening endpoint (expensive operation)</div>
+            </div>
+          </div>
+          <div class="review-dimension critical">
+            <div class="dimension-name">Performance</div>
+            <div class="dimension-score">45/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">screenAllApplicantsForJob loops serially - should batch</div>
+              <div class="issue-item high">String operations on resume text is CPU intensive</div>
+              <div class="issue-item medium">Regex parsing of job description inefficient</div>
+            </div>
+          </div>
+          <div class="review-dimension good">
+            <div class="dimension-name">Best Practices</div>
+            <div class="dimension-score">75/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">AI logic well-documented and clear</div>
+              <div class="issue-item medium">Comprehensive comparison analysis</div>
+            </div>
+          </div>
+          <div class="review-dimension critical">
+            <div class="dimension-name">Testing</div>
+            <div class="dimension-score">0/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">Matching algorithm needs extensive test coverage</div>
+            </div>
+          </div>
+        </div>
+        <div class="findings">
+          <div class="findings-title">Key Findings</div>
+          <ul class="findings-list">
+            <li>AI matching weights (50%, 30%, 20%) should be configurable</li>
+            <li>Batch screening operation could timeout with 100+ applicants</li>
+            <li>Should implement job queuing for large operations</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Auth Service -->
+      <div class="service-review">
+        <div class="service-name">
+          🔐 auth.service.ts
+          <span class="score-badge score-warning">70/100</span>
+        </div>
+        <div class="review-grid">
+          <div class="review-dimension good">
+            <div class="dimension-name">Security</div>
+            <div class="dimension-score">75/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">bcryptjs salt rounds (10) is appropriate</div>
+              <div class="issue-item medium">No HTTPS enforcement at service layer (should be in middleware)</div>
+              <div class="issue-item medium">No token expiration/refresh logic</div>
+            </div>
+          </div>
+          <div class="review-dimension good">
+            <div class="dimension-name">Performance</div>
+            <div class="dimension-score">78/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">Async password comparison good</div>
+            </div>
+          </div>
+          <div class="review-dimension good">
+            <div class="dimension-name">Best Practices</div>
+            <div class="dimension-score">72/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">Good separation of register/login logic</div>
+              <div class="issue-item medium">Constant error messages prevent user enumeration (good)</div>
+            </div>
+          </div>
+          <div class="review-dimension critical">
+            <div class="dimension-name">Testing</div>
+            <div class="dimension-score">0/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">No tests for password hashing, duplicate user detection</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alert Service -->
+      <div class="service-review">
+        <div class="service-name">
+          🔔 alert.service.ts
+          <span class="score-badge score-warning">58/100</span>
+        </div>
+        <div class="review-grid">
+          <div class="review-dimension critical">
+            <div class="dimension-name">Security</div>
+            <div class="dimension-score">48/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">In-memory storage lost on restart - no persistence</div>
+              <div class="issue-item high">No authentication check on alert endpoints</div>
+              <div class="issue-item medium">console.log exposes alert details to logs</div>
+            </div>
+          </div>
+          <div class="review-dimension critical">
+            <div class="dimension-name">Performance</div>
+            <div class="dimension-score">42/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">Alert check calls full dashboard summary (expensive operation)</div>
+              <div class="issue-item high">Maps grow unbounded - memory leak risk</div>
+            </div>
+          </div>
+          <div class="review-dimension warning">
+            <div class="dimension-name">Best Practices</div>
+            <div class="dimension-score">62/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">Threshold config pattern is good but not persisted</div>
+              <div class="issue-item medium">Notification channels stubbed out (incomplete)</div>
+            </div>
+          </div>
+          <div class="review-dimension critical">
+            <div class="dimension-name">Testing</div>
+            <div class="dimension-score">0/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">No tests - alert logic is critical path</div>
+            </div>
+          </div>
+        </div>
+        <div class="findings">
+          <div class="findings-title">Key Findings</div>
+          <ul class="findings-list">
+            <li>MUST move alert storage to database</li>
+            <li>Email/Slack integrations are stubs - need real implementation</li>
+            <li>Memory leak: activeAlerts Map grows indefinitely</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Frontend Review -->
+    <div class="review-section">
+      <div class="section-header">
+        <h2 class="section-title">Frontend Components Review</h2>
+      </div>
+
+      <div class="service-review">
+        <div class="service-name">
+          📈 analytics/page.tsx
+          <span class="score-badge score-good">76/100</span>
+        </div>
+        <div class="review-grid">
+          <div class="review-dimension good">
+            <div class="dimension-name">Accessibility</div>
+            <div class="dimension-score">82/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">ARIA labels on icons (good)</div>
+              <div class="issue-item medium">Color contrast meets WCAG AA</div>
+              <div class="issue-item medium">Add alt text to charts for screen readers</div>
+            </div>
+          </div>
+          <div class="review-dimension warning">
+            <div class="dimension-name">Performance</div>
+            <div class="dimension-score">72/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">Large bundle: Recharts library (~40KB gzipped)</div>
+              <div class="issue-item medium">Socket.IO connection on every mount</div>
+              <div class="issue-item medium">Consider code splitting for charts</div>
+            </div>
+          </div>
+          <div class="review-dimension good">
+            <div class="dimension-name">Best Practices</div>
+            <div class="dimension-score">78/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item medium">Good React hooks patterns</div>
+              <div class="issue-item medium">Cleanup on unmount (socket disconnect)</div>
+              <div class="issue-item medium">Could extract card components to reduce duplication</div>
+            </div>
+          </div>
+          <div class="review-dimension critical">
+            <div class="dimension-name">Testing</div>
+            <div class="dimension-score">5/100</div>
+            <div class="dimension-issues">
+              <div class="issue-item high">No snapshot tests</div>
+              <div class="issue-item high">Socket.IO mock needed for unit tests</div>
+            </div>
+          </div>
+        </div>
+        <div class="findings">
+          <div class="findings-title">Key Findings</div>
+          <ul class="findings-list">
+            <li>Dashboard shows 4 tabs with good UX patterns (tab state management)</li>
+            <li>Alert system implemented but could use toast library (react-hot-toast)</li>
+            <li>Export functionality works but no progress feedback</li>
+            <li>Real-time socket subscription could be optimized to batch updates</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metrics Summary Table -->
+    <div class="review-section">
+      <div class="section-header">
+        <h2 class="section-title">Metrics Summary</h2>
+      </div>
+
+      <table class="metrics-table">
+        <thead>
+          <tr>
+            <th>Service/Component</th>
+            <th>Security</th>
+            <th>Performance</th>
+            <th>Best Practices</th>
+            <th>Testing</th>
+            <th>Overall</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>analytics.service.ts</strong></td>
+            <td><span class="status-badge status-warning">65</span></td>
+            <td><span class="status-badge status-critical">45</span></td>
+            <td><span class="status-badge status-good">70</span></td>
+            <td><span class="status-badge status-critical">0</span></td>
+            <td><span class="status-badge status-warning">62</span></td>
+          </tr>
+          <tr>
+            <td><strong>candidate.service.ts</strong></td>
+            <td><span class="status-badge status-warning">60</span></td>
+            <td><span class="status-badge status-good">75</span></td>
+            <td><span class="status-badge status-good">72</span></td>
+            <td><span class="status-badge status-critical">0</span></td>
+            <td><span class="status-badge status-warning">68</span></td>
+          </tr>
+          <tr>
+            <td><strong>application.service.ts</strong></td>
+            <td><span class="status-badge status-warning">62</span></td>
+            <td><span class="status-badge status-warning">68</span></td>
+            <td><span class="status-badge status-good">70</span></td>
+            <td><span class="status-badge status-critical">0</span></td>
+            <td><span class="status-badge status-warning">65</span></td>
+          </tr>
+          <tr>
+            <td><strong>job.service.ts</strong></td>
+            <td><span class="status-badge status-good">70</span></td>
+            <td><span class="status-badge status-good">75</span></td>
+            <td><span class="status-badge status-good">75</span></td>
+            <td><span class="status-badge status-critical">0</span></td>
+            <td><span class="status-badge status-good">72</span></td>
+          </tr>
+          <tr>
+            <td><strong>screening.service.ts</strong></td>
+            <td><span class="status-badge status-warning">58</span></td>
+            <td><span class="status-badge status-critical">45</span></td>
+            <td><span class="status-badge status-good">75</span></td>
+            <td><span class="status-badge status-critical">0</span></td>
+            <td><span class="status-badge status-warning">60</span></td>
+          </tr>
+          <tr>
+            <td><strong>auth.service.ts</strong></td>
+            <td><span class="status-badge status-good">75</span></td>
+            <td><span class="status-badge status-good">78</span></td>
+            <td><span class="status-badge status-good">72</span></td>
+            <td><span class="status-badge status-critical">0</span></td>
+            <td><span class="status-badge status-warning">70</span></td>
+          </tr>
+          <tr>
+            <td><strong>alert.service.ts</strong></td>
+            <td><span class="status-badge status-critical">48</span></td>
+            <td><span class="status-badge status-critical">42</span></td>
+            <td><span class="status-badge status-warning">62</span></td>
+            <td><span class="status-badge status-critical">0</span></td>
+            <td><span class="status-badge status-critical">58</span></td>
+          </tr>
+          <tr>
+            <td><strong>analytics/page.tsx</strong></td>
+            <td><span class="status-badge status-good">80</span></td>
+            <td><span class="status-badge status-warning">72</span></td>
+            <td><span class="status-badge status-good">78</span></td>
+            <td><span class="status-badge status-critical">5</span></td>
+            <td><span class="status-badge status-good">76</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 10-Week Timeline Integration -->
+    <div class="review-section">
+      <div class="section-header">
+        <h2 class="section-title">Redesign Integration Timeline</h2>
+      </div>
+
+      <div class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-week">Weeks 1-2<br><strong>Foundation</strong></div>
+          <div class="timeline-task">
+            <strong>Test Infrastructure & Security Hardening</strong><br>
+            • Set up Jest + React Testing Library<br>
+            • Add input validation with Zod<br>
+            • Fix alert service memory leak<br>
+            • Impact: Enables all future work
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-week">Weeks 3-4<br><strong>Performance</strong></div>
+          <div class="timeline-task">
+            <strong>Query Optimization & Caching</strong><br>
+            • Fix N+1 queries in analytics service<br>
+            • Implement Redis caching for metrics<br>
+            • Optimize screening batch operations<br>
+            • Target: 50% query reduction
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-week">Weeks 5-6<br><strong>Patterns</strong></div>
+          <div class="timeline-task">
+            <strong>Refactor to Design Patterns</strong><br>
+            • Repository pattern for data access<br>
+            • Strategy pattern for screening algorithms<br>
+            • Factory pattern for alert creation<br>
+            • Impact: 30% code reduction
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-week">Weeks 7-8<br><strong>Component Library</strong></div>
+          <div class="timeline-task">
+            <strong>Build Component System</strong><br>
+            • Create shadcn/ui component library<br>
+            • Extract analytics dashboard components<br>
+            • Design tokens & theming system<br>
+            • Reusability: 60%+ component usage
+          </div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-week">Weeks 9-10<br><strong>Polish</strong></div>
+          <div class="timeline-task">
+            <strong>Optimization & Documentation</strong><br>
+            • Bundle optimization (target: 140KB)<br>
+            • Lighthouse scores: 90+ all metrics<br>
+            • Complete test coverage: 80%+<br>
+            • Documentation & learnings capture
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="review-section">
+      <div class="section-header">
+        <h2 class="section-title">Strategic Recommendations</h2>
+      </div>
+
+      <div class="findings">
+        <div class="findings-title">🎯 Quick Wins (This Week)</div>
+        <ul class="findings-list">
+          <li>Add `.env.example` with required configuration</li>
+          <li>Move alert service storage to Postgres (temporary, then Redis)</li>
+          <li>Implement rate limiting on screening endpoint</li>
+          <li>Add error handling wrapper for async service methods</li>
+        </ul>
+      </div>
+
+      <div class="findings">
+        <div class="findings-title">📊 Medium-Term Improvements</div>
+        <ul class="findings-list">
+          <li>Migrate JSON string storage to proper database types</li>
+          <li>Implement database views for analytics pre-calculation</li>
+          <li>Add request logging middleware (Morgan + structured logging)</li>
+          <li>Create API documentation (Swagger/OpenAPI)</li>
+        </ul>
+      </div>
+
+      <div class="findings">
+        <div class="findings-title">🚀 Long-Term Initiatives</div>
+        <ul class="findings-list">
+          <li>Implement CQRS pattern for read-heavy analytics queries</li>
+          <li>Add event sourcing for audit trail</li>
+          <li>Build admin dashboard for threshold management</li>
+          <li>Implement feature flags for gradual rollouts</li>
+        </ul>
+      </div>
+
+      <div class="findings">
+        <div class="findings-title">📚 Documentation Gaps</div>
+        <ul class="findings-list">
+          <li>No API documentation (needed for frontend team)</li>
+          <li>No database schema documentation</li>
+          <li>AI matching algorithm not formally documented</li>
+          <li>No troubleshooting guide for production issues</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Critical Path Summary -->
+    <div class="review-section">
+      <div class="section-header">
+        <h2 class="section-title">Critical Path Items</h2>
+      </div>
+
+      <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px;">
+        <p style="margin-bottom: 16px; font-weight: 600;">These items must be addressed before scaling to 1000+ daily users:</p>
+
+        <table class="metrics-table">
+          <thead>
+            <tr>
+              <th>Issue</th>
+              <th>Current Risk</th>
+              <th>Timeline</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>No test coverage</td>
+              <td><span class="status-badge status-critical">CRITICAL</span></td>
+              <td>Week 1-2</td>
+            </tr>
+            <tr>
+              <td>Alert service memory leak</td>
+              <td><span class="status-badge status-critical">CRITICAL</span></td>
+              <td>Week 1</td>
+            </tr>
+            <tr>
+              <td>N+1 query issues in analytics</td>
+              <td><span class="status-badge status-warning">HIGH</span></td>
+              <td>Week 3-4</td>
+            </tr>
+            <tr>
+              <td>No input validation</td>
+              <td><span class="status-badge status-warning">HIGH</span></td>
+              <td>Week 1-2</td>
+            </tr>
+            <tr>
+              <td>No rate limiting</td>
+              <td><span class="status-badge status-warning">HIGH</span></td>
+              <td>Week 2</td>
+            </tr>
+            <tr>
+              <td>Screening batch operation timeout risk</td>
+              <td><span class="status-badge status-warning">HIGH</span></td>
+              <td>Week 3-4</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer style="margin-top: 60px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--text-secondary); font-size: 0.875rem;">
+      <p>This baseline assessment provides the foundation for your 10-week systematic redesign initiative. The identified issues align directly with the skill areas (TDD, Design Patterns, Component Library, Performance, Knowledge Management) in your comprehensive redesign guide.</p>
+      <p style="margin-top: 12px;">✅ Ready to begin Week 1: Test Infrastructure & Security Hardening</p>
+    </footer>
+  </div>
+</body>
+</html>

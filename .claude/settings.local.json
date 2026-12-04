@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(npx tsc --noEmit)",
+      "PowerShell(npx ts-node -r tsconfig-paths/register src/test-api.ts)",
+      "PowerShell(npm *)",
+      "PowerShell(\\(Get-Content \"C:\\\\Users\\\\ASUS\\\\Desktop\\\\AI Smart Recruitment\\\\backend\\\\src\\\\routes\\\\interview.routes.ts\" | Measure-Object -Line\\).Lines; \\(Get-Content \"C:\\\\Users\\\\ASUS\\\\Desktop\\\\AI Smart Recruitment\\\\backend\\\\src\\\\controllers\\\\interview.controller.ts\" | Measure-Object -Line\\).Lines; \\(Get-Content \"C:\\\\Users\\\\ASUS\\\\Desktop\\\\AI Smart Recruitment\\\\frontend\\\\src\\\\lib\\\\api.ts\" | Measure-Object -Line\\).Lines; \\(Get-Content \"C:\\\\Users\\\\ASUS\\\\Desktop\\\\AI Smart Recruitment\\\\frontend\\\\src\\\\app\\\\interviews\\\\page.tsx\" | Measure-Object -Line\\).Lines; \\(Get-Content \"C:\\\\Users\\\\ASUS\\\\Desktop\\\\AI Smart Recruitment\\\\frontend\\\\src\\\\types\\\\index.ts\" | Measure-Object -Line\\).Lines)",
+      "PowerShell(\\(Get-Content \"C:\\\\Users\\\\ASUS\\\\Desktop\\\\AI Smart Recruitment\\\\backend\\\\src\\\\services\\\\interview.service.ts\" | Measure-Object -Line\\).Lines)",
+      "mcp__ide__getDiagnostics",
+      "PowerShell(git clone --depth 1 https://github.com/nextlevelbuilder/ui-ux-pro-max-skill \"$HOME\\\\.claude\\\\skills\\\\ui-ux-pro-max-skill\")",
+      "PowerShell(Get-ChildItem *)",
+      "PowerShell(uipro init *)",
+      "PowerShell(python \"C:\\\\Users\\\\ASUS\\\\Desktop\\\\AI Smart Recruitment\\\\.claude\\\\skills\\\\ui-ux-pro-max\\\\scripts\\\\search.py\" --help)",
+      "PowerShell(Test-NetConnection *)",
+      "PowerShell(Get-NetTCPConnection *)",
+      "PowerShell(npx ts-node -r tsconfig-paths/register src/scripts/verify-flow.ts)",
+      "PowerShell(npx ts-node \"C:\\\\Users\\\\ASUS\\\\Desktop\\\\AI Smart Recruitment\\\\backend\\\\src\\\\scripts\\\\test-e2e-resume.ts\")",
+      "PowerShell(npx ts-node src/scripts/test-communication-engine.ts)",
+      "PowerShell(npx ts-node -r tsconfig-paths/register src/scripts/test-communication-engine.ts)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(mkdir -p ~/.claude/skills)",
+      "Read(//c/Users/ASUS/.claude/skills/**)",
+      "Bash(npm test *)",
+      "Bash(npx tsc *)",
+      "Bash(npm run *)",
+      "PowerShell(Move-Item *)"
+    ]
+  }
+}

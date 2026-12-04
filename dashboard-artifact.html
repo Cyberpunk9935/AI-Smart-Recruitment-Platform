@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Smart Recruitment Platform</title>
+    <style>
+        :root {
+            --primary: #3a86ff;
+            --primary-dark: #2667cc;
+            --secondary: #8338ec;
+            --accent: #ff006e;
+            --success: #38b000;
+            --warning: #ff9e00;
+            --danger: #ff0054;
+            --surface-light: #ffffff;
+            --surface-dim: #f8f9fa;
+            --surface-card: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --text-muted: #999999;
+            --border: #e5e5e5;
+            --border-hover: #d4d4d4;
+            --radius: 12px;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+            --transition: all 0.2s ease;
+            --spacing-xs: 8px;
+            --spacing-sm: 16px;
+            --spacing-md: 24px;
+            --spacing-lg: 32px;
+            --spacing-xl: 48px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --surface-light: #121212;
+                --surface-dim: #1a1a1a;
+                --surface-card: #242424;
+                --text-primary: #ffffff;
+                --text-secondary: #a0a0a0;
+                --text-muted: #666666;
+                --border: #333333;
+                --border-hover: #444444;
+                --shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+                --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.32);
+                color-scheme: dark;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --surface-light: #121212;
+            --surface-dim: #1a1a1a;
+            --surface-card: #242424;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --text-muted: #666666;
+            --border: #333333;
+            --border-hover: #444444;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.32);
+            color-scheme: dark;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background: var(--surface-light);
+            padding: var(--spacing-xl) var(--spacing-lg);
+            max-width: 1400px;
+            margin: 0 auto;
+            min-height: 100vh;
+        }
+
+        .container {
+            display: grid;
+            gap: var(--spacing-xl);
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding-bottom: var(--spacing-lg);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .header .subtitle {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Status Badge */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+            background: linear-gradient(135deg, var(--success), #28a745);
+            color: white;
+            padding: var(--spacing-xs) var(--spacing-md);
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-top: var(--spacing-md);
+        }
+
+        .status-badge::before {
+            content: '✓';
+            font-weight: bold;
+        }
+
+        /* Hero Stats */
+        .hero-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .stat-card {
+            background: var(--surface-card);
+            border-radius: var(--radius);
+            padding: var(--spacing-lg);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--border-hover);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+
+        .stat-card:nth-child(2)::before { background: linear-gradient(90deg, var(--secondary), var(--accent)); }
+        .stat-card:nth-child(3)::before { background: linear-gradient(90deg, var(--accent), #ff9e00); }
+        .stat-card:nth-child(4)::before { background: linear-gradient(90deg, #ff9e00, var(--success)); }
+
+        .stat-icon {
+            font-size: 2rem;
+            margin-bottom: var(--spacing-sm);
+            opacity: 0.8;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: var(--spacing-xs);
+            background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+        }
+
+        /* Feature Cards */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--spacing-lg);
+        }
+
+        .feature-card {
+            background: var(--surface-card);
+            border-radius: var(--radius);
+            padding: var(--spacing-lg);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            transition: var(--transition);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--border-hover);
+        }
+
+        .feature-header {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        .feature-icon.analytics { background: var(--primary); }
+        .feature-icon.skills { background: var(--secondary); }
+        .feature-icon.realtime { background: var(--accent); }
+        .feature-icon.alerts { background: var(--warning); }
+        .feature-icon.database { background: var(--success); }
+        .feature-icon.design { background: #8338ec; }
+
+        .feature-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .feature-description {
+            color: var(--text-secondary);
+            flex-grow: 1;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .feature-tech {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--spacing-xs);
+            margin-top: auto;
+        }
+
+        .tech-tag {
+            background: var(--surface-dim);
+            color: var(--text-secondary);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 1px solid var(--border);
+        }
+
+        /* Skills Showcase */
+        .skills-section {
+            margin-top: var(--spacing-xl);
+        }
+
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: var(--spacing-md);
+            margin-top: var(--spacing-lg);
+        }
+
+        .skill-item {
+            background: var(--surface-card);
+            border-radius: var(--radius);
+            padding: var(--spacing-md);
+            border: 1px solid var(--border);
+            transition: var(--transition);
+        }
+
+        .skill-item:hover {
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(58, 134, 255, 0.15);
+        }
+
+        .skill-name {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .skill-purpose {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .skill-activation {
+            font-size: 0.75rem;
+            font-family: 'Courier New', monospace;
+            background: var(--surface-dim);
+            padding: 6px 10px;
+            border-radius: 6px;
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        /* Funnel Visualization */
+        .funnel-visual {
+            margin-top: var(--spacing-xl);
+            background: var(--surface-card);
+            border-radius: var(--radius);
+            padding: var(--spacing-lg);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .funnel-header {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: var(--spacing-lg);
+            text-align: center;
+            color: var(--text-primary);
+        }
+
+        .funnel-stages {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: var(--spacing-sm);
+            position: relative;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .funnel-stage {
+            width: 100%;
+            padding: var(--spacing-lg);
+            background: linear-gradient(135deg, var(--surface-card), var(--surface-dim));
+            border-radius: var(--radius);
+            border: 2px solid var(--border);
+            position: relative;
+            transition: var(--transition);
+        }
+
+        .funnel-stage:hover {
+            border-color: var(--primary);
+            transform: scale(1.01);
+        }
+
+        .funnel-stage:nth-child(1) { width: 100%; border-left-color: var(--primary); }
+        .funnel-stage:nth-child(2) { width: 85%; border-left-color: var(--secondary); }
+        .funnel-stage:nth-child(3) { width: 70%; border-left-color: var(--accent); }
+        .funnel-stage:nth-child(4) { width: 55%; border-left-color: var(--warning); }
+        .funnel-stage:nth-child(5) { width: 40%; border-left-color: var(--success); }
+
+        .stage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .stage-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .stage-count {
+            background: var(--surface-dim);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        .stage-percentage {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        /* Live Status */
+        .live-status {
+            position: fixed;
+            bottom: var(--spacing-lg);
+            right: var(--spacing-lg);
+            background: var(--surface-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: var(--spacing-md);
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        .live-header {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .live-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .live-title {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .live-metric {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .metric-name {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .metric-value {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: var(--spacing-xl);
+            padding-top: var(--spacing-lg);
+            border-top: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: var(--spacing-lg) var(--spacing-md);
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .skills-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .live-status {
+                position: static;
+                margin-top: var(--spacing-lg);
+                max-width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .skills-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>AI Smart Recruitment Platform</h1>
+            <p class="subtitle">Enterprise-grade HR automation with AI-powered candidate matching, real-time analytics, and professional development workflow</p>
+            <div class="status-badge">Phase 1-3 Complete • All 9 Skills Installed • Dashboard Ready</div>
+        </header>
+
+        <div class="hero-stats">
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-value">10</div>
+                <div class="stat-label">Analytics Endpoints</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⚡</div>
+                <div class="stat-value">9</div>
+                <div class="stat-label">Claude Skills</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-value">6</div>
+                <div class="stat-label">Metrics Categories</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🚀</div>
+                <div class="stat-value">150+</div>
+                <div class="stat-label">Sample Records</div>
+            </div>
+        </div>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-header">
+                    <div class="feature-icon analytics">📈</div>
+                    <div class="feature-title">Analytics Dashboard</div>
+                </div>
+                <p class="feature-description">Comprehensive recruitment analytics with funnel conversion tracking, time-to-hire analysis, cost metrics, quality scoring, and diversity tracking across 6 departments.</p>
+                <div class="feature-tech">
+                    <span class="tech-tag">Recharts</span>
+                    <span class="tech-tag">TypeScript</span>
+                    <span class="tech-tag">Prisma</span>
+                    <span class="tech-tag">CSV/JSON Export</span>
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-header">
+                    <div class="feature-icon skills">🛠️</div>
+                    <div class="feature-title">9 Professional Skills</div>
+                </div>
+                <p class="feature-description">Complete Claude Code skill suite including Code Review, Superpowers (TDD), Claude-Mem, Claude-Obsidian, Awesome Design Skills, Vercel Guidelines, Taste, Ponytail, and Banana Claude.</p>
+                <div class="feature-tech">
+                    <span class="tech-tag">Code Quality</span>
+                    <span class="tech-tag">Memory</span>
+                    <span class="tech-tag">Design</span>
+                    <span class="tech-tag">Advanced</span>
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-header">
+                    <div class="feature-icon realtime">⚡</div>
+                    <div class="feature-title">Real-Time Updates</div>
+                </div>
+                <p class="feature-description">Live WebSocket streaming with Socket.IO integration, 30-second metric updates, auto-reconnect, and selective subscription support for dashboard metrics.</p>
+                <div class="feature-tech">
+                    <span class="tech-tag">Socket.IO</span>
+                    <span class="tech-tag">WebSockets</span>
+                    <span class="tech-tag">Real-time</span>
+                    <span class="tech-tag">Subscriptions</span>
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-header">
+                    <div class="feature-icon alerts">🚨</div>
+                    <div class="feature-title">Automated Alerts</div>
+                </div>
+                <p class="feature-description">Threshold-based monitoring with customizable alerts for conversion rates, cost per hire, time-to-hire, screening scores, and offer acceptance rates.</p>
+                <div class="feature-tech">
+                    <span class="tech-tag">Thresholds</span>
+                    <span class="tech-tag">Email/Slack</span>
+                    <span class="tech-tag">In-App</span>
+                    <span class="tech-tag">History</span>
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-header">
+                    <div class="feature-icon database">💾</div>
+                    <div class="feature-title">Sample Data Seeding</div>
+                </div>
+                <p class="feature-description">Realistic test data generation with 15 jobs, 80 candidates, 150 applications, 100 screening results, and 45 interviews across 6 departments.</p>
+                <div class="feature-tech">
+                    <span class="tech-tag">Prisma</span>
+                    <span class="tech-tag">PostgreSQL</span>
+                    <span class="tech-tag">Realistic Data</span>
+                    <span class="tech-tag">Testing</span>
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-header">
+                    <div class="feature-icon design">🎨</div>
+                    <div class="feature-title">Professional UI/UX</div>
+                </div>
+                <p class="feature-description">Production-quality dashboard with 4 tabbed views, 6 chart types, responsive design, dark mode support, and enterprise-grade navigation.</p>
+                <div class="feature-tech">
+                    <span class="tech-tag">Next.js 14</span>
+                    <span class="tech-tag">Tailwind</span>
+                    <span class="tech-tag">Lucide</span>
+                    <span class="tech-tag">Responsive</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="skills-section">
+            <h2 style="font-size: 2rem; font-weight: 700; margin-bottom: var(--spacing-md); text-align: center; color: var(--text-primary);">Your Complete Skill Arsenal</h2>
+            <p style="text-align: center; color: var(--text-secondary); max-width: 800px; margin: 0 auto var(--spacing-lg);">Professional-grade Claude Code skills for enhanced development workflow</p>
+
+            <div class="skills-grid">
+                <div class="skill-item">
+                    <div class="skill-name">Code Review Skill</div>
+                    <div class="skill-purpose">Professional code review across 20+ languages</div>
+                    <div class="skill-activation">/code-review [file]</div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-name">Superpowers</div>
+                    <div class="skill-purpose">Test-driven development methodology</div>
+                    <div class="skill-activation">/plan or "superpowers"</div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-name">Claude-Mem</div>
+                    <div class="skill-purpose">Persistent memory across sessions</div>
+                    <div class="skill-activation">mem-search: [query]</div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-name">Claude-Obsidian</div>
+                    <div class="skill-purpose">Local knowledge management vault</div>
+                    <div class="skill-activation">/obsidian</div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-name">Awesome Design Skills</div>
+                    <div class="skill-purpose">Professional design guidelines</div>
+                    <div class="skill-activation">design review: [component]</div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-name">Vercel Agent Skills</div>
+                    <div class="skill-purpose">Web design & deployment patterns</div>
+                    <div class="skill-activation">/web-design-guidelines</div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-name">Taste Skill</div>
+                    <div class="skill-purpose">Design aesthetics and visual harmony</div>
+                    <div class="skill-activation">taste review: [design]</div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-name">Ponytail</div>
+                    <div class="skill-purpose">Minimal, efficient solutions</div>
+                    <div class="skill-activation">ponytail - simplify</div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-name">Banana Claude</div>
+                    <div class="skill-purpose">Advanced capabilities</div>
+                    <div class="skill-activation">/banana</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="funnel-visual">
+            <div class="funnel-header">Recruitment Pipeline Funnel</div>
+            <div class="funnel-stages">
+                <div class="funnel-stage">
+                    <div class="stage-header">
+                        <div class="stage-name">Applications</div>
+                        <div class="stage-count">150</div>
+                    </div>
+                    <div class="stage-percentage">100% • All applications received</div>
+                </div>
+                <div class="funnel-stage">
+                    <div class="stage-header">
+                        <div class="stage-name">Screened</div>
+                        <div class="stage-count">120</div>
+                    </div>
+                    <div class="stage-percentage">80% • Initial screening complete</div>
+                </div>
+                <div class="funnel-stage">
+                    <div class="stage-header">
+                        <div class="stage-name">Interviewed</div>
+                        <div class="stage-count">45</div>
+                    </div>
+                    <div class="stage-percentage">30% • Technical interviews scheduled</div>
+                </div>
+                <div class="funnel-stage">
+                    <div class="stage-header">
+                        <div class="stage-name">Offered</div>
+                        <div class="stage-count">18</div>
+                    </div>
+                    <div class="stage-percentage">12% • Formal offers extended</div>
+                </div>
+                <div class="funnel-stage">
+                    <div class="stage-header">
+                        <div class="stage-name">Hired</div>
+                        <div class="stage-count">12</div>
+                    </div>
+                    <div class="stage-percentage">8% • Successful hires onboarded</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="live-status">
+            <div class="live-header">
+                <div class="live-indicator"></div>
+                <div class="live-title">Live Metrics</div>
+            </div>
+            <div class="live-metric">
+                <div class="metric-name">Total Candidates</div>
+                <div class="metric-value">80</div>
+            </div>
+            <div class="live-metric">
+                <div class="metric-name">Avg Time-to-Hire</div>
+                <div class="metric-value">42 days</div>
+            </div>
+            <div class="live-metric">
+                <div class="metric-name">Avg Screening Score</div>
+                <div class="metric-value">78/100</div>
+            </div>
+            <div class="live-metric">
+                <div class="metric-name">Cost Per Hire</div>
+                <div class="metric-value">$3,850</div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>AI Smart Recruitment Platform • Enterprise HR Automation • Version 1.0</p>
+            <p style="margin-top: var(--spacing-xs); font-size: 0.75rem; color: var(--text-muted);">
+                Analytics Dashboard Complete • 9 Skills Installed • Real-Time WebSockets • Sample Data Seeded
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Simulate live updates
+        function updateLiveMetrics() {
+            const metrics = document.querySelectorAll('.metric-value');
+            const variations = [-2, -1, 0, 1, 2];
+
+            metrics.forEach(metric => {
+                const current = metric.textContent;
+                if (current.includes('days')) {
+                    const days = parseInt(current);
+                    const change = variations[Math.floor(Math.random() * variations.length)];
+                    metric.textContent = Math.max(30, Math.min(60, days + change)) + ' days';
+                } else if (current.includes('$')) {
+                    const amount = parseInt(current.replace(/[$,]/g, ''));
+                    const change = variations[Math.floor(Math.random() * variations.length)] * 50;
+                    metric.textContent = '$' + (amount + change).toLocaleString();
+                } else if (current.includes('/')) {
+                    const [score, max] = current.split('/').map(Number);
+                    const change = variations[Math.floor(Math.random() * variations.length)];
+                    metric.textContent = Math.max(50, Math.min(95, score + change)) + '/' + max;
+                } else if (/^\d+$/.test(current)) {
+                    const num = parseInt(current);
+                    const change = variations[Math.floor(Math.random() * variations.length)];
+                    metric.textContent = Math.max(70, Math.min(85, num + change));
+                }
+            });
+        }
+
+        // Update every 30 seconds
+        setInterval(updateLiveMetrics, 30000);
+
+        // Initial pulse animation
+        document.querySelector('.live-indicator').style.animation = 'pulse 2s infinite';
+
+        // Add theme toggle
+        const themeToggle = document.createElement('button');
+        themeToggle.textContent = '🌓 Toggle Theme';
+        themeToggle.style.cssText = `
+            position: fixed;
+            top: var(--spacing-lg);
+            right: var(--spacing-lg);
+            background: var(--surface-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: var(--spacing-xs) var(--spacing-md);
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            z-index: 1000;
+            transition: var(--transition);
+        `;
+
+        themeToggle.addEventListener('mouseenter', () => {
+            themeToggle.style.transform = 'translateY(-2px)';
+            themeToggle.style.boxShadow = 'var(--shadow)';
+        });
+
+        themeToggle.addEventListener('mouseleave', () => {
+            themeToggle.style.transform = 'translateY(0)';
+            themeToggle.style.boxShadow = 'none';
+        });
+
+        themeToggle.addEventListener('click', () => {
+            const root = document.documentElement;
+            const currentTheme = root.getAttribute('data-theme');
+            if (currentTheme === 'dark') {
+                root.setAttribute('data-theme', 'light');
+                themeToggle.textContent = '🌓 Dark Mode';
+            } else {
+                root.setAttribute('data-theme', 'dark');
+                themeToggle.textContent = '🌓 Light Mode';
+            }
+        });
+
+        document.body.appendChild(themeToggle);
+
+        // Add hover animations for feature cards
+        const featureCards = document.querySelectorAll('.feature-card');
+        featureCards.forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                const icon = card.querySelector('.feature-icon');
+                icon.style.transform = 'scale(1.1) rotate(5deg)';
+            });
+
+            card.addEventListener('mouseleave', () => {
+                const icon = card.querySelector('.feature-icon');
+                icon.style.transform = 'scale(1) rotate(0)';
+            });
+        });
+
+        // Add skill item hover effects
+        const skillItems = document.querySelectorAll('.skill-item');
+        skillItems.forEach(item => {
+            item.addEventListener('mouseenter', () => {
+                const activation = item.querySelector('.skill-activation');
+                activation.style.transform = 'translateY(-2px)';
+                activation.style.boxShadow = '0 4px 8px rgba(0,0,0,0.1)';
+            });
+
+            item.addEventListener('mouseleave', () => {
+                const activation = item.querySelector('.skill-activation');
+                activation.style.transform = 'translateY(0)';
+                activation.style.boxShadow = 'none';
+            });
+        });
+    </script>
+</body>
+</html>

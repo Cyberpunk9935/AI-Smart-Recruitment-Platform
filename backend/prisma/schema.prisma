@@ -1,0 +1,496 @@
+// This is your Prisma schema file.
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// User model for authentication
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  password  String
+  firstName String
+  lastName  String
+  role      String     @default("RECRUITER") // CANDIDATE | HR | RECRUITER | INTERVIEWER | ADMIN
+  company   String?
+  avatar    String?
+  isActive  Boolean    @default(true)
+
+  // NEW FIELDS FOR RBAC
+  phone         String?
+  accountStatus String     @default("ACTIVE") // ACTIVE | PENDING_APPROVAL | REJECTED | SUSPENDED
+  requestedRole String?
+  approvalNotes String?
+  approvedBy    String?
+  approvedAt    DateTime?
+  candidateId   String?    @unique    // Link CANDIDATE user to their Candidate profile
+  candidate     Candidate? @relation("UserCandidate", fields: [candidateId], references: [id], onDelete: SetNull)
+  recruiter     Recruiter? // Opposite relation field (required by Prisma)
+  roleVersion   Int        @default(1) // For JWT token invalidation via exact equality check
+
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  // EXISTING RELATIONS (UNCHANGED)
+  interviews Interview[] @relation("InterviewerInterviews")
+  createdJobs Job[]
+  createdCandidates Candidate[]
+
+  @@map("users")
+}
+
+// Candidate model
+model Candidate {
+  id          String   @id @default(cuid())
+  firstName   String
+  lastName    String
+  email       String   @unique
+  phone       String?
+  location    String?
+  resume      String?  // S3 URL
+  resumeText  String?  // Extracted text from resume
+  linkedIn    String?
+  portfolio   String?
+  skills      String?  // JSON string of skills array
+  experience  Int?     // Years of experience
+  score       Float?   // AI-calculated score
+  status      String   @default("NEW")
+  notes       String?
+  createdBy   String
+  creator     User     @relation(fields: [createdBy], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // NEW RELATIONS FOR RBAC
+  bio               String?
+  education         String?
+  github            String?
+  savedJobIds       String?  // JSON string of bookmarked Job IDs
+  notificationPrefs String?  // JSON string of candidate preferences
+  linkedUser        User?    @relation("UserCandidate") // Opposite of User.candidate
+  recruiterAssignments RecruiterCandidateAssignment[]
+
+  // EXISTING RELATIONS (UNCHANGED)
+  applications Application[]
+  screenings   ScreeningResult[]
+  interviews   Interview[]
+  assessments  SkillAssessment[]
+
+  @@map("candidates")
+  @@index([status])
+  @@index([createdAt])
+}
+
+// Job model
+model Job {
+  id                 String    @id @default(cuid())
+  title              String
+  company            String?
+  description        String
+  requirements       String?   // JSON string of requirements array
+  skills             String?   // JSON string of skills array
+  preferredSkills    String?   // JSON string of preferred skills array
+  location           String?
+  workMode           String?   @default("REMOTE") // REMOTE | HYBRID | ON_SITE
+  employmentType     String?   @default("FULL_TIME") // FULL_TIME | PART_TIME | CONTRACT | INTERNSHIP
+  experienceRequired String?
+  education          String?
+  vacancies          Int       @default(1)
+  responsibilities   String?
+  eligibility        String?
+  recruitmentProcess String?
+  department         String
+  level              String    // ENTRY | MID | SENIOR | LEAD | EXECUTIVE
+  salary_min         Float?
+  salary_max         Float?
+  currency           String    @default("USD")
+  status             String    @default("OPEN") // DRAFT | OPEN | CLOSED | ON_HOLD | ARCHIVED
+  createdBy          String
+  creator            User      @relation(fields: [createdBy], references: [id])
+  postedDate         DateTime  @default(now())
+  closingDate        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  // NEW RELATIONS FOR RBAC
+  recruiters      RecruiterJobAssignment[]
+
+  // EXISTING RELATIONS (UNCHANGED)
+  applications    Application[]
+  screenings      ScreeningResult[]
+  assessments     SkillAssessment[]
+
+  @@map("jobs")
+  @@index([status])
+  @@index([createdAt])
+}
+
+// Application model
+model Application {
+  id          String   @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  jobId       String
+  job         Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status      String  @default("APPLIED")
+  appliedAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  notes       String?
+
+  // Relations
+  interviews  Interview[]
+
+  @@unique([candidateId, jobId])
+  @@map("applications")
+  @@index([status])
+  @@index([appliedAt])
+  @@index([candidateId, jobId])
+}
+
+// Interview model
+model Interview {
+  id              String   @id @default(cuid())
+  candidateId     String
+  candidate       Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  applicationId   String
+  application     Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  interviewerId   String
+  interviewer     User     @relation("InterviewerInterviews", fields: [interviewerId], references: [id])
+  type            String   @default("PHONE_SCREEN")
+  scheduledDate   DateTime
+  duration            Int?     // minutes
+  meetingLink         String?
+  feedbackScore       Float?   // 1-10
+  technicalScore      Float?   // 1-10
+  communicationScore  Float?   // 1-10
+  problemSolvingScore Float?   // 1-10
+  recommendation      String?  // STRONG_HIRE | HIRE | HOLD | NO_HIRE
+  feedbackNotes       String?
+  status              String   @default("SCHEDULED")
+  reminder24hSentAt   DateTime?
+  reminder1hSentAt    DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("interviews")
+  @@index([scheduledDate])
+  @@index([status])
+}
+
+// Screening Result model
+model ScreeningResult {
+  id          String   @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  jobId       String
+  job         Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  score       Float    // 0-100
+  matchPercentage Float // % match with job
+  skillsMatched String? // JSON string of matched skills
+  skillsMissing String? // JSON string of missing skills
+  analysis    String   // AI analysis
+  recommendation String // Recommendation: STRONG_MATCH, MATCH, WEAK_MATCH, NO_MATCH
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([candidateId, jobId])
+  @@map("screening_results")
+  @@index([score])
+  @@index([createdAt])
+  @@index([candidateId])
+  @@index([jobId])
+  @@index([recommendation])
+}
+
+// Analytics model for recruitment metrics
+model Analytics {
+  id              String   @id @default(cuid())
+  jobId           String
+  date            DateTime @default(now())
+
+  // Funnel metrics
+  applications    Int      @default(0)
+  screened        Int      @default(0)
+  interviewed     Int      @default(0)
+  offered         Int      @default(0)
+  hired           Int      @default(0)
+
+  // Time metrics
+  timeToScreen    Int?     // days
+  timeToInterview Int?     // days
+  timeToOffer     Int?     // days
+
+  createdAt       DateTime @default(now())
+
+  @@map("analytics")
+  @@index([jobId])
+  @@index([date])
+}
+
+// Permission model for RBAC
+model Permission {
+  id          String   @id @default(cuid())
+  name        String   @unique  // e.g., "view_candidates", "create_jobs"
+  description String?
+  module      String   // e.g., "candidates", "jobs", "screening"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+  @@index([module])
+}
+
+// Role-Permission mapping model
+model RolePermission {
+  id           String   @id @default(cuid())
+  role         String   // CANDIDATE | HR | RECRUITER | INTERVIEWER | ADMIN
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  permissionId String
+  createdAt    DateTime @default(now())
+
+  @@unique([role, permissionId])
+  @@map("role_permissions")
+}
+
+// ===== NEW MODELS FOR RBAC (4 models) =====
+
+// Recruiter model - one-to-one with User
+// Allows RECRUITER users to manage assignments to candidates and jobs
+model Recruiter {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  candidateAssignments RecruiterCandidateAssignment[]
+  jobAssignments       RecruiterJobAssignment[]
+
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("recruiters")
+}
+
+// Recruiter-Candidate assignment model
+// HR-approved explicit mapping: Recruiter can access Candidate
+// Enforced via @unique([recruiterId, candidateId]) composite key
+model RecruiterCandidateAssignment {
+  id          String   @id @default(cuid())
+  recruiterId String
+  recruiter   Recruiter @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  assignedAt  DateTime @default(now())
+
+  @@unique([recruiterId, candidateId])
+  @@map("recruiter_candidate_assignments")
+  @@index([candidateId])
+}
+
+// Recruiter-Job assignment model
+// Atomic with job creation via Prisma transaction
+// Enforced via @unique([recruiterId, jobId]) composite key
+model RecruiterJobAssignment {
+  id          String   @id @default(cuid())
+  recruiterId String
+  recruiter   Recruiter @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  jobId       String
+  job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  assignedAt  DateTime @default(now())
+
+  @@unique([recruiterId, jobId])
+  @@map("recruiter_job_assignments")
+  @@index([jobId])
+}
+
+// Audit log model - persistent security event logging with restricted PII
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?  // May be null for unauthenticated requests
+  userEmail  String?  // Email address (restricted PII - HR/ADMIN access)
+  role       String?
+  event      String   // UNAUTHORIZED, FORBIDDEN, ROLE_CHANGED, ACCOUNT_DEACTIVATED, etc.
+  endpoint   String   // "/api/candidates/123"
+  method     String   // GET, POST, PUT, DELETE, PATCH
+  statusCode Int
+  reason     String?  // "Not assigned to candidate", "Invalid token", etc.
+  timestamp  DateTime @default(now())
+  ipAddress  String?  // IP address (restricted PII - ADMIN only access)
+
+  @@map("audit_logs")
+  @@index([userId])
+  @@index([timestamp])
+  @@index([event])
+  @@index([statusCode])
+}
+
+// Onboarding plan for newly hired candidates
+model OnboardingPlan {
+  id                 String           @id @default(cuid())
+  candidateId        String?
+  applicationId      String?          @unique
+  candidateName      String
+  candidateEmail     String
+  roleTitle          String
+  department         String           @default("Engineering")
+  workModel          String           @default("REMOTE")
+  startDate          DateTime
+  status             String           @default("NOT_STARTED") // NOT_STARTED | IN_PROGRESS | READY | COMPLETED
+  progress           Int              @default(0)
+  mentorName         String?
+  mentorEmail        String?
+  welcomeEmailSent   Boolean          @default(false)
+  welcomeEmailSentAt DateTime?
+  welcomeScheduledAt DateTime?
+  notes              String?
+  tasks              OnboardingTask[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@map("onboarding_plans")
+  @@index([candidateId])
+  @@index([status])
+  @@index([startDate])
+}
+
+// Individual checklist provisioning tasks inside an OnboardingPlan
+model OnboardingTask {
+  id          String         @id @default(cuid())
+  planId      String
+  plan        OnboardingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  category    String         // IT_HARDWARE | WORKSPACE_ACCESS | COMPLIANCE_DOCS | PAYROLL_BENEFITS | TEAM_ORIENTATION
+  title       String
+  description String?
+  assignee    String         @default("HR Operations")
+  status      String         @default("PENDING") // PENDING | IN_PROGRESS | COMPLETED
+  dueDate     DateTime?
+  completedAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@map("onboarding_tasks")
+  @@index([planId])
+  @@index([status])
+  @@index([category])
+}
+
+// Cryptographically hashed, single-use, time-limited password reset tokens
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("password_reset_tokens")
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Admin-issued invitations for HR, Recruiter, and Interviewer onboarding
+model RoleInvitation {
+  id         String    @id @default(cuid())
+  email      String
+  role       String    // HR | RECRUITER | INTERVIEWER
+  tokenHash  String    @unique
+  invitedBy  String
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@map("role_invitations")
+  @@index([email])
+  @@index([role])
+}
+
+// Candidate onboarding documents uploaded by candidates and reviewed by HR
+model OnboardingDocument {
+  id          String   @id @default(cuid())
+  candidateId String
+  planId      String?
+  docType     String   // ID_PROOF | TAX_FORM | NDA | EDUCATION_CERT | BACKGROUND_CHECK | BANK_DETAILS | OTHER
+  fileName    String
+  fileUrl     String
+  notes       String?
+  status      String   @default("PENDING_REVIEW") // PENDING_REVIEW | APPROVED | REJECTED
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("onboarding_documents")
+  @@index([candidateId])
+  @@index([status])
+}
+
+// Persistent notifications per user/role
+model InAppNotification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("INFO") // INFO | SUCCESS | WARNING | ACTION
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("in_app_notifications")
+  @@index([userId])
+  @@index([isRead])
+}
+
+// Pre-interview skill assessments (MCQ & coding logic challenges)
+model SkillAssessment {
+  id              String    @id @default(cuid())
+  candidateId     String
+  candidate       Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  jobId           String
+  job             Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  applicationId   String?
+  tokenHash       String    @unique
+  title           String
+  difficulty      String    @default("MID") // ENTRY | MID | SENIOR | LEAD
+  durationMinutes Int       @default(25)
+  questionsJson   String    // JSON array of questions including options, correctIndex, explanation
+  answersJson     String?   // JSON object/array of candidate responses
+  scorePercentage Float?
+  correctCount    Int?
+  totalQuestions  Int       @default(0)
+  status          String    @default("PENDING") // PENDING | IN_PROGRESS | COMPLETED | EXPIRED
+  invitedBy       String?
+  expiresAt       DateTime
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("skill_assessments")
+  @@index([candidateId])
+  @@index([jobId])
+  @@index([status])
+}
+
+// One-time 6-digit email verification codes for candidate sign-up
+model EmailVerificationCode {
+  id        String    @id @default(cuid())
+  email     String
+  codeHash  String
+  purpose   String    @default("CANDIDATE_SIGNUP")
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  @@map("email_verification_codes")
+  @@index([email])
+}
