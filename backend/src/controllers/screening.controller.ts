@@ -1,7 +1,10 @@
 import { Response } from 'express';
 import { AuthRequest } from '@middleware/auth';
 import screeningService from '@services/screening.service';
-import { isInterviewerAssignedToCandidate } from '../utils/accessControl';
+import {
+  getAssignedCandidateIdsForInterviewer,
+  isInterviewerAssignedToCandidate,
+} from '../utils/accessControl';
 import { z } from 'zod';
 
 const screenCandidateSchema = z.object({
@@ -18,6 +21,15 @@ export class ScreeningController {
   async screenCandidate(req: AuthRequest, res: Response) {
     try {
       const validated = screenCandidateSchema.parse(req.body);
+      if (req.user?.role === 'INTERVIEWER') {
+        const allowed = await isInterviewerAssignedToCandidate(req.user.id, validated.candidateId);
+        if (!allowed) {
+          return res.status(403).json({
+            success: false,
+            error: 'Forbidden - Candidate is not assigned to your interviews',
+          });
+        }
+      }
       const result = await screeningService.screenCandidate(validated);
 
       res.status(200).json({
@@ -43,6 +55,16 @@ export class ScreeningController {
   async compareCandidates(req: AuthRequest, res: Response) {
     try {
       const validated = compareCandidatesSchema.parse(req.body);
+      if (req.user?.role === 'INTERVIEWER') {
+        const assignedSet = new Set(await getAssignedCandidateIdsForInterviewer(req.user.id));
+        const hasUnassigned = validated.candidateIds.some((cid) => !assignedSet.has(cid));
+        if (hasUnassigned) {
+          return res.status(403).json({
+            success: false,
+            error: 'Forbidden - You can only compare candidates assigned to your interviews',
+          });
+        }
+      }
       const result = await screeningService.compareCandidates(validated);
 
       res.status(200).json({
@@ -85,6 +107,14 @@ export class ScreeningController {
   async getScreeningsByJob(req: AuthRequest, res: Response) {
     try {
       const { jobId } = req.params;
+      if (req.user?.role === 'INTERVIEWER') {
+        const assignedIds = await getAssignedCandidateIdsForInterviewer(req.user.id);
+        if (assignedIds.length === 0) {
+          return res.status(200).json({ success: true, data: [] });
+        }
+        const screenings = await screeningService.getScreeningsByJob(jobId, assignedIds);
+        return res.status(200).json({ success: true, data: screenings });
+      }
       const screenings = await screeningService.getScreeningsByJob(jobId);
 
       res.status(200).json({
@@ -136,6 +166,14 @@ export class ScreeningController {
 
   async getAllScreenings(req: AuthRequest, res: Response) {
     try {
+      if (req.user?.role === 'INTERVIEWER') {
+        const assignedIds = await getAssignedCandidateIdsForInterviewer(req.user.id);
+        if (assignedIds.length === 0) {
+          return res.status(200).json({ success: true, data: [] });
+        }
+        const screenings = await screeningService.getAllScreenings(assignedIds);
+        return res.status(200).json({ success: true, data: screenings });
+      }
       const screenings = await screeningService.getAllScreenings();
       res.status(200).json({
         success: true,

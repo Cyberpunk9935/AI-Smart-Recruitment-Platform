@@ -5,6 +5,13 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/layout/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import PhoneInputWithCountry from '@/components/ui/PhoneInputWithCountry';
+import {
+  DEFAULT_COUNTRY_ISO,
+  formatFullPhone,
+  parsePhoneWithCountry,
+  validatePhoneNumber,
+} from '@/lib/validation';
 import {
   User as UserIcon,
   KeyRound,
@@ -20,7 +27,9 @@ export default function AccountSettingsPage() {
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [phoneCountryIso, setPhoneCountryIso] = useState(DEFAULT_COUNTRY_ISO);
   const [phone, setPhone] = useState('');
+  const [phoneError, setPhoneError] = useState<string | undefined>();
   const [company, setCompany] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(
@@ -40,7 +49,9 @@ export default function AccountSettingsPage() {
     if (user) {
       setFirstName(user.firstName || '');
       setLastName(user.lastName || '');
-      setPhone(user.phone || '');
+      const parsed = parsePhoneWithCountry(user.phone || '', DEFAULT_COUNTRY_ISO);
+      setPhoneCountryIso(parsed.countryIso);
+      setPhone(parsed.nationalNumber);
       setCompany(user.company || '');
     }
   }, [user]);
@@ -55,12 +66,21 @@ export default function AccountSettingsPage() {
       return;
     }
 
+    const nextPhoneErr = validatePhoneNumber(phone, phoneCountryIso, { required: false });
+    setPhoneError(nextPhoneErr);
+    if (nextPhoneErr) {
+      setProfileMsg({ type: 'error', text: nextPhoneErr });
+      return;
+    }
+
+    const formattedPhone = formatFullPhone(phoneCountryIso, phone);
+
     try {
       setSavingProfile(true);
       await api.updateProfile({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
-        phone: phone.trim() || null,
+        phone: formattedPhone || null,
         company: company.trim() || null,
       });
       await refreshUser();
@@ -118,19 +138,19 @@ export default function AccountSettingsPage() {
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 uppercase font-semibold">
                 Account &amp; Security
               </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white mt-1">
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
                 Account Settings
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Manage your AI Smart Recruitment profile details and account password.
               </p>
             </div>
             {user && (
-              <div className="px-3.5 py-2 rounded-xl bg-slate-950/60 border border-slate-800 text-xs flex items-center gap-2">
+              <div className="px-3.5 py-2 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                 <div>
-                  <p className="font-mono text-slate-200">{user.role}</p>
-                  <p className="text-[11px] text-slate-400">{user.accountStatus || 'ACTIVE'}</p>
+                  <p className="font-mono text-[var(--text-primary)]">{user.role}</p>
+                  <p className="text-[11px] text-[var(--text-muted)]">{user.accountStatus || 'ACTIVE'}</p>
                 </div>
               </div>
             )}
@@ -138,14 +158,14 @@ export default function AccountSettingsPage() {
 
           <form
             onSubmit={handleSaveProfile}
-            className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4 text-xs"
+            className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)] space-y-4 text-xs"
           >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
                 <UserIcon className="w-4 h-4 text-blue-400" />
                 Profile Information
               </h2>
-              <span className="text-[11px] text-slate-400 font-mono">{user?.email}</span>
+              <span className="text-[11px] text-[var(--text-muted)] font-mono">{user?.email}</span>
             </div>
 
             {profileMsg && (
@@ -167,38 +187,50 @@ export default function AccountSettingsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block font-medium text-slate-300 mb-1">First Name *</label>
+                <label className="block font-medium text-[var(--text-secondary)] mb-1">First Name *</label>
                 <input
                   type="text"
                   required
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
                 />
               </div>
               <div>
-                <label className="block font-medium text-slate-300 mb-1">Last Name *</label>
+                <label className="block font-medium text-[var(--text-secondary)] mb-1">Last Name *</label>
                 <input
                   type="text"
                   required
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
                 />
               </div>
+              <PhoneInputWithCountry
+                id="settings-phone"
+                label="Phone Number"
+                countryIso={phoneCountryIso}
+                nationalNumber={phone}
+                onCountryChange={(iso) => {
+                  setPhoneCountryIso(iso);
+                  if (phone.trim()) {
+                    setPhoneError(validatePhoneNumber(phone, iso, { required: false }));
+                  }
+                }}
+                onNumberChange={(val) => {
+                  setPhone(val);
+                  if (phoneError) setPhoneError(undefined);
+                }}
+                onBlur={() => {
+                  setPhoneError(validatePhoneNumber(phone, phoneCountryIso, { required: false }));
+                }}
+                optionalTag
+                error={phoneError}
+                surface="dark-glass"
+              />
               <div>
-                <label className="block font-medium text-slate-300 mb-1">Phone Number</label>
-                <input
-                  type="text"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Optional contact phone"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-slate-300 mb-1 flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                <label className="block font-medium text-[var(--text-secondary)] mb-1 flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                   Company / Organization
                 </label>
                 <input
@@ -206,7 +238,7 @@ export default function AccountSettingsPage() {
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
                   placeholder="Organization name"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none focus:border-blue-500"
                 />
               </div>
             </div>
@@ -226,14 +258,14 @@ export default function AccountSettingsPage() {
           <form
             id="security"
             onSubmit={handleChangePassword}
-            className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4 text-xs"
+            className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)] space-y-4 text-xs"
           >
-            <div className="border-b border-slate-800 pb-3">
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+            <div className="border-b border-[var(--border-subtle)] pb-3">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
                 <KeyRound className="w-4 h-4 text-amber-400" />
                 Change Password
               </h2>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
                 Use a strong password with at least 8 characters including letters, numbers, and a symbol.
               </p>
             </div>
@@ -257,33 +289,33 @@ export default function AccountSettingsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block font-medium text-slate-300 mb-1">Current Password *</label>
+                <label className="block font-medium text-[var(--text-secondary)] mb-1">Current Password *</label>
                 <input
                   type="password"
                   required
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                 />
               </div>
               <div>
-                <label className="block font-medium text-slate-300 mb-1">New Password *</label>
+                <label className="block font-medium text-[var(--text-secondary)] mb-1">New Password *</label>
                 <input
                   type="password"
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                 />
               </div>
               <div>
-                <label className="block font-medium text-slate-300 mb-1">Confirm New Password *</label>
+                <label className="block font-medium text-[var(--text-secondary)] mb-1">Confirm New Password *</label>
                 <input
                   type="password"
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                 />
               </div>
             </div>
@@ -292,7 +324,7 @@ export default function AccountSettingsPage() {
               <button
                 type="submit"
                 disabled={savingPassword}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-[var(--text-primary)] font-semibold transition-colors disabled:opacity-50"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 {savingPassword ? 'Updating...' : 'Update Password'}

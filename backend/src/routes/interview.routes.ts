@@ -26,7 +26,7 @@ router.get('/:id', (req, res) => interviewController.getInterviewById(req, res))
 router.put('/:id', staffRoles, (req, res) => interviewController.updateInterview(req, res));
 router.post(
   '/:id/feedback',
-  requireRole('INTERVIEWER', 'HR', 'RECRUITER', 'HIRING_MANAGER', 'ADMIN'),
+  requireRole('INTERVIEWER'),
   (req, res) => interviewController.submitFeedback(req, res)
 );
 router.delete('/:id', staffRoles, (req, res) => interviewController.deleteInterview(req, res));

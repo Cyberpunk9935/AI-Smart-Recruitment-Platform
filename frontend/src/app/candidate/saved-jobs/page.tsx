@@ -60,8 +60,8 @@ export default function CandidateSavedJobsPage() {
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 uppercase font-semibold">
                 Saved Positions
               </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white mt-1">Bookmarked Jobs</h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-1">Bookmarked Jobs</h1>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Review and apply to open positions you have saved.
               </p>
             </div>
@@ -74,9 +74,9 @@ export default function CandidateSavedJobsPage() {
           )}
 
           {loading ? (
-            <p className="py-10 text-center text-xs text-slate-400">Loading saved jobs...</p>
+            <p className="py-10 text-center text-xs text-[var(--text-muted)]">Loading saved jobs...</p>
           ) : jobs.length === 0 ? (
-            <div className="glass-panel p-10 rounded-2xl border border-slate-800 text-center text-xs text-slate-400 space-y-2">
+            <div className="glass-panel p-10 rounded-2xl border border-[var(--border-subtle)] text-center text-xs text-[var(--text-muted)] space-y-2">
               <Bookmark className="w-8 h-8 text-slate-500 mx-auto" />
               <p>You have no saved jobs yet.</p>
               <Link href="/candidate/jobs" className="text-blue-400 hover:underline inline-block">
@@ -90,14 +90,14 @@ export default function CandidateSavedJobsPage() {
                 return (
                   <div
                     key={job.id}
-                    className="glass-panel p-5 rounded-2xl border border-slate-800 flex items-center justify-between gap-4"
+                    className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] flex items-center justify-between gap-4"
                   >
                     <div>
-                      <h2 className="text-sm font-semibold text-white">{job.title}</h2>
-                      <p className="text-slate-400 flex items-center gap-1.5 mt-0.5">
+                      <h2 className="text-sm font-semibold text-[var(--text-primary)]">{job.title}</h2>
+                      <p className="text-[var(--text-muted)] flex items-center gap-1.5 mt-0.5">
                         <Building className="w-3.5 h-3.5 text-blue-400" />
                         {job.company || 'AI Smart Recruitment'} •{' '}
-                        <MapPin className="w-3.5 h-3.5 text-slate-400" /> {job.location}
+                        <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)]" /> {job.location}
                       </p>
                     </div>
                     <div className="flex items-center gap-2.5">

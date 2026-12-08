@@ -41,4 +41,12 @@ router.get('/audit-logs', (req, res) => adminController.listAuditLogs(req, res))
 router.get('/organizations', (req, res) => adminController.listOrganizations(req, res));
 router.get('/permissions', (req, res) => adminController.getPermissionMatrix(req, res));
 
+router.get('/skill-update-requests', (req, res) => adminController.listSkillUpdateRequests(req, res));
+router.post('/skill-update-requests/:id/approve', (req, res) =>
+  adminController.approveSkillUpdateRequest(req, res)
+);
+router.post('/skill-update-requests/:id/reject', (req, res) =>
+  adminController.rejectSkillUpdateRequest(req, res)
+);
+
 export default router;

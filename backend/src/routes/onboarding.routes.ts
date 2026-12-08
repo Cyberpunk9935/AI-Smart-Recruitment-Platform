@@ -2,6 +2,7 @@ import { Router } from 'express';
 import onboardingController from '@controllers/onboarding.controller';
 import { authMiddleware } from '@middleware/auth';
 import { requireRole } from '@middleware/authorization';
+import uploadResume from '@middleware/upload';
 
 const router = Router();
 const staffRoles = requireRole('HR', 'RECRUITER', 'HIRING_MANAGER', 'ADMIN');
@@ -17,7 +18,13 @@ router.get(
 router.post(
   '/documents',
   requireRole('CANDIDATE', 'ADMIN'),
+  uploadResume.single('file'),
   (req, res) => onboardingController.uploadDocument(req, res)
+);
+router.get(
+  '/documents/:id/download',
+  requireRole('CANDIDATE', 'HR', 'RECRUITER', 'HIRING_MANAGER', 'ADMIN'),
+  (req, res) => onboardingController.downloadDocument(req, res)
 );
 router.patch('/documents/:id', staffRoles, (req, res) =>
   onboardingController.reviewDocument(req, res)

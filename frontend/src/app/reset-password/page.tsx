@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
-import AuthLayout from '@/components/auth/AuthLayout';
+import RecoveryVideoLayout from '@/components/auth/RecoveryVideoLayout';
 import { ResetPasswordForm } from '@/components/auth/ResetPasswordForm';
 
 export const metadata: Metadata = {
@@ -10,22 +10,22 @@ export const metadata: Metadata = {
 
 function ResetSkeleton() {
   return (
-    <div className="w-full max-w-[440px] mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-8 animate-pulse space-y-5">
-      <div className="h-12 w-12 bg-slate-200 rounded-xl" />
-      <div className="h-7 w-44 bg-slate-200 rounded" />
-      <div className="h-10 bg-slate-100 rounded-xl" />
-      <div className="h-10 bg-slate-100 rounded-xl" />
-      <div className="h-11 bg-slate-200 rounded-xl" />
+    <div className="w-full max-w-[440px] mx-auto video-glass-panel rounded-2xl p-8 animate-pulse space-y-5">
+      <div className="h-12 w-12 bg-white/10 rounded-xl" />
+      <div className="h-7 w-44 bg-white/10 rounded" />
+      <div className="h-10 bg-white/10 rounded-xl" />
+      <div className="h-10 bg-white/10 rounded-xl" />
+      <div className="h-11 bg-white/15 rounded-xl" />
     </div>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <AuthLayout mode="recovery">
+    <RecoveryVideoLayout>
       <Suspense fallback={<ResetSkeleton />}>
-        <ResetPasswordForm />
+        <ResetPasswordForm surface="dark-glass" />
       </Suspense>
-    </AuthLayout>
+    </RecoveryVideoLayout>
   );
 }

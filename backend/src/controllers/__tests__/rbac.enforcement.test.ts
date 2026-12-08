@@ -1,8 +1,13 @@
 import { requireRole } from '@middleware/authorization';
 import { CandidateController } from '@controllers/candidate.controller';
 import { InterviewController } from '@controllers/interview.controller';
+import { ScreeningController } from '@controllers/screening.controller';
 import interviewService from '@services/interview.service';
-import { isInterviewerAssignedToCandidate } from '../../utils/accessControl';
+import screeningService from '@services/screening.service';
+import {
+  getAssignedCandidateIdsForInterviewer,
+  isInterviewerAssignedToCandidate,
+} from '../../utils/accessControl';
 
 jest.mock('../../utils/accessControl', () => ({
   getAssignedCandidateIdsForInterviewer: jest.fn(),
@@ -16,6 +21,16 @@ jest.mock('@services/interview.service', () => ({
     getInterviewById: jest.fn(),
     submitFeedback: jest.fn(),
     getInterviews: jest.fn(),
+  },
+}));
+
+jest.mock('@services/screening.service', () => ({
+  __esModule: true,
+  default: {
+    getAllScreenings: jest.fn(),
+    screenCandidate: jest.fn(),
+    compareCandidates: jest.fn(),
+    getScreeningsByJob: jest.fn(),
   },
 }));
 
@@ -142,6 +157,98 @@ describe('RBAC & Record-Level Ownership Enforcement', () => {
         expect.objectContaining({ interviewerId: 'int-actual' })
       );
       expect(mockRes.status).toHaveBeenCalledWith(200);
+    });
+
+    it('should block HR, RECRUITER, HIRING_MANAGER, and ADMIN from submitting interview evaluations (403)', async () => {
+      for (const nonInterviewerRole of ['HR', 'RECRUITER', 'HIRING_MANAGER', 'ADMIN']) {
+        jest.clearAllMocks();
+        await controller.submitFeedback(
+          {
+            user: { id: 'staff-1', role: nonInterviewerRole },
+            params: { id: 'i-1' },
+            body: { feedbackScore: 9, feedbackNotes: 'Looks great from HR side.' },
+          } as any,
+          mockRes
+        );
+
+        expect(mockRes.status).toHaveBeenCalledWith(403);
+        expect(interviewService.submitFeedback).not.toHaveBeenCalled();
+      }
+    });
+  });
+
+  describe('ScreeningController isolation for INTERVIEWER', () => {
+    const controller = new ScreeningController();
+
+    it('should return empty screenings array when INTERVIEWER has no assigned candidates', async () => {
+      (getAssignedCandidateIdsForInterviewer as jest.Mock).mockResolvedValueOnce([]);
+
+      await controller.getAllScreenings(
+        { user: { id: 'int-1', role: 'INTERVIEWER' } } as any,
+        mockRes
+      );
+
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+      expect(mockRes.json).toHaveBeenCalledWith({ success: true, data: [] });
+      expect(screeningService.getAllScreenings).not.toHaveBeenCalled();
+    });
+
+    it('should scope getAllScreenings to assigned candidates for INTERVIEWER', async () => {
+      (getAssignedCandidateIdsForInterviewer as jest.Mock).mockResolvedValueOnce(['c-1', 'c-2']);
+      (screeningService.getAllScreenings as jest.Mock).mockResolvedValueOnce([{ id: 'scr-1' }]);
+
+      await controller.getAllScreenings(
+        { user: { id: 'int-1', role: 'INTERVIEWER' } } as any,
+        mockRes
+      );
+
+      expect(screeningService.getAllScreenings).toHaveBeenCalledWith(['c-1', 'c-2']);
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+    });
+
+    it('should allow INTERVIEWER to screen an assigned candidate and block unassigned ones', async () => {
+      (isInterviewerAssignedToCandidate as jest.Mock).mockResolvedValueOnce(false);
+      await controller.screenCandidate(
+        {
+          user: { id: 'int-1', role: 'INTERVIEWER' },
+          body: { candidateId: 'cand-unassigned', jobId: 'job-1' },
+        } as any,
+        mockRes
+      );
+      expect(mockRes.status).toHaveBeenCalledWith(403);
+      expect(screeningService.screenCandidate).not.toHaveBeenCalled();
+
+      jest.clearAllMocks();
+      (isInterviewerAssignedToCandidate as jest.Mock).mockResolvedValueOnce(true);
+      (screeningService.screenCandidate as jest.Mock).mockResolvedValueOnce({ id: 'scr-ok' });
+
+      await controller.screenCandidate(
+        {
+          user: { id: 'int-1', role: 'INTERVIEWER' },
+          body: { candidateId: 'cand-assigned', jobId: 'job-1' },
+        } as any,
+        mockRes
+      );
+      expect(screeningService.screenCandidate).toHaveBeenCalledWith({
+        candidateId: 'cand-assigned',
+        jobId: 'job-1',
+      });
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+    });
+
+    it('should block INTERVIEWER from comparing unassigned candidates (403)', async () => {
+      (getAssignedCandidateIdsForInterviewer as jest.Mock).mockResolvedValueOnce(['c-1']);
+
+      await controller.compareCandidates(
+        {
+          user: { id: 'int-1', role: 'INTERVIEWER' },
+          body: { jobId: 'job-1', candidateIds: ['c-1', 'c-unassigned'] },
+        } as any,
+        mockRes
+      );
+
+      expect(mockRes.status).toHaveBeenCalledWith(403);
+      expect(screeningService.compareCandidates).not.toHaveBeenCalled();
     });
   });
 });

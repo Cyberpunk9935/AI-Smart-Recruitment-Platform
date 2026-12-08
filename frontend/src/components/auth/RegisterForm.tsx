@@ -21,13 +21,20 @@ import LoadingButton from './LoadingButton';
 import PasswordInput from './PasswordInput';
 import PasswordStrengthIndicator from './PasswordStrengthIndicator';
 import RoleSelector from './RoleSelector';
+import PhoneInputWithCountry from '@/components/ui/PhoneInputWithCountry';
+import {
+  DEFAULT_COUNTRY_ISO,
+  EMAIL_MAX_LENGTH,
+  formatFullPhone,
+  sanitizeEmailInput,
+  validateEmail,
+  validatePhoneNumber,
+} from '@/lib/validation';
 import {
   evaluatePasswordStrength,
   getDashboardRouteForRole,
   parseSelectableRole,
 } from './authUtils';
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface RegisterFieldErrors {
   firstName?: string;
@@ -64,6 +71,7 @@ export function RegisterForm() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState(searchParams.get('email') || '');
+  const [countryIso, setCountryIso] = useState(DEFAULT_COUNTRY_ISO);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -114,14 +122,15 @@ export function RegisterForm() {
   }, [resendCooldown]);
 
   const handleSendVerificationCode = async () => {
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
+    const emailErr = validateEmail(email, { required: true });
+    if (emailErr) {
       setFieldErrors((prev) => ({
         ...prev,
-        email: 'Please enter a valid email address before requesting a verification code.',
+        email: emailErr,
       }));
       return false;
     }
+    const trimmedEmail = email.trim();
 
     try {
       setSendingCode(true);
@@ -191,11 +200,13 @@ export function RegisterForm() {
     if (!trimmedLast) {
       errors.lastName = 'Last name is required.';
     }
-    if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
-      errors.email = 'Please enter a valid email address.';
+    const emailErr = validateEmail(trimmedEmail, { required: true });
+    if (emailErr) {
+      errors.email = emailErr;
     }
-    if (trimmedPhone && !/^[+\d\s().-]{7,20}$/.test(trimmedPhone)) {
-      errors.phone = 'Please enter a valid mobile number.';
+    const phoneErr = validatePhoneNumber(trimmedPhone, countryIso, { required: false });
+    if (phoneErr) {
+      errors.phone = phoneErr;
     }
 
     if (isStaffRole && staffRegMode === 'INVITE' && !invitationCode.trim()) {
@@ -249,6 +260,8 @@ export function RegisterForm() {
       }
     }
 
+    const formattedPhone = formatFullPhone(countryIso, phone);
+
     setIsSubmitting(true);
     try {
       const result = await register({
@@ -256,7 +269,7 @@ export function RegisterForm() {
         lastName: lastName.trim(),
         email: email.trim(),
         password,
-        ...(phone.trim() ? { phone: phone.trim() } : {}),
+        ...(formattedPhone ? { phone: formattedPhone } : {}),
         selectedRole,
         ...(selectedRole === 'CANDIDATE'
           ? { verificationCode: verificationCode.trim() }
@@ -606,11 +619,12 @@ export function RegisterForm() {
                         name="email"
                         type="email"
                         autoComplete="email"
+                        maxLength={EMAIL_MAX_LENGTH}
                         required
                         disabled={isSubmitting}
                         value={email}
                         onChange={(e) => {
-                          setEmail(e.target.value);
+                          setEmail(sanitizeEmailInput(e.target.value));
                           if (verificationSent) {
                             setVerificationSent(false);
                             setVerificationCode('');
@@ -618,6 +632,14 @@ export function RegisterForm() {
                           }
                           if (fieldErrors.email) {
                             setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                          }
+                        }}
+                        onBlur={() => {
+                          if (email.trim()) {
+                            setFieldErrors((prev) => ({
+                              ...prev,
+                              email: validateEmail(email, { required: true }),
+                            }));
                           }
                         }}
                         placeholder="alex@company.com"
@@ -637,47 +659,37 @@ export function RegisterForm() {
                     )}
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="register-phone"
-                      className="flex items-center justify-between text-xs font-semibold text-[#1E293B] mb-1"
-                    >
-                      <span>Mobile Number</span>
-                      <span className="text-[10px] font-normal text-[#64748B]">Optional</span>
-                    </label>
-                    <div className="relative">
-                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#64748B]">
-                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                      </div>
-                      <input
-                        id="register-phone"
-                        name="phone"
-                        type="tel"
-                        autoComplete="tel"
-                        disabled={isSubmitting}
-                        value={phone}
-                        onChange={(e) => {
-                          setPhone(e.target.value);
-                          if (fieldErrors.phone) {
-                            setFieldErrors((prev) => ({ ...prev, phone: undefined }));
-                          }
-                        }}
-                        placeholder="+1 555 234 5678"
-                        aria-invalid={Boolean(fieldErrors.phone)}
-                        aria-describedby={fieldErrors.phone ? 'register-phone-error' : undefined}
-                        className={`w-full rounded-xl border bg-white pl-9 pr-3 py-2 text-sm text-[#1E293B] placeholder:text-slate-400 shadow-xs transition-all focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB] disabled:bg-slate-50 ${
-                          fieldErrors.phone
-                            ? 'border-[#EF4444] focus:border-[#EF4444] focus:ring-[#EF4444]/20'
-                            : 'border-slate-300 hover:border-slate-400'
-                        }`}
-                      />
-                    </div>
-                    {fieldErrors.phone && (
-                      <p id="register-phone-error" className="mt-1 text-[11px] font-medium text-[#EF4444]" role="alert">
-                        {fieldErrors.phone}
-                      </p>
-                    )}
-                  </div>
+                  <PhoneInputWithCountry
+                    id="register-phone"
+                    label="Mobile Number"
+                    countryIso={countryIso}
+                    nationalNumber={phone}
+                    onCountryChange={(iso) => {
+                      setCountryIso(iso);
+                      if (phone.trim()) {
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          phone: validatePhoneNumber(phone, iso, { required: false }),
+                        }));
+                      }
+                    }}
+                    onNumberChange={(val) => {
+                      setPhone(val);
+                      if (fieldErrors.phone) {
+                        setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                      }
+                    }}
+                    onBlur={() => {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        phone: validatePhoneNumber(phone, countryIso, { required: false }),
+                      }));
+                    }}
+                    optionalTag
+                    disabled={isSubmitting}
+                    error={fieldErrors.phone}
+                    surface="light"
+                  />
                 </div>
 
                 {isStaffRole && staffRegMode === 'REQUEST' && (

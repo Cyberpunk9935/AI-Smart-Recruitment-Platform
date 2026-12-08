@@ -11,14 +11,21 @@ import FormError from './FormError';
 import LoadingButton from './LoadingButton';
 import PasswordInput from './PasswordInput';
 import RoleSelector from './RoleSelector';
+import PhoneInputWithCountry from '@/components/ui/PhoneInputWithCountry';
+import {
+  DEFAULT_COUNTRY_ISO,
+  EMAIL_MAX_LENGTH,
+  formatFullPhone,
+  sanitizeEmailInput,
+  validateEmail,
+  validatePhoneNumber,
+} from '@/lib/validation';
 import {
   getDashboardRouteForRole,
   isSafeInternalRedirect,
   parseSelectableRole,
   ROLE_CONFIGS,
 } from './authUtils';
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function LoginForm() {
   const router = useRouter();
@@ -28,9 +35,11 @@ export function LoginForm() {
   const initialRole = parseSelectableRole(searchParams.get('role'));
   const [selectedRole, setSelectedRole] = useState<SelectableRole>(initialRole);
   const [email, setEmail] = useState('');
+  const [countryIso, setCountryIso] = useState(DEFAULT_COUNTRY_ISO);
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; phone?: string; password?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -53,11 +62,14 @@ export function LoginForm() {
   }, [authLoading, user, nextParam, router]);
 
   const validate = (): boolean => {
-    const errors: { email?: string; password?: string } = {};
-    const trimmedEmail = email.trim();
-
-    if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
-      errors.email = 'Please enter a valid email address.';
+    const errors: { email?: string; phone?: string; password?: string } = {};
+    const emailErr = validateEmail(email, { required: true });
+    if (emailErr) {
+      errors.email = emailErr;
+    }
+    const phoneErr = validatePhoneNumber(phone, countryIso, { required: false });
+    if (phoneErr) {
+      errors.phone = phoneErr;
     }
     if (!password) {
       errors.password = 'Please enter your password.';
@@ -75,11 +87,14 @@ export function LoginForm() {
       return;
     }
 
+    const formattedPhone = formatFullPhone(countryIso, phone);
+
     setIsSubmitting(true);
     try {
       const authenticatedUser = await login({
         email: email.trim(),
         password,
+        ...(formattedPhone ? { phone: formattedPhone } : {}),
         rememberMe,
         selectedRole,
       });
@@ -162,13 +177,20 @@ export function LoginForm() {
                   name="email"
                   type="email"
                   autoComplete="email"
+                  maxLength={EMAIL_MAX_LENGTH}
                   required
                   disabled={isSubmitting}
                   value={email}
                   onChange={(e) => {
-                    setEmail(e.target.value);
+                    setEmail(sanitizeEmailInput(e.target.value));
                     if (fieldErrors.email) {
                       setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                    }
+                  }}
+                  onBlur={() => {
+                    if (email.trim()) {
+                      const err = validateEmail(email, { required: true });
+                      setFieldErrors((prev) => ({ ...prev, email: err }));
                     }
                   }}
                   placeholder="name@company.com"
@@ -187,6 +209,38 @@ export function LoginForm() {
                 </p>
               )}
             </div>
+
+            <PhoneInputWithCountry
+              id="login-phone"
+              label="Phone Number"
+              countryIso={countryIso}
+              nationalNumber={phone}
+              onCountryChange={(iso) => {
+                setCountryIso(iso);
+                if (phone.trim()) {
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    phone: validatePhoneNumber(phone, iso, { required: false }),
+                  }));
+                }
+              }}
+              onNumberChange={(val) => {
+                setPhone(val);
+                if (fieldErrors.phone) {
+                  setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                }
+              }}
+              onBlur={() => {
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  phone: validatePhoneNumber(phone, countryIso, { required: false }),
+                }));
+              }}
+              optionalTag
+              disabled={isSubmitting}
+              error={fieldErrors.phone}
+              surface="light"
+            />
 
             <PasswordInput
               id="login-password"

@@ -13,7 +13,8 @@ import { evaluatePasswordStrength } from './authUtils';
 
 type TokenState = 'checking' | 'valid' | 'invalid';
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm({ surface = 'light' }: { surface?: 'light' | 'dark-glass' }) {
+  const isDark = surface === 'dark-glass';
   const searchParams = useSearchParams();
   const token = searchParams.get('token') || '';
 
@@ -95,11 +96,20 @@ export function ResetPasswordForm() {
 
   return (
     <div className="w-full max-w-[440px] mx-auto auth-fade-up">
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-8">
+      <div
+        className={
+          isDark
+            ? 'video-glass-panel rounded-2xl p-6 sm:p-8'
+            : 'bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-8'
+        }
+      >
         {tokenState === 'checking' && (
           <div className="py-10 flex flex-col items-center justify-center text-center space-y-3">
-            <Loader2 className="h-8 w-8 animate-spin text-[#2563EB]" aria-hidden="true" />
-            <p className="text-sm font-medium text-[#1E293B]">
+            <Loader2
+              className={`h-8 w-8 animate-spin ${isDark ? 'text-[#C89B3C]' : 'text-[#2563EB]'}`}
+              aria-hidden="true"
+            />
+            <p className={`text-sm font-medium ${isDark ? 'text-[#F4F4F5]' : 'text-[#1E293B]'}`}>
               Verifying your password reset link...
             </p>
           </div>
@@ -107,27 +117,41 @@ export function ResetPasswordForm() {
 
         {tokenState === 'invalid' && (
           <div className="text-center py-4 space-y-4">
-            <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-[#EF4444] border border-red-100">
+            <div
+              className={`mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl border ${
+                isDark
+                  ? 'bg-[#2A1014]/90 text-[#FCA5A5] border-[#F87171]/35'
+                  : 'bg-red-50 text-[#EF4444] border-red-100'
+              }`}
+            >
               <AlertTriangle className="h-6 w-6" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-[#0F172A]">
+              <h2 className={`text-xl font-bold tracking-tight ${isDark ? 'text-[#F8FAFC]' : 'text-[#0F172A]'}`}>
                 Invalid or Expired Reset Link
               </h2>
-              <p className="mt-2 text-sm text-[#64748B] leading-relaxed">
+              <p className={`mt-2 text-sm leading-relaxed ${isDark ? 'text-[#D4D4D8]' : 'text-[#64748B]'}`}>
                 This password reset link has expired, was already used, or is invalid. Please request a new reset link.
               </p>
             </div>
             <div className="pt-2 flex flex-col gap-2.5">
               <Link
                 href="/forgot-password"
-                className="w-full inline-flex items-center justify-center rounded-xl bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[#1D4ED8] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+                className={`w-full inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                  isDark
+                    ? 'bg-[#EDEDED] text-[#111318] hover:bg-white focus-visible:ring-[#C89B3C] focus-visible:ring-offset-[#0E1116]'
+                    : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] focus-visible:ring-[#2563EB] focus-visible:ring-offset-2'
+                }`}
               >
                 Request a New Reset Link
               </Link>
               <Link
                 href="/login"
-                className="w-full inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-[#1E293B] hover:bg-slate-50 transition-colors"
+                className={`w-full inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors ${
+                  isDark
+                    ? 'border-white/15 bg-[#12161C]/90 text-[#F4F4F5] hover:bg-[#1B2028]'
+                    : 'border-slate-300 bg-white text-[#1E293B] hover:bg-slate-50'
+                }`}
               >
                 Back to Sign In
               </Link>
@@ -137,21 +161,31 @@ export function ResetPasswordForm() {
 
         {tokenState === 'valid' && isSuccess && (
           <div className="text-center py-4 space-y-4" role="status" aria-live="polite">
-            <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-[#10B981] border border-emerald-100">
+            <div
+              className={`mx-auto inline-flex h-12 w-12 items-center justify-center rounded-xl border ${
+                isDark
+                  ? 'bg-[#0C2119]/90 text-[#4CC38A] border-[#4CC38A]/35'
+                  : 'bg-emerald-50 text-[#10B981] border-emerald-100'
+              }`}
+            >
               <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-[#0F172A]">
+              <h2 className={`text-xl font-bold tracking-tight ${isDark ? 'text-[#F8FAFC]' : 'text-[#0F172A]'}`}>
                 Password Reset Complete
               </h2>
-              <p className="mt-2 text-sm text-[#64748B] leading-relaxed">
+              <p className={`mt-2 text-sm leading-relaxed ${isDark ? 'text-[#D4D4D8]' : 'text-[#64748B]'}`}>
                 Password reset successfully. All active sessions have been signed out for your security.
               </p>
             </div>
             <div className="pt-2">
               <Link
                 href="/login"
-                className="w-full inline-flex items-center justify-center rounded-xl bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[#1D4ED8] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+                className={`w-full inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                  isDark
+                    ? 'bg-[#EDEDED] text-[#111318] hover:bg-white focus-visible:ring-[#C89B3C] focus-visible:ring-offset-[#0E1116]'
+                    : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] focus-visible:ring-[#2563EB] focus-visible:ring-offset-2'
+                }`}
               >
                 Return to Sign In
               </Link>
@@ -162,18 +196,29 @@ export function ResetPasswordForm() {
         {tokenState === 'valid' && !isSuccess && (
           <>
             <div className="mb-6">
-              <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB] border border-blue-100">
+              <div
+                className={`mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl border ${
+                  isDark
+                    ? 'bg-[#090B0E]/90 text-[#C89B3C] border-white/15'
+                    : 'bg-blue-50 text-[#2563EB] border-blue-100'
+                }`}
+              >
                 <ShieldCheck className="h-6 w-6" aria-hidden="true" />
               </div>
-              <h2 className="text-2xl font-bold tracking-tight text-[#0F172A]">
+              <h2 className={`text-2xl font-bold tracking-tight ${isDark ? 'text-[#F8FAFC]' : 'text-[#0F172A]'}`}>
                 Set a New Password
               </h2>
-              <p className="mt-1.5 text-sm text-[#64748B]">
+              <p className={`mt-1.5 text-sm ${isDark ? 'text-[#D4D4D8]' : 'text-[#64748B]'}`}>
                 Choose a strong password to secure your recruitment account.
               </p>
             </div>
 
-            <FormError message={formError} variant="error" id="reset-password-error" />
+            <FormError
+              message={formError}
+              variant="error"
+              id="reset-password-error"
+              surface={surface}
+            />
 
             <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
               <div>
@@ -194,9 +239,10 @@ export function ResetPasswordForm() {
                   disabled={isSubmitting}
                   error={fieldErrors.password}
                   ariaDescribedBy="reset-password-strength"
+                  surface={surface}
                 />
                 <div id="reset-password-strength">
-                  <PasswordStrengthIndicator password={password} />
+                  <PasswordStrengthIndicator password={password} surface={surface} />
                 </div>
               </div>
 
@@ -215,6 +261,7 @@ export function ResetPasswordForm() {
                 autoComplete="new-password"
                 required
                 disabled={isSubmitting}
+                surface={surface}
                 error={
                   fieldErrors.confirmPassword ||
                   (confirmPassword && password !== confirmPassword
@@ -228,6 +275,7 @@ export function ResetPasswordForm() {
                 isLoading={isSubmitting}
                 loadingText="Resetting password..."
                 className="mt-2"
+                surface={surface}
               >
                 Reset Password
               </LoadingButton>

@@ -35,6 +35,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/layout/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { CountUpNumber, GlassSkeleton, SpotlightCard } from '@/components/ui/MotionPrimitives';
 
 const CHART_COLORS = [
   '#3B82F6',
@@ -48,9 +49,9 @@ const CHART_COLORS = [
 
 function EmptyChart({ message = 'No records match the selected filters.' }: { message?: string }) {
   return (
-    <div className="h-[260px] flex flex-col items-center justify-center text-center border border-dashed border-slate-800 rounded-xl px-4">
+    <div className="h-[260px] flex flex-col items-center justify-center text-center border border-dashed border-[var(--border-subtle)] rounded-xl px-4">
       <BarChart3 className="w-8 h-8 text-slate-600 mb-2" />
-      <p className="text-xs text-slate-400">{message}</p>
+      <p className="text-xs text-[var(--text-muted)]">{message}</p>
     </div>
   );
 }
@@ -162,9 +163,17 @@ function AnalyticsPageContent() {
 
   if (loading && !data) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[55vh] gap-3">
-        <div className="w-9 h-9 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs text-slate-400">Aggregating real-time Prisma analytics...</p>
+      <div className="space-y-6 pb-12">
+        <GlassSkeleton className="h-24 rounded-2xl" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <GlassSkeleton key={i} className="h-20" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <GlassSkeleton className="h-72 rounded-2xl" />
+          <GlassSkeleton className="h-72 rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -180,15 +189,15 @@ function AnalyticsPageContent() {
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 uppercase">
               Personal Candidate Metrics
             </span>
-            <h1 className="text-2xl font-bold text-white mt-1">My Application Analytics</h1>
-            <p className="text-xs text-slate-400 mt-1">
+            <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1">My Application Analytics</h1>
+            <p className="text-xs text-[var(--text-muted)] mt-1">
               Real-time overview of your submitted applications, scheduled interviews, and AI match scores.
             </p>
           </div>
           <button
             type="button"
             onClick={fetchAnalytics}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-xs text-[var(--text-primary)] border border-[var(--border-subtle)]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -210,15 +219,15 @@ function AnalyticsPageContent() {
             { label: 'Offers Received', value: m.offersReceived ?? 0 },
             { label: 'Avg AI Match', value: `${m.avgAiMatch ?? 0}%` },
           ].map((kpi) => (
-            <div key={kpi.label} className="glass-card p-4 rounded-xl border border-slate-800">
-              <p className="text-xs text-slate-400">{kpi.label}</p>
-              <p className="text-2xl font-bold text-white mt-1">{kpi.value}</p>
+            <div key={kpi.label} className="glass-card p-4 rounded-xl border border-[var(--border-subtle)]">
+              <p className="text-xs text-[var(--text-muted)]">{kpi.label}</p>
+              <p className="text-2xl font-bold text-[var(--text-primary)] mt-1">{kpi.value}</p>
             </div>
           ))}
         </div>
 
-        <div className="glass-panel p-6 rounded-2xl border border-slate-800">
-          <h2 className="text-sm font-semibold text-white mb-4">Your Applications by Stage</h2>
+        <div className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)]">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-4">Your Applications by Stage</h2>
           {statusDist.length === 0 ? (
             <EmptyChart message="Apply to open jobs to visualize your application pipeline." />
           ) : (
@@ -248,15 +257,15 @@ function AnalyticsPageContent() {
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase">
               Interviewer Scope
             </span>
-            <h1 className="text-2xl font-bold text-white mt-1">Assigned Interview Analytics</h1>
-            <p className="text-xs text-slate-400 mt-1">
+            <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-1">Assigned Interview Analytics</h1>
+            <p className="text-xs text-[var(--text-muted)] mt-1">
               Track your assigned evaluation queue, completion rate, and average rubric scores.
             </p>
           </div>
           <button
             type="button"
             onClick={fetchAnalytics}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-xs text-[var(--text-primary)] border border-[var(--border-subtle)]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -271,15 +280,15 @@ function AnalyticsPageContent() {
             { label: 'Completion Rate', value: `${m.completionRate ?? 0}%` },
             { label: 'Avg Feedback Score', value: `${m.avgFeedbackScore ?? 0}/10` },
           ].map((kpi) => (
-            <div key={kpi.label} className="glass-card p-4 rounded-xl border border-slate-800">
-              <p className="text-xs text-slate-400">{kpi.label}</p>
-              <p className="text-2xl font-bold text-white mt-1">{kpi.value}</p>
+            <div key={kpi.label} className="glass-card p-4 rounded-xl border border-[var(--border-subtle)]">
+              <p className="text-xs text-[var(--text-muted)]">{kpi.label}</p>
+              <p className="text-2xl font-bold text-[var(--text-primary)] mt-1">{kpi.value}</p>
             </div>
           ))}
         </div>
 
-        <div className="glass-panel p-6 rounded-2xl border border-slate-800">
-          <h2 className="text-sm font-semibold text-white mb-4">Assigned Interview Status Breakdown</h2>
+        <div className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)]">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-4">Assigned Interview Status Breakdown</h2>
           {(m.totalAssigned ?? 0) === 0 ? (
             <EmptyChart message="No interviews have been assigned to you yet." />
           ) : (
@@ -337,11 +346,11 @@ function AnalyticsPageContent() {
           <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 uppercase font-semibold">
             {role === 'ADMIN' ? 'System-Wide Analytics' : 'Recruitment Analytics'}
           </span>
-          <h1 className="text-2xl font-bold tracking-tight text-white mt-1 flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-1 flex items-center gap-2">
             <TrendingUp className="w-6 h-6 text-blue-400" />
             Recruitment Performance &amp; Pipeline Analytics
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-[var(--text-muted)] mt-1">
             Live recruitment metrics for {startDate} to {endDate}. Candidate pool reflects all registered profiles.
           </p>
         </div>
@@ -352,7 +361,7 @@ function AnalyticsPageContent() {
               type="button"
               onClick={fetchAnalytics}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs border border-[var(--border-subtle)]"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -360,7 +369,7 @@ function AnalyticsPageContent() {
             <button
               type="button"
               onClick={() => handleExport('csv')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs border border-[var(--border-subtle)]"
             >
               <FileText className="w-3.5 h-3.5 text-emerald-400" />
               Export CSV
@@ -402,9 +411,9 @@ function AnalyticsPageContent() {
       )}
 
       {/* Functional Filter Bar */}
-      <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-3">
+      <div className="glass-panel p-4 rounded-2xl border border-[var(--border-subtle)] space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+          <span className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
             <Filter className="w-3.5 h-3.5 text-blue-400" />
             Analytics Filters
           </span>
@@ -424,34 +433,34 @@ function AnalyticsPageContent() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
           <div>
-            <label className="block text-[11px] text-slate-400 mb-1">Start Date</label>
+            <label className="block text-[11px] text-[var(--text-muted)] mb-1">Start Date</label>
             <div className="relative">
-              <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
+              <Calendar className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-2.5 pointer-events-none" />
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-800 pl-8 pr-2 py-1.5 text-slate-200"
+                className="w-full rounded-lg bg-[var(--bg-input)] border border-[var(--border-subtle)] pl-8 pr-2 py-1.5 text-[var(--text-primary)]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] text-slate-400 mb-1">End Date</label>
+            <label className="block text-[11px] text-[var(--text-muted)] mb-1">End Date</label>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-slate-200"
+              className="w-full rounded-lg bg-[var(--bg-input)] border border-[var(--border-subtle)] px-2.5 py-1.5 text-[var(--text-primary)]"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] text-slate-400 mb-1">Organization</label>
+            <label className="block text-[11px] text-[var(--text-muted)] mb-1">Organization</label>
             <select
               value={company}
               onChange={(e) => setCompany(e.target.value)}
-              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-slate-200"
+              className="w-full rounded-lg bg-[var(--bg-input)] border border-[var(--border-subtle)] px-2.5 py-1.5 text-[var(--text-primary)]"
             >
               <option value="ALL">All Organizations</option>
               {(filterOptions.companies || []).map((c: string) => (
@@ -463,11 +472,11 @@ function AnalyticsPageContent() {
           </div>
 
           <div>
-            <label className="block text-[11px] text-slate-400 mb-1">Department</label>
+            <label className="block text-[11px] text-[var(--text-muted)] mb-1">Department</label>
             <select
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
-              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-slate-200"
+              className="w-full rounded-lg bg-[var(--bg-input)] border border-[var(--border-subtle)] px-2.5 py-1.5 text-[var(--text-primary)]"
             >
               <option value="ALL">All Departments</option>
               {(filterOptions.departments || []).map((d: string) => (
@@ -479,11 +488,11 @@ function AnalyticsPageContent() {
           </div>
 
           <div>
-            <label className="block text-[11px] text-slate-400 mb-1">Job Position</label>
+            <label className="block text-[11px] text-[var(--text-muted)] mb-1">Job Position</label>
             <select
               value={jobId}
               onChange={(e) => setJobId(e.target.value)}
-              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-slate-200"
+              className="w-full rounded-lg bg-[var(--bg-input)] border border-[var(--border-subtle)] px-2.5 py-1.5 text-[var(--text-primary)]"
             >
               <option value="ALL">All Positions</option>
               {(filterOptions.jobs || []).map((j: any) => (
@@ -495,11 +504,11 @@ function AnalyticsPageContent() {
           </div>
 
           <div>
-            <label className="block text-[11px] text-slate-400 mb-1">Application Stage</label>
+            <label className="block text-[11px] text-[var(--text-muted)] mb-1">Application Stage</label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-slate-200"
+              className="w-full rounded-lg bg-[var(--bg-input)] border border-[var(--border-subtle)] px-2.5 py-1.5 text-[var(--text-primary)]"
             >
               <option value="ALL">All Stages</option>
               {['APPLIED', 'SCREENING', 'SHORTLISTED', 'INTERVIEWING', 'OFFERED', 'HIRED', 'REJECTED'].map(
@@ -520,7 +529,7 @@ function AnalyticsPageContent() {
           { label: 'Total Jobs', value: m.totalJobs ?? 0, icon: Briefcase, color: 'text-blue-400' },
           { label: 'Active Jobs', value: m.activeJobs ?? 0, icon: CheckCircle2, color: 'text-emerald-400' },
           { label: 'Draft Jobs', value: m.draftJobs ?? 0, icon: FileText, color: 'text-amber-400' },
-          { label: 'Closed Jobs', value: m.closedJobs ?? 0, icon: Briefcase, color: 'text-slate-400' },
+          { label: 'Closed Jobs', value: m.closedJobs ?? 0, icon: Briefcase, color: 'text-[var(--text-muted)]' },
           { label: 'Candidate Pool (All-Time)', value: m.totalCandidates ?? 0, icon: Users, color: 'text-cyan-400' },
           { label: 'Applications (Period)', value: m.totalApplications ?? 0, icon: TrendingUp, color: 'text-indigo-400' },
           { label: 'Shortlisted', value: m.shortlistedCandidates ?? 0, icon: UserCheck, color: 'text-purple-400' },
@@ -533,13 +542,15 @@ function AnalyticsPageContent() {
         ].map((card) => {
           const Icon = card.icon;
           return (
-            <div key={card.label} className="glass-card p-3.5 rounded-xl border border-slate-800">
-              <div className="flex items-center justify-between text-slate-400 mb-1.5">
+            <SpotlightCard key={card.label} className="glass-card p-3.5 rounded-xl border border-[var(--border-subtle)]">
+              <div className="flex items-center justify-between text-[var(--text-muted)] mb-1.5">
                 <span className="text-[11px] font-medium truncate">{card.label}</span>
                 <Icon className={`w-3.5 h-3.5 shrink-0 ${card.color}`} />
               </div>
-              <p className="text-xl font-bold text-white">{card.value}</p>
-            </div>
+              <p className="text-xl font-bold text-[var(--text-primary)]">
+                <CountUpNumber value={card.value} />
+              </p>
+            </SpotlightCard>
           );
         })}
       </div>
@@ -547,10 +558,10 @@ function AnalyticsPageContent() {
       {/* 10 Real Recharts Visualizations */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* 1. Recruitment Funnel */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800">
+        <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)]">
           <div className="mb-4">
-            <h2 className="text-sm font-semibold text-white">1. Recruitment Funnel (Stage Progression)</h2>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">1. Recruitment Funnel (Stage Progression)</h2>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
               Cumulative applications reaching each milestone in the selected period (stages overlap as candidates advance).
             </p>
           </div>
@@ -574,8 +585,8 @@ function AnalyticsPageContent() {
         </div>
 
         {/* 2. Applications Over Time */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800">
-          <h2 className="text-sm font-semibold text-white mb-4">2. Applications Over Time</h2>
+        <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)]">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-4">2. Applications Over Time</h2>
           {(data?.applicationsOverTime || []).length === 0 ? (
             <EmptyChart />
           ) : (
@@ -592,8 +603,8 @@ function AnalyticsPageContent() {
         </div>
 
         {/* 3. Job-Wise Application Distribution */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800">
-          <h2 className="text-sm font-semibold text-white mb-4">3. Job-Wise Application Distribution</h2>
+        <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)]">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-4">3. Job-Wise Application Distribution</h2>
           {(data?.jobDistribution || []).length === 0 ? (
             <EmptyChart />
           ) : (
@@ -610,10 +621,10 @@ function AnalyticsPageContent() {
         </div>
 
         {/* 4. Application Status Distribution */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800">
+        <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)]">
           <div className="mb-4">
-            <h2 className="text-sm font-semibold text-white">4. Application Status Distribution (Current Stage)</h2>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">4. Application Status Distribution (Current Stage)</h2>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
               Mutually exclusive current stage across {m.totalApplications ?? 0} applications in range.
             </p>
           </div>
@@ -642,9 +653,9 @@ function AnalyticsPageContent() {
         </div>
 
         {/* 5. Interview Completion Rate */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800">
+        <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)]">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-white">5. Interview Completion Rate</h2>
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">5. Interview Completion Rate</h2>
             <span className="text-xs font-mono text-emerald-300 bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
               {data?.interviewStats?.completionRate ?? 0}% Completed
             </span>
@@ -665,9 +676,9 @@ function AnalyticsPageContent() {
         </div>
 
         {/* 6. Candidate Selection Rate */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800">
+        <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)]">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-white">6. Candidate Selection Rate</h2>
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">6. Candidate Selection Rate</h2>
             <span className="text-xs font-mono text-blue-300 bg-blue-500/15 px-2.5 py-0.5 rounded-full border border-blue-500/30">
               {data?.selectionStats?.selectionRate ?? 0}% Selection Rate
             </span>
@@ -688,8 +699,8 @@ function AnalyticsPageContent() {
         </div>
 
         {/* 7. Skill Distribution */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800">
-          <h2 className="text-sm font-semibold text-white mb-4">7. Top Candidate Skill Distribution</h2>
+        <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)]">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-4">7. Top Candidate Skill Distribution</h2>
           {(data?.skillDistribution || []).length === 0 ? (
             <EmptyChart />
           ) : (
@@ -706,8 +717,8 @@ function AnalyticsPageContent() {
         </div>
 
         {/* 8. AI Matching Score Distribution */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800">
-          <h2 className="text-sm font-semibold text-white mb-4">8. AI Matching Score Distribution</h2>
+        <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)]">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-4">8. AI Matching Score Distribution</h2>
           {(data?.scoreDistribution || []).every((b: any) => b.count === 0) ? (
             <EmptyChart message="Run AI screening on candidates to populate score distributions." />
           ) : (
@@ -724,8 +735,8 @@ function AnalyticsPageContent() {
         </div>
 
         {/* 9. Department-Wise Hiring */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800">
-          <h2 className="text-sm font-semibold text-white mb-4">9. Department-Wise Hiring</h2>
+        <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)]">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)] mb-4">9. Department-Wise Hiring</h2>
           {(data?.departmentHiring || []).length === 0 ? (
             <EmptyChart />
           ) : (
@@ -744,9 +755,9 @@ function AnalyticsPageContent() {
         </div>
 
         {/* 10. Onboarding Progress */}
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800">
+        <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)]">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-white">10. Onboarding Progress</h2>
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">10. Onboarding Progress</h2>
             <span className="text-xs font-mono text-indigo-300 bg-indigo-500/15 px-2.5 py-0.5 rounded-full border border-indigo-500/30">
               {data?.onboardingProgress?.avgProgress ?? 0}% Avg Completion ({data?.onboardingProgress?.totalPlans ?? 0} Plans)
             </span>

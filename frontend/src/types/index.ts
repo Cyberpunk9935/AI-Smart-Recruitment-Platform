@@ -96,6 +96,53 @@ export interface AuditLogRecord {
 
 export type CandidateStatus = 'NEW' | 'REVIEWED' | 'SCREENING' | 'INTERVIEWING' | 'OFFERED' | 'HIRED' | 'REJECTED';
 
+export type SkillBadgeTier = 'TIER_A' | 'TIER_B' | 'TIER_C' | 'TIER_D';
+
+export interface SkillUpdateRequest {
+  id: string;
+  candidateId: string;
+  reason?: string | null;
+  requestedSkills: string[];
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'FULFILLED' | string;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  reviewNotes?: string | null;
+  createdAt: string;
+  candidate?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    skills: string[];
+    skillsLocked: boolean;
+    skillTestCompleted: boolean;
+    canRetakeSkillTest: boolean;
+    skillBadgeTier?: SkillBadgeTier | string | null;
+    skillTestScore?: number | null;
+    skillTestTakenAt?: string | null;
+  } | null;
+}
+
+export interface CandidateSkillStatus {
+  skills: string[];
+  skillsLocked: boolean;
+  skillsLockedAt?: string | null;
+  skillTestCompleted: boolean;
+  canRetakeSkillTest: boolean;
+  skillBadgeTier?: SkillBadgeTier | string | null;
+  skillTestScore?: number | null;
+  skillTestTakenAt?: string | null;
+  latestSkillUpdateRequest?: SkillUpdateRequest | null;
+  latestSession?: {
+    id: string;
+    scorePercentage?: number | null;
+    correctCount?: number | null;
+    totalQuestions: number;
+    badgeTier?: SkillBadgeTier | string | null;
+    completedAt?: string | null;
+  } | null;
+}
+
 export interface Candidate {
   id: string;
   firstName: string;
@@ -105,6 +152,13 @@ export interface Candidate {
   location?: string;
   experience: number;
   skills: string[];
+  skillsLocked?: boolean;
+  skillsLockedAt?: string | null;
+  skillTestCompleted?: boolean;
+  canRetakeSkillTest?: boolean;
+  skillBadgeTier?: SkillBadgeTier | string | null;
+  skillTestScore?: number | null;
+  skillTestTakenAt?: string | null;
   resumeUrl?: string;
   resumeText?: string;
   status: CandidateStatus;
@@ -113,6 +167,12 @@ export interface Candidate {
   createdAt: string;
   updatedAt: string;
   applications?: Application[];
+  interviews?: Interview[];
+  isEvaluated?: boolean;
+  evaluationScore?: number | null;
+  evaluationRecommendation?: string | null;
+  preInterviewScore?: number | null;
+  preInterviewEligible?: boolean | null;
 }
 
 export type JobStatus = 'OPEN' | 'CLOSED' | 'DRAFT' | 'ON_HOLD' | 'ARCHIVED';
@@ -176,6 +236,11 @@ export interface Application {
   candidate?: Candidate;
   job?: Job;
   screeningResult?: ScreeningResult;
+  isEvaluated?: boolean;
+  evaluationScore?: number | null;
+  evaluationRecommendation?: string | null;
+  preInterviewScore?: number | null;
+  preInterviewEligible?: boolean | null;
 }
 
 export type InterviewType = 'PHONE_SCREEN' | 'TECHNICAL' | 'HR' | 'BEHAVIORAL' | 'FINAL';

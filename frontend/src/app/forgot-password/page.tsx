@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import AuthLayout from '@/components/auth/AuthLayout';
+import RecoveryVideoLayout from '@/components/auth/RecoveryVideoLayout';
 import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm';
 
 export const metadata: Metadata = {
@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 
 export default function ForgotPasswordPage() {
   return (
-    <AuthLayout mode="recovery">
-      <ForgotPasswordForm />
-    </AuthLayout>
+    <RecoveryVideoLayout>
+      <ForgotPasswordForm surface="dark-glass" />
+    </RecoveryVideoLayout>
   );
 }

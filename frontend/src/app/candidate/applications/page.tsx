@@ -40,17 +40,17 @@ export default function CandidateApplicationsPage() {
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 uppercase font-semibold">
                 Application Tracking
               </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white mt-1">
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
                 My Applications &amp; Hiring Pipeline
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Track real-time status updates across all your submitted job applications.
               </p>
             </div>
             <button
               type="button"
               onClick={loadApps}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5 border border-slate-700"
+              className="px-3.5 py-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs flex items-center gap-1.5 border border-[var(--border-subtle)]"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -64,9 +64,9 @@ export default function CandidateApplicationsPage() {
           )}
 
           {loading ? (
-            <p className="py-10 text-center text-xs text-slate-400">Loading applications...</p>
+            <p className="py-10 text-center text-xs text-[var(--text-muted)]">Loading applications...</p>
           ) : applications.length === 0 ? (
-            <div className="glass-panel p-10 rounded-2xl border border-slate-800 text-center text-xs text-slate-400 space-y-2">
+            <div className="glass-panel p-10 rounded-2xl border border-[var(--border-subtle)] text-center text-xs text-[var(--text-muted)] space-y-2">
               <FileText className="w-9 h-9 text-slate-500 mx-auto" />
               <p>You haven&apos;t applied to any jobs yet.</p>
               <Link href="/candidate/jobs" className="text-blue-400 hover:underline inline-block">
@@ -78,13 +78,13 @@ export default function CandidateApplicationsPage() {
               {applications.map((app) => (
                 <div
                   key={app.id}
-                  className="glass-panel p-6 rounded-2xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="space-y-1.5">
-                    <h2 className="text-sm font-semibold text-white">
+                    <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                       {app.job?.title || 'Job Opening'}
                     </h2>
-                    <p className="text-slate-400 flex items-center gap-1.5">
+                    <p className="text-[var(--text-muted)] flex items-center gap-1.5">
                       <Building className="w-3.5 h-3.5 text-blue-400" />
                       {app.job?.department || 'Engineering'} • Applied on{' '}
                       {new Date(app.appliedAt).toLocaleDateString()}

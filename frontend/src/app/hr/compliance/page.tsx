@@ -80,10 +80,10 @@ export default function ComplianceAuditPage() {
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 uppercase font-semibold">
                 Governance &amp; Security
               </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white mt-1">
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
                 Compliance &amp; Audit Center
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Live platform governance logs, access control tracking, and downloadable CSV/PDF audit reports.
               </p>
             </div>
@@ -92,7 +92,7 @@ export default function ComplianceAuditPage() {
               <button
                 type="button"
                 onClick={loadLogs}
-                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 inline-flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                 Refresh
@@ -101,7 +101,7 @@ export default function ComplianceAuditPage() {
                 type="button"
                 disabled={exporting !== null}
                 onClick={() => handleExport('csv')}
-                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 inline-flex items-center gap-1.5 disabled:opacity-60"
+                className="px-3 py-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 disabled:opacity-60"
               >
                 <FileText className="w-3.5 h-3.5 text-emerald-400" />
                 {exporting === 'csv' ? 'Exporting...' : 'Export CSV'}
@@ -126,36 +126,36 @@ export default function ComplianceAuditPage() {
           )}
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
-              <p className="text-xs text-slate-400">Compliance Standard</p>
+            <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] space-y-1">
+              <p className="text-xs text-[var(--text-muted)]">Compliance Standard</p>
               <p className="text-lg font-bold text-emerald-400 flex items-center gap-1.5">
                 <ShieldCheck className="w-5 h-5" />
                 EEOC &amp; GDPR
               </p>
             </div>
-            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
-              <p className="text-xs text-slate-400">Audited Events Loaded</p>
-              <p className="text-2xl font-bold text-white font-mono">{visibleLogs.length}</p>
+            <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] space-y-1">
+              <p className="text-xs text-[var(--text-muted)]">Audited Events Loaded</p>
+              <p className="text-2xl font-bold text-[var(--text-primary)] font-mono">{visibleLogs.length}</p>
             </div>
-            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
-              <p className="text-xs text-slate-400">Denied / Error Events</p>
+            <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] space-y-1">
+              <p className="text-xs text-[var(--text-muted)]">Denied / Error Events</p>
               <p className="text-2xl font-bold text-amber-400 font-mono">{flaggedCount}</p>
             </div>
-            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
-              <p className="text-xs text-slate-400">Distinct Event Types</p>
+            <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] space-y-1">
+              <p className="text-xs text-[var(--text-muted)]">Distinct Event Types</p>
               <p className="text-2xl font-bold text-blue-400 font-mono">{distinctEvents.length}</p>
             </div>
           </div>
 
-          <div className="glass-panel rounded-2xl border border-slate-800 overflow-hidden text-xs">
-            <div className="p-4 border-b border-slate-800 font-semibold text-white flex flex-wrap items-center justify-between gap-3">
+          <div className="glass-panel rounded-2xl border border-[var(--border-subtle)] overflow-hidden text-xs">
+            <div className="p-4 border-b border-[var(--border-subtle)] font-semibold text-[var(--text-primary)] flex flex-wrap items-center justify-between gap-3">
               <span className="flex items-center gap-2">
                 <Lock className="w-4 h-4 text-purple-400" /> Live System Audit Logs &amp; Access Trail
               </span>
               <select
                 value={eventFilter}
                 onChange={(e) => setEventFilter(e.target.value)}
-                className="rounded-xl bg-slate-950 border border-slate-800 px-3 py-1.5 text-xs text-slate-200 font-normal"
+                className="rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] px-3 py-1.5 text-xs text-[var(--text-primary)] font-normal"
               >
                 <option value="ALL">All Event Types ({auditLogs.length})</option>
                 {distinctEvents.map((ev) => (
@@ -167,9 +167,9 @@ export default function ComplianceAuditPage() {
             </div>
 
             {loading ? (
-              <div className="p-8 text-center text-slate-400">Loading system audit trail...</div>
+              <div className="p-8 text-center text-[var(--text-muted)]">Loading system audit trail...</div>
             ) : visibleLogs.length === 0 ? (
-              <div className="p-10 text-center text-slate-400">
+              <div className="p-10 text-center text-[var(--text-muted)]">
                 No audit events match the selected filter.
               </div>
             ) : (
@@ -179,22 +179,22 @@ export default function ComplianceAuditPage() {
                   return (
                     <div
                       key={log.id}
-                      className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-slate-900/40 transition-colors"
+                      className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-[var(--bg-surface-elevated)] transition-colors"
                     >
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-[10px] text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded border border-purple-500/20">
                             {log.event}
                           </span>
-                          <span className="font-mono text-[10px] text-slate-400">
+                          <span className="font-mono text-[10px] text-[var(--text-muted)]">
                             {log.method} {log.endpoint}
                           </span>
                         </div>
-                        {log.reason && <p className="text-slate-200 font-medium">{log.reason}</p>}
-                        <p className="text-slate-400">
-                          Actor: <span className="text-slate-200">{log.userEmail || 'SYSTEM'}</span>
+                        {log.reason && <p className="text-[var(--text-primary)] font-medium">{log.reason}</p>}
+                        <p className="text-[var(--text-muted)]">
+                          Actor: <span className="text-[var(--text-primary)]">{log.userEmail || 'SYSTEM'}</span>
                           {log.role ? ` (${log.role})` : ''} &bull; Timestamp:{' '}
-                          <span className="text-slate-300">
+                          <span className="text-[var(--text-secondary)]">
                             {new Date(log.timestamp).toLocaleString()}
                           </span>
                         </p>

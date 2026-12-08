@@ -55,10 +55,10 @@ export default function CandidateSettingsPage() {
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 uppercase font-semibold">
                 Preferences
               </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white mt-1">
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
                 Account &amp; Privacy Settings
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Manage notification channels, AI matching permissions, and security settings.
               </p>
             </div>
@@ -70,15 +70,15 @@ export default function CandidateSettingsPage() {
           </div>
 
           <form onSubmit={handleSave} className="space-y-6 text-xs">
-            <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+            <div className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)] space-y-4">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
                 <Bell className="w-4 h-4 text-blue-400" /> Notification Preferences
               </h2>
               <div className="space-y-3">
-                <label className="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800 cursor-pointer">
+                <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] cursor-pointer">
                   <div>
-                    <p className="font-semibold text-white">Email Notifications</p>
-                    <p className="text-slate-400 text-[11px]">
+                    <p className="font-semibold text-[var(--text-primary)]">Email Notifications</p>
+                    <p className="text-[var(--text-muted)] text-[11px]">
                       Receive updates regarding application status and interview invites.
                     </p>
                   </div>
@@ -86,13 +86,13 @@ export default function CandidateSettingsPage() {
                     type="checkbox"
                     checked={settings.emailAlerts}
                     onChange={(e) => setSettings({ ...settings, emailAlerts: e.target.checked })}
-                    className="w-4 h-4 rounded bg-slate-900 border-slate-700 text-blue-600"
+                    className="w-4 h-4 rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-blue-600"
                   />
                 </label>
-                <label className="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800 cursor-pointer">
+                <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] cursor-pointer">
                   <div>
-                    <p className="font-semibold text-white">SMS Alerts</p>
-                    <p className="text-slate-400 text-[11px]">
+                    <p className="font-semibold text-[var(--text-primary)]">SMS Alerts</p>
+                    <p className="text-[var(--text-muted)] text-[11px]">
                       Get SMS reminders for upcoming interviews.
                     </p>
                   </div>
@@ -100,20 +100,20 @@ export default function CandidateSettingsPage() {
                     type="checkbox"
                     checked={settings.smsAlerts}
                     onChange={(e) => setSettings({ ...settings, smsAlerts: e.target.checked })}
-                    className="w-4 h-4 rounded bg-slate-900 border-slate-700 text-blue-600"
+                    className="w-4 h-4 rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-blue-600"
                   />
                 </label>
               </div>
             </div>
 
-            <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+            <div className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)] space-y-4">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
                 <Shield className="w-4 h-4 text-purple-400" /> AI Matching &amp; Privacy
               </h2>
-              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800 cursor-pointer">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] cursor-pointer">
                 <div>
-                  <p className="font-semibold text-white">AI Candidate Matching</p>
-                  <p className="text-slate-400 text-[11px]">
+                  <p className="font-semibold text-[var(--text-primary)]">AI Candidate Matching</p>
+                  <p className="text-[var(--text-muted)] text-[11px]">
                     Allow AI recruitment matching against open positions.
                   </p>
                 </div>
@@ -121,7 +121,7 @@ export default function CandidateSettingsPage() {
                   type="checkbox"
                   checked={settings.aiMatchingOptIn}
                   onChange={(e) => setSettings({ ...settings, aiMatchingOptIn: e.target.checked })}
-                  className="w-4 h-4 rounded bg-slate-900 border-slate-700 text-blue-600"
+                  className="w-4 h-4 rounded bg-[var(--bg-surface)] border-[var(--border-subtle)] text-blue-600"
                 />
               </label>
             </div>
@@ -130,7 +130,7 @@ export default function CandidateSettingsPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold shadow-lg shadow-blue-500/20 transition-all disabled:opacity-60"
+                className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white font-medium transition-colors disabled:opacity-60"
               >
                 <Save className="w-4 h-4" />
                 {saving ? 'Saving...' : 'Save Preferences'}

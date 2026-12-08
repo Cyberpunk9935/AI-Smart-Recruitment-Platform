@@ -8,7 +8,9 @@ import {
   RoleInvitationRecord,
   AuditLogRecord,
   Candidate,
+  CandidateSkillStatus,
   Job,
+  SkillUpdateRequest,
   Application,
   Interview,
   ScreeningResult,
@@ -142,6 +144,7 @@ class ApiClient {
   async login(credentials: {
     email: string;
     password: string;
+    phone?: string;
     rememberMe?: boolean;
     selectedRole?: SelectableRole;
   }): Promise<{ user: User; token: string }> {
@@ -257,6 +260,27 @@ class ApiClient {
     return this.request<Candidate>('/candidates/me', {
       method: 'PUT',
       body: JSON.stringify(data),
+    });
+  }
+
+  async getMySkillStatus(): Promise<CandidateSkillStatus> {
+    return this.request<CandidateSkillStatus>('/candidates/me/skill-status');
+  }
+
+  async confirmMySkills(skills?: string[]): Promise<Candidate> {
+    return this.request<Candidate>('/candidates/me/confirm-skills', {
+      method: 'POST',
+      body: JSON.stringify({ skills }),
+    });
+  }
+
+  async requestSkillUpdate(payload: {
+    reason: string;
+    requestedSkills?: string[];
+  }): Promise<SkillUpdateRequest> {
+    return this.request<SkillUpdateRequest>('/candidates/me/request-skill-update', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
   }
 
@@ -522,7 +546,9 @@ class ApiClient {
 
   async scheduleInterview(data: {
     candidateId?: string;
-    applicationId: string;
+    jobId?: string;
+    assessmentId?: string;
+    applicationId?: string;
     interviewerId?: string;
     type?: string;
     scheduledDate: string;
@@ -539,7 +565,9 @@ class ApiClient {
 
   async createInterview(data: {
     candidateId?: string;
-    applicationId: string;
+    jobId?: string;
+    assessmentId?: string;
+    applicationId?: string;
     interviewerId?: string;
     type?: string;
     scheduledDate: string;
@@ -747,13 +775,31 @@ class ApiClient {
 
   async uploadOnboardingDocument(data: {
     docType: string;
-    fileName: string;
+    file?: File;
+    fileName?: string;
     notes?: string;
     planId?: string;
   }): Promise<any> {
+    if (data.file) {
+      const formData = new FormData();
+      formData.append('docType', data.docType);
+      formData.append('file', data.file);
+      formData.append('fileName', data.fileName?.trim() || data.file.name);
+      if (data.notes) formData.append('notes', data.notes);
+      if (data.planId) formData.append('planId', data.planId);
+      return this.request('/onboarding/documents', {
+        method: 'POST',
+        body: formData,
+      });
+    }
     return this.request('/onboarding/documents', {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: JSON.stringify({
+        docType: data.docType,
+        fileName: data.fileName || '',
+        notes: data.notes,
+        planId: data.planId,
+      }),
     });
   }
 
@@ -862,6 +908,26 @@ class ApiClient {
 
   async getAdminAuditLogs(limit: number = 50): Promise<AuditLogRecord[]> {
     return this.request<AuditLogRecord[]>(`/admin/audit-logs?limit=${limit}`);
+  }
+
+  async getAdminSkillUpdateRequests(status: string = 'ALL'): Promise<SkillUpdateRequest[]> {
+    return this.request<SkillUpdateRequest[]>(
+      `/admin/skill-update-requests?status=${encodeURIComponent(status)}`
+    );
+  }
+
+  async approveSkillUpdateRequest(id: string, reviewNotes?: string): Promise<any> {
+    return this.request(`/admin/skill-update-requests/${id}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ reviewNotes }),
+    });
+  }
+
+  async rejectSkillUpdateRequest(id: string, reviewNotes?: string): Promise<any> {
+    return this.request(`/admin/skill-update-requests/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reviewNotes }),
+    });
   }
 
   // --- Account Profile & Password APIs ---

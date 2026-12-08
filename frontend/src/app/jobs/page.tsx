@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
+  ArrowLeft,
   Briefcase,
   Plus,
   Search,
@@ -95,7 +96,7 @@ export default function JobsPage() {
       <AppShell>
         <Suspense
           fallback={
-            <div className="flex items-center justify-center min-h-[50vh] text-xs text-slate-400">
+            <div className="flex items-center justify-center min-h-[50vh] text-xs text-[var(--text-muted)]">
               Loading Job Management...
             </div>
           }
@@ -459,29 +460,29 @@ function JobsPageContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-            <Briefcase className="w-6 h-6 text-indigo-400" />
-            Job Management &amp; Postings
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] flex items-center gap-2.5">
+            <Briefcase className="w-5 h-5 text-[var(--accent-text)]" strokeWidth={1.5} />
+            Job management and postings
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
             Create requisitions, save drafts, publish roles to candidates, and manage active hiring funnels.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Link
             href="/screening"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-medium shadow-md shadow-blue-500/20 transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-medium transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            Screen Applicants
+            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-text)]" strokeWidth={1.5} />
+            Screen applicants
           </Link>
           <button
             type="button"
             onClick={openCreateModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-md shadow-emerald-500/20 transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors"
           >
-            <Plus className="w-3.5 h-3.5" />
-            Create Job
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+            Create job
           </button>
         </div>
       </div>
@@ -516,7 +517,7 @@ function JobsPageContent() {
               className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
                 statusFilter === st.id
                   ? 'bg-blue-600/20 border-blue-500/40 text-blue-300'
-                  : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-slate-200'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {st.label} ({count})
@@ -526,20 +527,20 @@ function JobsPageContent() {
       </div>
 
       {/* Search & Department Toolbar */}
-      <div className="glass-panel p-4 rounded-xl border border-slate-800 flex flex-col md:flex-row gap-3 items-center justify-between">
+      <div className="glass-panel p-4 rounded-xl border border-[var(--border-subtle)] flex flex-col md:flex-row gap-3 items-center justify-between">
         <div className="relative w-full md:w-96">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search jobs by title, company, department, or skills..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-slate-900/80 border border-slate-700/80 rounded-lg pl-10 pr-4 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors"
+            className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg pl-10 pr-4 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-blue-500 transition-colors"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-          <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <Filter className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
           {departments.map((dept) => (
             <button
               key={dept}
@@ -548,7 +549,7 @@ function JobsPageContent() {
               className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
                 deptFilter === dept
                   ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                  : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)]'
               }`}
             >
               {dept}
@@ -561,13 +562,13 @@ function JobsPageContent() {
       {loading ? (
         <div className="flex flex-col items-center justify-center min-h-[40vh] gap-3">
           <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs text-slate-400">Loading job postings...</p>
+          <p className="text-xs text-[var(--text-muted)]">Loading job postings...</p>
         </div>
       ) : filteredJobs.length === 0 ? (
-        <div className="glass-panel p-12 rounded-2xl border border-slate-800 text-center flex flex-col items-center justify-center">
-          <Briefcase className="w-12 h-12 text-slate-400 mb-3" />
-          <h3 className="text-base font-semibold text-white">No job postings match filters</h3>
-          <p className="text-xs text-slate-400 mt-1 max-w-sm">
+        <div className="glass-panel p-12 rounded-2xl border border-[var(--border-subtle)] text-center flex flex-col items-center justify-center">
+          <Briefcase className="w-12 h-12 text-[var(--text-muted)] mb-3" />
+          <h3 className="text-base font-semibold text-[var(--text-primary)]">No job postings match filters</h3>
+          <p className="text-xs text-[var(--text-muted)] mt-1 max-w-sm">
             Create a new job requisition or adjust your search and status filters.
           </p>
           <button
@@ -585,17 +586,17 @@ function JobsPageContent() {
             return (
               <div
                 key={job.id}
-                className="glass-card p-5 rounded-2xl border border-slate-800/80 hover:border-slate-700 transition-all flex flex-col justify-between group"
+                className="glass-card p-5 rounded-2xl border border-[var(--border-subtle)] hover:border-[var(--border-subtle)] transition-all flex flex-col justify-between group"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-2.5">
                     <div className="min-w-0">
-                      <h3 className="text-base font-semibold text-white group-hover:text-indigo-400 transition-colors truncate">
+                      <h3 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-indigo-400 transition-colors truncate">
                         {job.title}
                       </h3>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400 mt-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)] mt-0.5">
                         {job.company && (
-                          <span className="text-slate-300 flex items-center gap-1">
+                          <span className="text-[var(--text-secondary)] flex items-center gap-1">
                             <Building2 className="w-3 h-3 text-blue-400" />
                             {job.company}
                           </span>
@@ -614,38 +615,38 @@ function JobsPageContent() {
                             ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
                             : job.status === 'CLOSED'
                               ? 'bg-red-500/15 text-red-300 border-red-500/30'
-                              : 'bg-slate-700/50 text-slate-300 border-slate-600/40'
+                              : 'bg-slate-700/50 text-[var(--text-secondary)] border-slate-600/40'
                       }`}
                     >
                       {job.status}
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-300 line-clamp-2 mb-3 leading-relaxed">
+                  <p className="text-xs text-[var(--text-secondary)] line-clamp-2 mb-3 leading-relaxed">
                     {job.description}
                   </p>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs text-slate-400 mb-3 bg-slate-950/40 p-2.5 rounded-xl border border-slate-800/60">
+                  <div className="grid grid-cols-2 gap-2 text-xs text-[var(--text-muted)] mb-3 bg-slate-950/40 p-2.5 rounded-xl border border-[var(--border-subtle)]">
                     <div className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                       <span className="truncate">
                         {job.location} {job.workMode ? `(${job.workMode})` : ''}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <DollarSign className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <DollarSign className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                       <span>
                         {formatSalaryRange(job.salary_min, job.salary_max, job.currency)}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <Users className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                       <span>
                         {job._count?.applications || 0} Applicants • {job.vacancies || 1} Open
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <Calendar className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                       <span>{new Date(job.createdAt).toLocaleDateString()}</span>
                     </div>
                   </div>
@@ -663,12 +664,12 @@ function JobsPageContent() {
                 </div>
 
                 {/* Full Action Row */}
-                <div className="pt-3 border-t border-slate-800/60 flex flex-wrap items-center justify-between gap-2">
+                <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setViewJob(job)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-[11px] transition-colors"
                     >
                       <Eye className="w-3 h-3" />
                       Details
@@ -676,7 +677,7 @@ function JobsPageContent() {
                     <button
                       type="button"
                       onClick={() => openEditModal(job)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-[11px] transition-colors"
                     >
                       <Edit3 className="w-3 h-3" />
                       Edit
@@ -731,7 +732,7 @@ function JobsPageContent() {
                         disabled={isBusy}
                         onClick={() => handleStatusChange(job, 'ARCHIVED')}
                         title="Archive Job"
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition-colors"
+                        className="p-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                       >
                         <Archive className="w-3.5 h-3.5" />
                       </button>
@@ -756,32 +757,43 @@ function JobsPageContent() {
       {/* Create / Edit Job Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
-          <div className="glass-panel w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-6 relative my-6">
-            <button
-              type="button"
-              onClick={closeModal}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+          <div className="w-full max-w-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-6 relative my-6">
+            <div className="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-[var(--border-subtle)]">
+              <button
+                type="button"
+                onClick={closeModal}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Back to jobs
+              </button>
+              <button
+                type="button"
+                onClick={closeModal}
+                aria-label="Close job editor"
+                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+              >
+                <X className="w-5 h-5" strokeWidth={1.5} />
+              </button>
+            </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pr-8 mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
-                <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Plus className="w-5 h-5 text-indigo-400" />
-                  {editingJobId ? 'Edit Job Posting' : 'Create Job Requisition'}
+                <h2 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                  <Plus className="w-4 h-4 text-[var(--accent-text)]" strokeWidth={1.5} />
+                  {editingJobId ? 'Edit job posting' : 'Create job requisition'}
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[var(--text-muted)]">
                   Complete all job requirements to save as draft or publish directly to candidates.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewInModal((p) => !p)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-xs text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors"
               >
-                <Eye className="w-3.5 h-3.5" />
-                {previewInModal ? 'Back to Editor' : 'Preview Posting'}
+                <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
+                {previewInModal ? 'Back to editor' : 'Preview posting'}
               </button>
             </div>
 
@@ -793,10 +805,10 @@ function JobsPageContent() {
             )}
 
             {previewInModal ? (
-              <div className="space-y-4 bg-slate-950/60 border border-slate-800 rounded-xl p-5 text-xs">
-                <div className="border-b border-slate-800 pb-3">
-                  <h3 className="text-xl font-bold text-white">{formData.title || 'Untitled Role'}</h3>
-                  <p className="text-slate-400 mt-1">
+              <div className="space-y-4 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl p-5 text-xs">
+                <div className="border-b border-[var(--border-subtle)] pb-3">
+                  <h3 className="text-xl font-bold text-[var(--text-primary)]">{formData.title || 'Untitled Role'}</h3>
+                  <p className="text-[var(--text-muted)] mt-1">
                     {formData.company || 'AI Smart Recruitment'} • {formData.department || 'Department'} •{' '}
                     {formData.location || 'Location TBD'} ({formData.workMode}) • {formData.employmentType} •{' '}
                     {formatSalaryRange(
@@ -806,21 +818,21 @@ function JobsPageContent() {
                     )}
                   </p>
                 </div>
-                <p className="text-slate-200 leading-relaxed">{formData.description || 'No description entered yet.'}</p>
+                <p className="text-[var(--text-primary)] leading-relaxed">{formData.description || 'No description entered yet.'}</p>
                 {formData.responsibilities && (
                   <div>
-                    <h4 className="font-semibold text-white mb-1">Responsibilities</h4>
-                    <p className="text-slate-300 whitespace-pre-line">{formData.responsibilities}</p>
+                    <h4 className="font-semibold text-[var(--text-primary)] mb-1">Responsibilities</h4>
+                    <p className="text-[var(--text-secondary)] whitespace-pre-line">{formData.responsibilities}</p>
                   </div>
                 )}
                 <div>
-                  <h4 className="font-semibold text-white mb-1">Required Skills</h4>
+                  <h4 className="font-semibold text-[var(--text-primary)] mb-1">Required Skills</h4>
                   <p className="text-indigo-300">{formData.skills}</p>
                 </div>
                 {formData.eligibility && (
                   <div>
-                    <h4 className="font-semibold text-white mb-1">Eligibility</h4>
-                    <p className="text-slate-300">{formData.eligibility}</p>
+                    <h4 className="font-semibold text-[var(--text-primary)] mb-1">Eligibility</h4>
+                    <p className="text-[var(--text-secondary)]">{formData.eligibility}</p>
                   </div>
                 )}
               </div>
@@ -828,15 +840,15 @@ function JobsPageContent() {
               <div className="space-y-3.5 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Job Title *</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Job Title *</label>
                     <input
                       type="text"
                       required
                       value={formData.title}
                       onChange={(e) => updateFormField('title', e.target.value)}
                       placeholder="e.g. Senior Full Stack Engineer"
-                      className={`w-full bg-slate-950 border rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none ${
-                        fieldErrors.title ? 'border-red-500 focus:border-red-400' : 'border-slate-700 focus:border-indigo-500'
+                      className={`w-full bg-[var(--bg-input)] border rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none ${
+                        fieldErrors.title ? 'border-red-500 focus:border-red-400' : 'border-[var(--border-subtle)] focus:border-indigo-500'
                       }`}
                     />
                     {fieldErrors.title && (
@@ -844,25 +856,25 @@ function JobsPageContent() {
                     )}
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Company / Organization</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Company / Organization</label>
                     <input
                       type="text"
                       value={formData.company}
                       onChange={(e) => updateFormField('company', e.target.value)}
                       placeholder="e.g. Acme Corp"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Department *</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Department *</label>
                     <select
                       value={formData.department}
                       onChange={(e) => updateFormField('department', e.target.value)}
-                      className={`w-full bg-slate-950 border rounded-lg px-3 py-2 text-slate-100 focus:outline-none ${
-                        fieldErrors.department ? 'border-red-500 focus:border-red-400' : 'border-slate-700 focus:border-indigo-500'
+                      className={`w-full bg-[var(--bg-input)] border rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none ${
+                        fieldErrors.department ? 'border-red-500 focus:border-red-400' : 'border-[var(--border-subtle)] focus:border-indigo-500'
                       }`}
                     >
                       <option value="">Select department...</option>
@@ -880,11 +892,11 @@ function JobsPageContent() {
                     )}
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Work Mode</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Work Mode</label>
                     <select
                       value={formData.workMode}
                       onChange={(e) => updateFormField('workMode', e.target.value as any)}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                     >
                       <option value="REMOTE">Remote</option>
                       <option value="HYBRID">Hybrid</option>
@@ -892,11 +904,11 @@ function JobsPageContent() {
                     </select>
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Employment Type</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Employment Type</label>
                     <select
                       value={formData.employmentType}
                       onChange={(e) => updateFormField('employmentType', e.target.value as any)}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                     >
                       <option value="FULL_TIME">Full Time</option>
                       <option value="PART_TIME">Part Time</option>
@@ -908,14 +920,14 @@ function JobsPageContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Job Location *</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Job Location *</label>
                     <input
                       type="text"
                       value={formData.location}
                       onChange={(e) => updateFormField('location', e.target.value)}
                       placeholder="e.g. Bengaluru, IN or Remote"
-                      className={`w-full bg-slate-950 border rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none ${
-                        fieldErrors.location ? 'border-red-500 focus:border-red-400' : 'border-slate-700 focus:border-indigo-500'
+                      className={`w-full bg-[var(--bg-input)] border rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none ${
+                        fieldErrors.location ? 'border-red-500 focus:border-red-400' : 'border-[var(--border-subtle)] focus:border-indigo-500'
                       }`}
                     />
                     {fieldErrors.location && (
@@ -923,12 +935,12 @@ function JobsPageContent() {
                     )}
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Seniority Level *</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Seniority Level *</label>
                     <select
                       value={formData.experienceLevel}
                       onChange={(e) => updateFormField('experienceLevel', e.target.value)}
-                      className={`w-full bg-slate-950 border rounded-lg px-3 py-2 text-slate-100 focus:outline-none ${
-                        fieldErrors.experienceLevel ? 'border-red-500 focus:border-red-400' : 'border-slate-700 focus:border-indigo-500'
+                      className={`w-full bg-[var(--bg-input)] border rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none ${
+                        fieldErrors.experienceLevel ? 'border-red-500 focus:border-red-400' : 'border-[var(--border-subtle)] focus:border-indigo-500'
                       }`}
                     >
                       <option value="ENTRY">Entry Level (0-2 yrs)</option>
@@ -942,27 +954,27 @@ function JobsPageContent() {
                     )}
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Experience Required</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Experience Required</label>
                     <input
                       type="text"
                       value={formData.experienceRequired}
                       onChange={(e) => updateFormField('experienceRequired', e.target.value)}
                       placeholder="e.g. 3-5 years"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Vacancies *</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Vacancies *</label>
                     <input
                       type="number"
                       min={1}
                       value={formData.vacancies}
                       onChange={(e) => updateFormField('vacancies', Number(e.target.value))}
-                      className={`w-full bg-slate-950 border rounded-lg px-3 py-2 text-slate-100 focus:outline-none ${
-                        fieldErrors.vacancies ? 'border-red-500 focus:border-red-400' : 'border-slate-700 focus:border-indigo-500'
+                      className={`w-full bg-[var(--bg-input)] border rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none ${
+                        fieldErrors.vacancies ? 'border-red-500 focus:border-red-400' : 'border-[var(--border-subtle)] focus:border-indigo-500'
                       }`}
                     />
                     {fieldErrors.vacancies && (
@@ -970,12 +982,12 @@ function JobsPageContent() {
                     )}
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Currency</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Currency</label>
                     <select
                       value={formData.currency}
                       onChange={(e) => updateFormField('currency', e.target.value)}
-                      className={`w-full bg-slate-950 border rounded-lg px-3 py-2 text-slate-100 focus:outline-none ${
-                        fieldErrors.currency ? 'border-red-500 focus:border-red-400' : 'border-slate-700 focus:border-indigo-500'
+                      className={`w-full bg-[var(--bg-input)] border rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none ${
+                        fieldErrors.currency ? 'border-red-500 focus:border-red-400' : 'border-[var(--border-subtle)] focus:border-indigo-500'
                       }`}
                     >
                       {SUPPORTED_CURRENCIES.map((cur) => (
@@ -989,7 +1001,7 @@ function JobsPageContent() {
                     )}
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">
                       Min Salary ({formData.currency})
                     </label>
                     <input
@@ -998,8 +1010,8 @@ function JobsPageContent() {
                       value={formData.minSalary}
                       onChange={(e) => updateFormField('minSalary', e.target.value)}
                       placeholder="Optional"
-                      className={`w-full bg-slate-950 border rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none ${
-                        fieldErrors.minSalary ? 'border-red-500 focus:border-red-400' : 'border-slate-700 focus:border-indigo-500'
+                      className={`w-full bg-[var(--bg-input)] border rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none ${
+                        fieldErrors.minSalary ? 'border-red-500 focus:border-red-400' : 'border-[var(--border-subtle)] focus:border-indigo-500'
                       }`}
                     />
                     {fieldErrors.minSalary && (
@@ -1007,7 +1019,7 @@ function JobsPageContent() {
                     )}
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">
                       Max Salary ({formData.currency})
                     </label>
                     <input
@@ -1016,8 +1028,8 @@ function JobsPageContent() {
                       value={formData.maxSalary}
                       onChange={(e) => updateFormField('maxSalary', e.target.value)}
                       placeholder="Optional"
-                      className={`w-full bg-slate-950 border rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none ${
-                        fieldErrors.maxSalary ? 'border-red-500 focus:border-red-400' : 'border-slate-700 focus:border-indigo-500'
+                      className={`w-full bg-[var(--bg-input)] border rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none ${
+                        fieldErrors.maxSalary ? 'border-red-500 focus:border-red-400' : 'border-[var(--border-subtle)] focus:border-indigo-500'
                       }`}
                     />
                     {fieldErrors.maxSalary && (
@@ -1025,13 +1037,13 @@ function JobsPageContent() {
                     )}
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Deadline</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Deadline</label>
                     <input
                       type="date"
                       value={formData.closingDate}
                       onChange={(e) => updateFormField('closingDate', e.target.value)}
-                      className={`w-full bg-slate-950 border rounded-lg px-3 py-2 text-slate-100 focus:outline-none ${
-                        fieldErrors.closingDate ? 'border-red-500 focus:border-red-400' : 'border-slate-700 focus:border-indigo-500'
+                      className={`w-full bg-[var(--bg-input)] border rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none ${
+                        fieldErrors.closingDate ? 'border-red-500 focus:border-red-400' : 'border-[var(--border-subtle)] focus:border-indigo-500'
                       }`}
                     />
                     {fieldErrors.closingDate && (
@@ -1042,15 +1054,15 @@ function JobsPageContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Required Skills (comma separated) *</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Required Skills (comma separated) *</label>
                     <input
                       type="text"
                       required
                       value={formData.skills}
                       onChange={(e) => updateFormField('skills', e.target.value)}
                       placeholder="e.g. TypeScript, React, Node.js"
-                      className={`w-full bg-slate-950 border rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none ${
-                        fieldErrors.skills ? 'border-red-500 focus:border-red-400' : 'border-slate-700 focus:border-indigo-500'
+                      className={`w-full bg-[var(--bg-input)] border rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none ${
+                        fieldErrors.skills ? 'border-red-500 focus:border-red-400' : 'border-[var(--border-subtle)] focus:border-indigo-500'
                       }`}
                     />
                     {fieldErrors.skills && (
@@ -1058,37 +1070,37 @@ function JobsPageContent() {
                     )}
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Preferred Skills</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Preferred Skills</label>
                     <input
                       type="text"
                       value={formData.preferredSkills}
                       onChange={(e) => updateFormField('preferredSkills', e.target.value)}
                       placeholder="Optional comma separated skills"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-medium text-slate-300 mb-1">Educational Qualification</label>
+                  <label className="block font-medium text-[var(--text-secondary)] mb-1">Educational Qualification</label>
                   <input
                     type="text"
                     value={formData.education}
                     onChange={(e) => updateFormField('education', e.target.value)}
                     placeholder="Optional qualification requirements"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-medium text-slate-300 mb-1">Job Description *</label>
+                  <label className="block font-medium text-[var(--text-secondary)] mb-1">Job Description *</label>
                   <textarea
                     rows={3}
                     value={formData.description}
                     onChange={(e) => updateFormField('description', e.target.value)}
                     placeholder="Role overview, team context, and core goals (min 10 characters)..."
-                    className={`w-full bg-slate-950 border rounded-lg p-2.5 text-slate-100 placeholder-slate-500 focus:outline-none ${
-                      fieldErrors.description ? 'border-red-500 focus:border-red-400' : 'border-slate-700 focus:border-indigo-500'
+                    className={`w-full bg-[var(--bg-input)] border rounded-lg p-2.5 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none ${
+                      fieldErrors.description ? 'border-red-500 focus:border-red-400' : 'border-[var(--border-subtle)] focus:border-indigo-500'
                     }`}
                   />
                   {fieldErrors.description && (
@@ -1098,58 +1110,58 @@ function JobsPageContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Responsibilities</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Responsibilities</label>
                     <textarea
                       rows={2}
                       value={formData.responsibilities}
                       onChange={(e) => updateFormField('responsibilities', e.target.value)}
                       placeholder="Key day-to-day responsibilities..."
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg p-2.5 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                     />
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Requirements (one per line)</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Requirements (one per line)</label>
                     <textarea
                       rows={2}
                       value={formData.requirements}
                       onChange={(e) => updateFormField('requirements', e.target.value)}
                       placeholder="One requirement per line..."
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-slate-100 font-mono placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg p-2.5 text-[var(--text-primary)] font-mono placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Eligibility Criteria</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Eligibility Criteria</label>
                     <input
                       type="text"
                       value={formData.eligibility}
                       onChange={(e) => updateFormField('eligibility', e.target.value)}
                       placeholder="Optional work authorization or eligibility notes"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                     />
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-300 mb-1">Recruitment Process</label>
+                    <label className="block font-medium text-[var(--text-secondary)] mb-1">Recruitment Process</label>
                     <input
                       type="text"
                       value={formData.recruitmentProcess}
                       onChange={(e) => updateFormField('recruitmentProcess', e.target.value)}
                       placeholder="Optional interview stages overview"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                     />
                   </div>
                 </div>
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-4 mt-4 border-t border-slate-800">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-4 mt-4 border-t border-[var(--border-subtle)]">
               <button
                 type="button"
                 onClick={closeModal}
                 disabled={submitting}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition-colors disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] text-xs font-medium transition-colors disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -1182,49 +1194,78 @@ function JobsPageContent() {
 
       {/* View Job Details Modal */}
       {viewJob && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="glass-panel w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-6 relative my-6 space-y-4 text-xs">
-            <button
-              type="button"
-              onClick={() => setViewJob(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                {viewJob.status}
-              </span>
-              <h2 className="text-xl font-bold text-white mt-2">{viewJob.title}</h2>
-              <p className="text-slate-400 mt-0.5">
-                {viewJob.company || 'AI Smart Recruitment'} • {viewJob.department} • {viewJob.location} ({viewJob.workMode || 'REMOTE'})
-              </p>
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setViewJob(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[88vh] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl flex flex-col overflow-hidden text-xs"
+          >
+            <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-between gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setViewJob(null)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewJob(null)}
+                aria-label="Close job view"
+                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)]"
+              >
+                <X className="w-5 h-5" strokeWidth={1.5} />
+              </button>
             </div>
-            <p className="text-slate-200 leading-relaxed">{viewJob.description}</p>
-            {viewJob.responsibilities && (
+            <div className="p-6 overflow-y-auto flex-1 space-y-4">
               <div>
-                <h4 className="font-semibold text-white mb-1">Responsibilities</h4>
-                <p className="text-slate-300 whitespace-pre-line">{viewJob.responsibilities}</p>
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)]">
+                  {viewJob.status}
+                </span>
+                <h2 className="text-xl font-semibold text-[var(--text-primary)] mt-2">{viewJob.title}</h2>
+                <p className="text-[var(--text-muted)] mt-0.5">
+                  {viewJob.company || 'AI Smart Recruitment'} · {viewJob.department} · {viewJob.location} ({viewJob.workMode || 'REMOTE'})
+                </p>
               </div>
-            )}
-            {viewJob.requirements?.length > 0 && (
-              <div>
-                <h4 className="font-semibold text-white mb-1">Requirements</h4>
-                <ul className="list-disc pl-5 space-y-1 text-slate-300">
-                  {viewJob.requirements.map((r, i) => (
-                    <li key={i}>{r}</li>
-                  ))}
-                </ul>
+              <p className="text-[var(--text-primary)] leading-relaxed">{viewJob.description}</p>
+              {viewJob.responsibilities && (
+                <div>
+                  <h4 className="font-medium text-[var(--text-primary)] mb-1">Responsibilities</h4>
+                  <p className="text-[var(--text-secondary)] whitespace-pre-line">{viewJob.responsibilities}</p>
+                </div>
+              )}
+              {viewJob.requirements?.length > 0 && (
+                <div>
+                  <h4 className="font-medium text-[var(--text-primary)] mb-1">Requirements</h4>
+                  <ul className="list-disc pl-5 space-y-1 text-[var(--text-secondary)]">
+                    {viewJob.requirements.map((r, i) => (
+                      <li key={i}>{r}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                <div>Education: {viewJob.education || '—'}</div>
+                <div>Experience: {viewJob.experienceRequired || viewJob.level}</div>
+                <div>Vacancies: {viewJob.vacancies || 1}</div>
+                <div>
+                  Deadline:{' '}
+                  {viewJob.closingDate ? new Date(viewJob.closingDate).toLocaleDateString() : 'Rolling'}
+                </div>
               </div>
-            )}
-            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800 text-slate-300">
-              <div>Education: {viewJob.education || '—'}</div>
-              <div>Experience: {viewJob.experienceRequired || viewJob.level}</div>
-              <div>Vacancies: {viewJob.vacancies || 1}</div>
-              <div>
-                Deadline:{' '}
-                {viewJob.closingDate ? new Date(viewJob.closingDate).toLocaleDateString() : 'Rolling'}
-              </div>
+            </div>
+            <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setViewJob(null)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Back to jobs
+              </button>
             </div>
           </div>
         </div>
@@ -1232,55 +1273,84 @@ function JobsPageContent() {
 
       {/* Job Applications Modal */}
       {appsJob && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="glass-panel w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-6 relative my-6 space-y-4 text-xs">
-            <button
-              type="button"
-              onClick={() => setAppsJob(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <div>
-              <h2 className="text-lg font-bold text-white">Applications for {appsJob.title}</h2>
-              <p className="text-slate-400">
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setAppsJob(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[88vh] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl flex flex-col overflow-hidden text-xs"
+          >
+            <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setAppsJob(null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors shrink-0"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Back
+                </button>
+                <h2 className="text-base font-semibold text-[var(--text-primary)] truncate">Applications for {appsJob.title}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAppsJob(null)}
+                aria-label="Close job applications"
+                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] shrink-0"
+              >
+                <X className="w-5 h-5" strokeWidth={1.5} />
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto flex-1 space-y-4">
+              <p className="text-[var(--text-muted)]">
                 Review candidates who applied to this requisition
               </p>
+              {loadingApps ? (
+                <p className="py-8 text-center text-[var(--text-muted)]">Loading applications...</p>
+              ) : jobApplications.length === 0 ? (
+                <p className="py-8 text-center text-[var(--text-muted)] border border-dashed border-[var(--border-subtle)] rounded-xl">
+                  No applications submitted for this job yet.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {jobApplications.map((app) => (
+                    <div
+                      key={app.id}
+                      className="p-3.5 rounded-xl bg-[var(--bg-chrome)] border border-[var(--border-subtle)] flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <p className="font-medium text-[var(--text-primary)]">
+                          {app.candidate?.firstName} {app.candidate?.lastName}
+                        </p>
+                        <p className="text-[var(--text-muted)]">{app.candidate?.email}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] text-[var(--accent-text)] border border-[var(--border-subtle)] font-mono text-[11px]">
+                          {app.status}
+                        </span>
+                        <Link
+                          href="/pipeline"
+                          className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors"
+                        >
+                          Pipeline →
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            {loadingApps ? (
-              <p className="py-8 text-center text-slate-400">Loading applications...</p>
-            ) : jobApplications.length === 0 ? (
-              <p className="py-8 text-center text-slate-400 border border-dashed border-slate-800 rounded-xl">
-                No applications submitted for this job yet.
-              </p>
-            ) : (
-              <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                {jobApplications.map((app) => (
-                  <div
-                    key={app.id}
-                    className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-3"
-                  >
-                    <div>
-                      <p className="font-semibold text-white">
-                        {app.candidate?.firstName} {app.candidate?.lastName}
-                      </p>
-                      <p className="text-slate-400">{app.candidate?.email}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 font-mono text-[10px]">
-                        {app.status}
-                      </span>
-                      <Link
-                        href="/pipeline"
-                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
-                      >
-                        Pipeline →
-                      </Link>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setAppsJob(null)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Back to jobs
+              </button>
+            </div>
           </div>
         </div>
       )}

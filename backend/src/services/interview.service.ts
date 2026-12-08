@@ -7,7 +7,9 @@ const prisma = new PrismaClient();
 
 export interface ScheduleInterviewInput {
   candidateId?: string;
-  applicationId: string;
+  jobId?: string;
+  assessmentId?: string;
+  applicationId?: string;
   interviewerId?: string;
   type?: string;
   scheduledDate: Date | string;
@@ -144,18 +146,103 @@ export class InterviewService {
   }
 
   async scheduleInterview(input: ScheduleInterviewInput) {
-    // Validate application
-    const application = await prisma.application.findUnique({
-      where: { id: input.applicationId },
-    });
-    if (!application) throw new Error('Application not found');
+    let lockedCandidateId = input.candidateId;
+    let lockedJobId = input.jobId;
+    let resolvedAppId = input.applicationId;
+    let verifiedSourceAssessment: any = null;
 
-    const candidateId = input.candidateId || application.candidateId;
+    // When scheduling directly from a completed Pre-Interview Skill Assessment, lock candidate & job role
+    if (input.assessmentId) {
+      const sourceAssessment = await ((prisma as any).skillAssessment?.findUnique?.({
+        where: { id: input.assessmentId },
+      }) ?? Promise.resolve(null));
+      if (!sourceAssessment) {
+        throw new Error('Assessment record not found.');
+      }
+      if (sourceAssessment.status !== 'COMPLETED') {
+        throw new Error('Candidate has not completed this Pre-Interview Skill Assessment yet.');
+      }
+      if (Math.round(sourceAssessment.scorePercentage ?? 0) < 60) {
+        throw new Error(
+          `Candidate scored ${Math.round(sourceAssessment.scorePercentage ?? 0)}% on this assessment (minimum 60% required).`
+        );
+      }
+      verifiedSourceAssessment = sourceAssessment;
+      lockedCandidateId = sourceAssessment.candidateId;
+      lockedJobId = sourceAssessment.jobId;
+      if (!resolvedAppId && sourceAssessment.applicationId) {
+        resolvedAppId = sourceAssessment.applicationId;
+      }
+    }
+
+    let application: any = null;
+    if (resolvedAppId) {
+      application = await prisma.application.findUnique({
+        where: { id: resolvedAppId },
+      });
+      if (!application) throw new Error('Application not found');
+      if (lockedJobId && application.jobId !== lockedJobId) {
+        throw new Error('Cannot change the target job role from the assessed requisition.');
+      }
+    } else if (lockedCandidateId && lockedJobId) {
+      application = await prisma.application.findFirst({
+        where: { candidateId: lockedCandidateId, jobId: lockedJobId },
+      });
+      if (!application) {
+        application = await prisma.application.create({
+          data: {
+            candidateId: lockedCandidateId,
+            jobId: lockedJobId,
+            status: 'SCREENED',
+            notes: 'Application auto-linked from eligible Pre-Interview Skill Assessment.',
+          },
+        });
+      }
+    }
+
+    if (!application) {
+      throw new Error('Application not found');
+    }
+
+    const candidateId = lockedCandidateId || application.candidateId;
+    const effectiveApplicationId = application.id;
     // Validate candidate
     const candidate = await prisma.candidate.findUnique({
       where: { id: candidateId },
     });
     if (!candidate) throw new Error('Candidate not found');
+
+    // Enforce Pre-Interview Skill Assessment completion & pass threshold (>= 60%)
+    if (!verifiedSourceAssessment) {
+      const completedAssessments = await ((prisma as any).skillAssessment?.findMany?.({
+        where: {
+          candidateId,
+          status: 'COMPLETED',
+        },
+        orderBy: [{ scorePercentage: 'desc' }, { completedAt: 'desc' }],
+      }) ?? Promise.resolve([]));
+
+      if (!completedAssessments || completedAssessments.length === 0) {
+        throw new Error(
+          'Candidate has not completed a Pre-Interview Skill Assessment yet. Assign and wait for completion before scheduling an interview.'
+        );
+      }
+
+      const eligibleForJob = completedAssessments.find(
+        (a: any) => a.jobId === application.jobId && Math.round(a.scorePercentage ?? 0) >= 60
+      );
+      const anyEligible = completedAssessments.find(
+        (a: any) => Math.round(a.scorePercentage ?? 0) >= 60
+      );
+      const jobMatched = completedAssessments.find((a: any) => a.jobId === application.jobId);
+      const relevantAssessment = eligibleForJob || anyEligible || jobMatched || completedAssessments[0];
+      const scorePct = Math.round(relevantAssessment?.scorePercentage ?? 0);
+      if (scorePct < 60) {
+        throw new Error(
+          `Candidate scored ${scorePct}% on the Pre-Interview Skill Assessment (minimum 60% required to qualify for the interview round).`
+        );
+      }
+    }
 
     // Validate interviewer or fallback to first active interviewer / user
     let interviewerId = input.interviewerId;
@@ -178,7 +265,7 @@ export class InterviewService {
     const interview = await prisma.interview.create({
       data: {
         candidateId,
-        applicationId: input.applicationId,
+        applicationId: effectiveApplicationId,
         interviewerId,
         type: input.type || 'PHONE_SCREEN',
         scheduledDate: new Date(input.scheduledDate),
@@ -205,7 +292,7 @@ export class InterviewService {
 
     // Update application and candidate status to INTERVIEWING
     await prisma.application.update({
-      where: { id: input.applicationId },
+      where: { id: effectiveApplicationId },
       data: { status: 'INTERVIEWING' },
     });
 
@@ -239,7 +326,7 @@ export class InterviewService {
             department: interview.application.job.department,
             level: interview.application.job.level,
           },
-          applicationId: input.applicationId,
+          applicationId: effectiveApplicationId,
           interview: {
             id: interview.id,
             type: interview.type,

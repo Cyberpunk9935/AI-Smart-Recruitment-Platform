@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import {
+  ArrowLeft,
   Kanban,
   Search,
   Filter,
@@ -32,6 +33,7 @@ import {
   Award,
   DollarSign,
   LayoutList,
+  GripVertical,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { normalizeSkills } from '@/lib/formatters';
@@ -40,6 +42,8 @@ import OfferGeneratorModal from '@/components/OfferGeneratorModal';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/layout/AppShell';
 import CandidateCommunicationModal from '@/components/CandidateCommunicationModal';
+import { motion } from 'motion/react';
+import { CountUpNumber, GlassSkeleton } from '@/components/ui/MotionPrimitives';
 
 type PipelineStage = 'APPLIED' | 'SCREENING' | 'INTERVIEWING' | 'OFFERED' | 'HIRED' | 'REJECTED';
 
@@ -173,6 +177,8 @@ function PipelinePageContent() {
 
   const [screeningInProgress, setScreeningInProgress] = useState<string | null>(null);
   const [isBulkScreening, setIsBulkScreening] = useState(false);
+  const [draggedAppId, setDraggedAppId] = useState<string | null>(null);
+  const [dragOverStage, setDragOverStage] = useState<PipelineStage | null>(null);
   const [slaSummary, setSlaSummary] = useState<{
     counts: {
       staleApplications: number;
@@ -465,23 +471,40 @@ function PipelinePageContent() {
         ? 'text-blue-400 bg-blue-950/40 border-blue-500/40'
         : matchScore > 0
         ? 'text-amber-400 bg-amber-950/40 border-amber-500/40'
-        : 'text-slate-400 bg-slate-950 border-slate-800';
+        : 'text-[var(--text-muted)] bg-[var(--bg-input)] border-[var(--border-subtle)]';
 
     return (
-      <div
+      <motion.div
         key={app.id}
-        className="group bg-slate-950/85 hover:bg-slate-900 border border-slate-800/90 hover:border-slate-700/90 p-3.5 rounded-xl transition-all shadow-sm hover:shadow-md space-y-3"
+        layout
+        layoutId={`pipeline-card-${app.id}`}
+        transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+        whileHover={{ y: -2 }}
+        draggable
+        onDragStart={() => setDraggedAppId(app.id)}
+        onDragEnd={() => {
+          setDraggedAppId(null);
+          setDragOverStage(null);
+        }}
+        className={`group bg-slate-950/85 hover:bg-[var(--bg-surface)] border p-3.5 rounded-xl transition-all shadow-sm hover:shadow-md space-y-3 cursor-grab active:cursor-grabbing ${
+          draggedAppId === app.id
+            ? 'border-[#C89B3C]/65 opacity-75 scale-[0.98]'
+            : 'border-[var(--border-subtle)] hover:border-white/20'
+        }`}
       >
         {/* Candidate Name & AI Match Badge */}
         <div className="flex items-start justify-between gap-2.5">
-          <div className="min-w-0 flex-1">
-            <h4 className="font-semibold text-sm text-white group-hover:text-blue-400 transition-colors truncate">
-              {cand?.firstName} {cand?.lastName}
-            </h4>
-            <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5 min-w-0">
-              <Mail className="w-3 h-3 text-slate-500 shrink-0" />
-              <span className="truncate">{cand?.email}</span>
-            </p>
+          <div className="flex items-start gap-1.5 min-w-0 flex-1">
+            <GripVertical className="w-3.5 h-3.5 text-slate-500/80 group-hover:text-[#C89B3C] mt-0.5 shrink-0 transition-colors" />
+            <div className="min-w-0 flex-1">
+              <h4 className="font-semibold text-sm text-[var(--text-primary)] group-hover:text-blue-400 transition-colors truncate">
+                {cand?.firstName} {cand?.lastName}
+              </h4>
+              <p className="text-xs text-[var(--text-muted)] flex items-center gap-1.5 mt-0.5 min-w-0">
+                <Mail className="w-3 h-3 text-slate-500 shrink-0" />
+                <span className="truncate">{cand?.email}</span>
+              </p>
+            </div>
           </div>
 
           <div
@@ -494,12 +517,12 @@ function PipelinePageContent() {
         </div>
 
         {/* Applied Job & Experience */}
-        <div className="text-xs bg-slate-900/90 p-2.5 rounded-lg border border-slate-800/80 space-y-1">
-          <div className="text-slate-200 font-medium flex items-center gap-1.5 min-w-0">
+        <div className="text-xs bg-[var(--bg-surface)] p-2.5 rounded-lg border border-[var(--border-subtle)] space-y-1">
+          <div className="text-[var(--text-primary)] font-medium flex items-center gap-1.5 min-w-0">
             <Briefcase className="w-3 h-3 text-blue-400 shrink-0" />
             <span className="truncate">{app.job?.title || 'General Position'}</span>
           </div>
-          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
             <span>{cand?.experience || 0} yrs exp</span>
             <span className="shrink-0">
               {new Date(app.appliedAt).toLocaleDateString(undefined, {
@@ -516,13 +539,13 @@ function PipelinePageContent() {
             {skills.slice(0, 3).map((skill, idx) => (
               <span
                 key={idx}
-                className="text-[10px] bg-slate-900 text-slate-300 px-2 py-0.5 rounded-md border border-slate-800 truncate max-w-[115px]"
+                className="text-[10px] bg-[var(--bg-surface)] text-[var(--text-secondary)] px-2 py-0.5 rounded-md border border-[var(--border-subtle)] truncate max-w-[115px]"
               >
                 {skill}
               </span>
             ))}
             {skills.length > 3 && (
-              <span className="text-[10px] text-slate-400 px-1 self-center font-mono">
+              <span className="text-[10px] text-[var(--text-muted)] px-1 self-center font-mono">
                 +{skills.length - 3}
               </span>
             )}
@@ -530,7 +553,7 @@ function PipelinePageContent() {
         )}
 
         {/* Balanced 2x2 Action Grid */}
-        <div className="pt-2.5 border-t border-slate-800/80 grid grid-cols-2 gap-1.5">
+        <div className="pt-2.5 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-1.5">
           <button
             type="button"
             onClick={() => handleRunAiScreen(app)}
@@ -542,32 +565,60 @@ function PipelinePageContent() {
             <span className="truncate">{isScreening ? 'Analyzing...' : 'AI Screen'}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setScheduleModalApp(app)}
-            className="px-2.5 py-1.5 rounded-lg bg-blue-950/50 hover:bg-blue-900/50 border border-blue-500/30 text-blue-300 text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors"
-            title="Schedule an Interview"
-          >
-            <CalendarPlus className="w-3 h-3 shrink-0 text-blue-400" />
-            <span className="truncate">Interview</span>
-          </button>
+          {app.preInterviewScore !== null && app.preInterviewScore !== undefined ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (app.preInterviewEligible) setScheduleModalApp(app);
+              }}
+              disabled={!app.preInterviewEligible}
+              className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                app.preInterviewEligible
+                  ? 'bg-blue-950/50 hover:bg-blue-900/50 border-blue-500/30 text-blue-300'
+                  : 'bg-rose-950/30 border-rose-500/25 text-rose-300/80 cursor-not-allowed'
+              }`}
+              title={
+                app.preInterviewEligible
+                  ? `Pre-Interview Score: ${app.preInterviewScore}% (Eligible) — Schedule Interview`
+                  : `Pre-Interview Score: ${app.preInterviewScore}% (Below 60% eligibility threshold)`
+              }
+            >
+              <CalendarPlus className="w-3 h-3 shrink-0" />
+              <span className="truncate">
+                {app.preInterviewEligible
+                  ? `Interview (${app.preInterviewScore}%)`
+                  : `Ineligible (${app.preInterviewScore}%)`}
+              </span>
+            </button>
+          ) : (
+            <span
+              className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[10px] text-[var(--text-muted)] text-center truncate"
+              title="Candidate must complete their Pre-Interview Skill Assessment before scheduling"
+            >
+              Pre-Test Pending
+            </span>
+          )}
 
-          <button
-            type="button"
-            onClick={() =>
-              setOfferTarget({
-                candidateId: app.candidateId,
-                candidateName: cand ? `${cand.firstName} ${cand.lastName}` : undefined,
-                jobId: app.jobId,
-                applicationId: app.id,
-              })
-            }
-            className="px-2.5 py-1.5 rounded-lg bg-emerald-950/50 hover:bg-emerald-900/50 border border-emerald-500/30 text-emerald-300 text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors"
-            title="Generate Offer & Compensation Benchmark"
-          >
-            <DollarSign className="w-3 h-3 shrink-0 text-emerald-400" />
-            <span className="truncate">Offer</span>
-          </button>
+          {(app.isEvaluated || cand?.isEvaluated) && (
+            <button
+              type="button"
+              onClick={() =>
+                setOfferTarget({
+                  candidateId: app.candidateId,
+                  candidateName: cand ? `${cand.firstName} ${cand.lastName}` : undefined,
+                  jobId: app.jobId,
+                  applicationId: app.id,
+                })
+              }
+              className="px-2.5 py-1.5 rounded-lg bg-emerald-950/50 hover:bg-emerald-900/50 border border-emerald-500/30 text-emerald-300 text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors"
+              title="Generate Offer & Compensation Benchmark"
+            >
+              <DollarSign className="w-3 h-3 shrink-0 text-emerald-400" />
+              <span className="truncate">
+                Offer ({app.evaluationScore ?? cand?.evaluationScore}/10)
+              </span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -601,7 +652,7 @@ function PipelinePageContent() {
           <button
             type="button"
             onClick={() => setActiveCandidateDetail({ application: app, screening })}
-            className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white transition-colors shrink-0"
+            className="p-1.5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
             title="View candidate details & AI breakdown"
           >
             <Eye className="w-3.5 h-3.5" />
@@ -610,7 +661,7 @@ function PipelinePageContent() {
           <select
             value={stage.id}
             onChange={(e) => handleMoveStage(app.id, e.target.value as PipelineStage)}
-            className="text-[11px] bg-slate-900 text-slate-300 border border-slate-800 rounded-lg px-2 py-1.5 focus:outline-none focus:border-blue-500 flex-1 min-w-0"
+            className="text-[11px] bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] rounded-lg px-2 py-1.5 focus:outline-none focus:border-blue-500 flex-1 min-w-0"
           >
             {PIPELINE_STAGES.map((s) => (
               <option key={s.id} value={s.id}>
@@ -635,7 +686,7 @@ function PipelinePageContent() {
             </button>
           )}
         </div>
-      </div>
+      </motion.div>
     );
   };
 
@@ -644,18 +695,18 @@ function PipelinePageContent() {
       {/* Top Banner & Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="p-2.5 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20 shrink-0">
-            <Kanban className="w-6 h-6" />
+          <div className="p-2.5 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--accent-text)] shrink-0">
+            <Kanban className="w-5 h-5" strokeWidth={1.5} />
           </div>
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-white tracking-tight flex flex-wrap items-center gap-2">
-              Hiring Pipeline
-              <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 font-mono">
+            <h1 className="text-2xl font-semibold text-[var(--text-primary)] tracking-tight flex flex-wrap items-center gap-2">
+              Hiring pipeline
+              <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] font-medium">
                 Live ATS
               </span>
             </h1>
-            <p className="text-sm text-slate-400 mt-0.5">
-              Visual recruitment pipeline with AI screening, interview scheduling, and stage progression.
+            <p className="text-sm text-[var(--text-secondary)] mt-0.5">
+              Recruitment pipeline with candidate screening, interview scheduling, and stage progression.
             </p>
           </div>
         </div>
@@ -665,10 +716,10 @@ function PipelinePageContent() {
           <button
             type="button"
             onClick={() => loadPipelineData()}
-            className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-slate-300 hover:text-white transition-colors"
+            className="p-2.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             title="Refresh pipeline"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-blue-400' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[var(--accent-text)]' : ''}`} strokeWidth={1.5} />
           </button>
 
           {selectedJobId !== 'ALL' && (
@@ -676,20 +727,20 @@ function PipelinePageContent() {
               type="button"
               onClick={handleBulkScreen}
               disabled={isBulkScreening}
-              className="px-4 py-2.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/40 text-purple-300 text-sm font-medium flex items-center gap-2 transition-all shadow-sm disabled:opacity-60"
+              className="px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--accent-border)] text-[var(--text-primary)] text-sm font-medium flex items-center gap-2 transition-colors disabled:opacity-60"
             >
-              <Sparkles className={`w-4 h-4 ${isBulkScreening ? 'animate-spin text-purple-400' : 'text-purple-400'}`} />
-              {isBulkScreening ? 'Screening All...' : 'AI Bulk Screen Job'}
+              <Sparkles className={`w-4 h-4 ${isBulkScreening ? 'animate-spin text-[var(--accent-text)]' : 'text-[var(--accent-text)]'}`} strokeWidth={1.5} />
+              {isBulkScreening ? 'Screening all...' : 'Bulk screen job'}
             </button>
           )}
 
           <button
             type="button"
             onClick={() => setShowNewAppModal(true)}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-sm font-semibold flex items-center gap-2 shadow-lg shadow-blue-600/25 transition-all"
+            className="px-4 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-sm font-medium flex items-center gap-2 transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            Add Application
+            <Plus className="w-4 h-4" strokeWidth={1.5} />
+            Add application
           </button>
         </div>
       </div>
@@ -697,71 +748,71 @@ function PipelinePageContent() {
       {/* Notification Toast */}
       {feedbackMsg && (
         <div
-          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-sm transition-all ${
+          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-sm transition-colors ${
             feedbackMsg.type === 'success'
-              ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
-              : 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+              ? 'bg-[var(--success-bg)] border-[var(--success-border)] text-[var(--success-text)]'
+              : 'bg-[var(--error-bg)] border-[var(--error-border)] text-[var(--error-text)]'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
             {feedbackMsg.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[var(--success-text)] shrink-0" strokeWidth={1.5} />
             ) : (
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-[var(--error-text)] shrink-0" strokeWidth={1.5} />
             )}
             <span>{feedbackMsg.text}</span>
           </div>
           <button
             type="button"
             onClick={() => setFeedbackMsg(null)}
-            className="text-slate-400 hover:text-white p-1 shrink-0"
+            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 shrink-0 transition-colors"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
         </div>
       )}
 
       {/* Metrics Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-sm">
-          <div className="text-[11px] font-medium text-slate-400 uppercase tracking-wider mb-1">Total Pipeline</div>
-          <div className="text-2xl font-bold text-white font-mono">{metrics.total}</div>
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
+          <div className="text-xs font-medium text-[var(--text-muted)] mb-1">Total pipeline</div>
+          <div className="text-2xl font-semibold text-[var(--text-primary)] font-mono tabular-nums">{metrics.total}</div>
         </div>
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-sm">
-          <div className="text-[11px] font-medium text-purple-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 shrink-0" /> AI Screened
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
+          <div className="text-xs font-medium text-[var(--accent-text)] mb-1 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> Screened
           </div>
-          <div className="text-2xl font-bold text-purple-300 font-mono">{metrics.inScreening}</div>
+          <div className="text-2xl font-semibold text-[var(--text-primary)] font-mono tabular-nums">{metrics.inScreening}</div>
         </div>
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-sm">
-          <div className="text-[11px] font-medium text-amber-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 shrink-0" /> Interviews
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
+          <div className="text-xs font-medium text-[var(--text-secondary)] mb-1 flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" strokeWidth={1.5} /> Interviews
           </div>
-          <div className="text-2xl font-bold text-amber-300 font-mono">{metrics.inInterview}</div>
+          <div className="text-2xl font-semibold text-[var(--text-primary)] font-mono tabular-nums">{metrics.inInterview}</div>
         </div>
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-sm">
-          <div className="text-[11px] font-medium text-indigo-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-            <Award className="w-3.5 h-3.5 shrink-0" /> Offers Out
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
+          <div className="text-xs font-medium text-[var(--text-secondary)] mb-1 flex items-center gap-1.5">
+            <Award className="w-3.5 h-3.5 shrink-0 text-[var(--accent-text)]" strokeWidth={1.5} /> Offers out
           </div>
-          <div className="text-2xl font-bold text-indigo-300 font-mono">{metrics.inOffer}</div>
+          <div className="text-2xl font-semibold text-[var(--text-primary)] font-mono tabular-nums">{metrics.inOffer}</div>
         </div>
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-sm">
-          <div className="text-[11px] font-medium text-emerald-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-            <UserCheck className="w-3.5 h-3.5 shrink-0" /> Hired
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
+          <div className="text-xs font-medium text-[var(--success-text)] mb-1 flex items-center gap-1.5">
+            <UserCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> Hired
           </div>
-          <div className="text-2xl font-bold text-emerald-400 font-mono">{metrics.hired}</div>
+          <div className="text-2xl font-semibold text-[var(--success-text)] font-mono tabular-nums">{metrics.hired}</div>
         </div>
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-sm">
-          <div className="text-[11px] font-medium text-blue-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-            <TrendingUp className="w-3.5 h-3.5 shrink-0" /> Avg AI Score
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4">
+          <div className="text-xs font-medium text-[var(--accent-text)] mb-1 flex items-center gap-1.5">
+            <TrendingUp className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> Avg match score
           </div>
-          <div className="text-2xl font-bold text-blue-300 font-mono">{metrics.avgScore}%</div>
+          <div className="text-2xl font-semibold text-[var(--accent-text)] font-mono tabular-nums">{metrics.avgScore}%</div>
         </div>
       </div>
 
       {/* SLA & Automated Interview Reminders Bar */}
       {slaSummary && (
-        <div className="rounded-2xl bg-slate-900/65 border border-slate-800 p-3.5 space-y-3">
+        <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3 text-xs">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-medium">
@@ -783,7 +834,7 @@ function PipelinePageContent() {
                 <button
                   type="button"
                   onClick={() => setShowSlaDetails((prev) => !prev)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 hover:text-white"
+                  className="px-3 py-1.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   {showSlaDetails ? 'Hide Details' : 'Inspect Bottlenecks'}
                 </button>
@@ -820,15 +871,15 @@ function PipelinePageContent() {
           </div>
 
           {showSlaDetails && slaSummary.staleApplications.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-2 border-t border-[var(--border-subtle)] text-xs">
               {slaSummary.staleApplications.slice(0, 6).map((item) => (
                 <div
                   key={item.id}
-                  className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2"
+                  className="p-2.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <p className="font-medium text-white truncate">{item.candidateName}</p>
-                    <p className="text-[11px] text-slate-400 truncate">
+                    <p className="font-medium text-[var(--text-primary)] truncate">{item.candidateName}</p>
+                    <p className="text-[11px] text-[var(--text-muted)] truncate">
                       {item.jobTitle} &bull; {item.status}
                     </p>
                   </div>
@@ -843,16 +894,16 @@ function PipelinePageContent() {
       )}
 
       {/* Filter, Search, View Switcher & Stage Pills */}
-      <div className="bg-slate-900/70 border border-slate-800/90 p-3.5 rounded-2xl backdrop-blur-md space-y-3">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3.5 rounded-2xl  space-y-3">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
             {/* Job Requisition Selector */}
             <div className="flex items-center gap-2 w-full sm:w-72 lg:w-80 min-w-0">
-              <Briefcase className="w-4 h-4 text-slate-400 ml-1 shrink-0" />
+              <Briefcase className="w-4 h-4 text-[var(--text-muted)] ml-1 shrink-0" />
               <select
                 value={selectedJobId}
                 onChange={(e) => setSelectedJobId(e.target.value)}
-                className="bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500 w-full min-w-0 truncate"
+                className="bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-blue-500 w-full min-w-0 truncate"
               >
                 <option value="ALL">All Active Job Requisitions ({jobs.length})</option>
                 {jobs.map((job) => (
@@ -865,19 +916,19 @@ function PipelinePageContent() {
 
             {/* Search Box */}
             <div className="relative flex-1 min-w-0">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search candidate name, email, or job title..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700/80 rounded-xl pl-10 pr-8 py-2 text-sm text-slate-200 placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-8 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-blue-500"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -887,19 +938,19 @@ function PipelinePageContent() {
 
           {/* Count & Board/List Toggle */}
           <div className="flex items-center justify-between lg:justify-end gap-2.5 shrink-0">
-            <div className="text-xs text-slate-400 font-mono px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center gap-2">
+            <div className="text-xs text-[var(--text-muted)] font-mono px-3 py-1.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center gap-2">
               <span>Showing:</span>
               <span className="text-blue-400 font-bold">{visibleApplications.length} Applicants</span>
             </div>
 
-            <div className="inline-flex items-center p-1 rounded-xl bg-slate-950 border border-slate-800">
+            <div className="inline-flex items-center p-1 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)]">
               <button
                 type="button"
                 onClick={() => setViewMode('board')}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors ${
                   viewMode === 'board'
                     ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Kanban className="w-3.5 h-3.5" />
@@ -911,7 +962,7 @@ function PipelinePageContent() {
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors ${
                   viewMode === 'list'
                     ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <LayoutList className="w-3.5 h-3.5" />
@@ -922,14 +973,14 @@ function PipelinePageContent() {
         </div>
 
         {/* Stage Focus Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 pt-1 border-t border-slate-800/60">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 pt-1 border-t border-[var(--border-subtle)]">
           <button
             type="button"
             onClick={() => setSelectedStage('ALL')}
             className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors border ${
               selectedStage === 'ALL'
                 ? 'bg-blue-600/20 text-blue-300 border-blue-500/40'
-                : 'bg-slate-950/60 text-slate-400 border-slate-800 hover:text-slate-200'
+                : 'bg-[var(--bg-input)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
             }`}
           >
             All Stages ({filteredApplications.length})
@@ -945,7 +996,7 @@ function PipelinePageContent() {
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors border flex items-center gap-1.5 ${
                   active
                     ? stage.badgeColor
-                    : 'bg-slate-950/60 text-slate-400 border-slate-800 hover:text-slate-200'
+                    : 'bg-[var(--bg-input)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${stage.dotColor}`} />
@@ -959,7 +1010,7 @@ function PipelinePageContent() {
 
       {/* PIPELINE VIEW: LIST MODE */}
       {viewMode === 'list' ? (
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl overflow-hidden">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl overflow-hidden">
           {loading ? (
             <div className="p-8 space-y-3 animate-pulse">
               <div className="h-14 bg-slate-800/50 rounded-xl" />
@@ -967,7 +1018,7 @@ function PipelinePageContent() {
               <div className="h-14 bg-slate-800/50 rounded-xl" />
             </div>
           ) : visibleApplications.length === 0 ? (
-            <div className="p-12 text-center text-sm text-slate-400">
+            <div className="p-12 text-center text-sm text-[var(--text-muted)]">
               No candidates match the selected stage, job requisition, or search query.
             </div>
           ) : (
@@ -984,7 +1035,7 @@ function PipelinePageContent() {
                 return (
                   <div
                     key={app.id}
-                    className="p-4 hover:bg-slate-900/90 transition-colors flex flex-col xl:flex-row xl:items-center justify-between gap-4"
+                    className="p-4 hover:bg-[var(--bg-surface)] transition-colors flex flex-col xl:flex-row xl:items-center justify-between gap-4"
                   >
                     {/* Candidate & Job Identity */}
                     <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -994,7 +1045,7 @@ function PipelinePageContent() {
                       </div>
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="font-semibold text-sm text-white">
+                          <h4 className="font-semibold text-sm text-[var(--text-primary)]">
                             {cand?.firstName} {cand?.lastName}
                           </h4>
                           <span className={`text-[11px] px-2 py-0.5 rounded-full font-mono border ${currentStage.badgeColor}`}>
@@ -1004,9 +1055,9 @@ function PipelinePageContent() {
                             {matchScore > 0 ? `${matchScore}% AI Match` : 'Unrated'}
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-muted)]">
                           <span className="truncate">{cand?.email}</span>
-                          <span className="flex items-center gap-1 text-slate-300">
+                          <span className="flex items-center gap-1 text-[var(--text-secondary)]">
                             <Briefcase className="w-3 h-3 text-blue-400" />
                             {app.job?.title || 'General Position'}
                           </span>
@@ -1017,7 +1068,7 @@ function PipelinePageContent() {
                             {skills.slice(0, 5).map((skill, idx) => (
                               <span
                                 key={idx}
-                                className="text-[10px] bg-slate-950 text-slate-300 px-1.5 py-0.5 rounded border border-slate-800"
+                                className="text-[10px] bg-[var(--bg-input)] text-[var(--text-secondary)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]"
                               >
                                 {skill}
                               </span>
@@ -1032,7 +1083,7 @@ function PipelinePageContent() {
                       <button
                         type="button"
                         onClick={() => setActiveCandidateDetail({ application: app, screening })}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5"
+                        className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs font-medium flex items-center gap-1.5"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         Details
@@ -1046,29 +1097,39 @@ function PipelinePageContent() {
                         <Sparkles className={`w-3.5 h-3.5 ${isScreening ? 'animate-spin' : ''}`} />
                         {isScreening ? 'Analyzing...' : 'AI Screen'}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setScheduleModalApp(app)}
-                        className="px-2.5 py-1.5 rounded-lg bg-blue-950/60 hover:bg-blue-900/60 border border-blue-500/30 text-blue-300 text-xs font-medium flex items-center gap-1.5"
-                      >
-                        <CalendarPlus className="w-3.5 h-3.5" />
-                        Interview
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOfferTarget({
-                            candidateId: app.candidateId,
-                            candidateName: cand ? `${cand.firstName} ${cand.lastName}` : undefined,
-                            jobId: app.jobId,
-                            applicationId: app.id,
-                          })
-                        }
-                        className="px-2.5 py-1.5 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center gap-1.5"
-                      >
-                        <DollarSign className="w-3.5 h-3.5" />
-                        Offer
-                      </button>
+                      {app.preInterviewEligible ? (
+                        <button
+                          type="button"
+                          onClick={() => setScheduleModalApp(app)}
+                          className="px-2.5 py-1.5 rounded-lg bg-blue-950/60 hover:bg-blue-900/60 border border-blue-500/30 text-blue-300 text-xs font-medium flex items-center gap-1.5"
+                        >
+                          <CalendarPlus className="w-3.5 h-3.5" />
+                          Interview ({app.preInterviewScore}%)
+                        </button>
+                      ) : (
+                        <span className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
+                          {app.preInterviewScore !== null && app.preInterviewScore !== undefined
+                            ? `Pre-Test ${app.preInterviewScore}% (<60%)`
+                            : 'Pre-Test Pending'}
+                        </span>
+                      )}
+                      {(app.isEvaluated || cand?.isEvaluated) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOfferTarget({
+                              candidateId: app.candidateId,
+                              candidateName: cand ? `${cand.firstName} ${cand.lastName}` : undefined,
+                              jobId: app.jobId,
+                              applicationId: app.id,
+                            })
+                          }
+                          className="px-2.5 py-1.5 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center gap-1.5"
+                        >
+                          <DollarSign className="w-3.5 h-3.5" />
+                          Offer ({app.evaluationScore ?? cand?.evaluationScore}/10)
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -1096,7 +1157,7 @@ function PipelinePageContent() {
                       <select
                         value={currentStage.id}
                         onChange={(e) => handleMoveStage(app.id, e.target.value as PipelineStage)}
-                        className="text-xs bg-slate-950 text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-500"
+                        className="text-xs bg-[var(--bg-input)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-500"
                       >
                         {PIPELINE_STAGES.map((s) => (
                           <option key={s.id} value={s.id}>
@@ -1117,13 +1178,13 @@ function PipelinePageContent() {
           const activeStage = visibleStages[0];
           const stageApps = visibleApplications;
           return (
-            <div className={`rounded-2xl bg-slate-900/60 border ${activeStage.borderColor} backdrop-blur-md p-4 space-y-4`}>
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+            <div className={`rounded-2xl bg-[var(--bg-surface)] border ${activeStage.borderColor}  p-4 space-y-4`}>
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
                 <div className="flex items-center gap-2.5">
                   <span className={`w-3 h-3 rounded-full ${activeStage.dotColor}`} />
                   <div>
-                    <h3 className="font-semibold text-base text-white">{activeStage.title}</h3>
-                    <p className="text-xs text-slate-400">{activeStage.description}</p>
+                    <h3 className="font-semibold text-base text-[var(--text-primary)]">{activeStage.title}</h3>
+                    <p className="text-xs text-[var(--text-muted)]">{activeStage.description}</p>
                   </div>
                 </div>
                 <span className={`text-xs px-2.5 py-0.5 rounded-full font-mono font-bold border ${activeStage.badgeColor}`}>
@@ -1138,7 +1199,7 @@ function PipelinePageContent() {
                   <div className="h-44 bg-slate-800/50 rounded-xl" />
                 </div>
               ) : stageApps.length === 0 ? (
-                <div className="py-12 flex flex-col items-center justify-center text-center border border-dashed border-slate-800 rounded-xl text-slate-400 text-xs">
+                <div className="py-12 flex flex-col items-center justify-center text-center border border-dashed border-[var(--border-subtle)] rounded-xl text-[var(--text-muted)] text-xs">
                   <span>No candidates in {activeStage.title}</span>
                 </div>
               ) : (
@@ -1155,16 +1216,41 @@ function PipelinePageContent() {
           {PIPELINE_STAGES.map((stage) => {
             const stageApps = filteredApplications.filter((app) => matchesStage(app.status, stage.id));
 
+            const isDropTarget = dragOverStage === stage.id && draggedAppId !== null;
+
             return (
               <div
                 key={stage.id}
-                className={`w-[300px] sm:w-[320px] shrink-0 snap-start flex flex-col rounded-2xl bg-slate-900/60 border ${stage.borderColor} backdrop-blur-md min-h-[260px] max-h-[680px]`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragOverStage !== stage.id) {
+                    setDragOverStage(stage.id);
+                  }
+                }}
+                onDragLeave={() => {
+                  if (dragOverStage === stage.id) {
+                    setDragOverStage(null);
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (draggedAppId) {
+                    handleMoveStage(draggedAppId, stage.id);
+                  }
+                  setDraggedAppId(null);
+                  setDragOverStage(null);
+                }}
+                className={`w-[300px] sm:w-[320px] shrink-0 snap-start flex flex-col rounded-2xl bg-[var(--bg-surface)] border transition-all min-h-[260px] max-h-[680px] ${
+                  isDropTarget
+                    ? 'border-[#C89B3C] shadow-[0_0_24px_rgba(200,155,60,0.16)]'
+                    : stage.borderColor
+                }`}
               >
                 {/* Column Header */}
-                <div className="p-3.5 border-b border-slate-800/80 flex items-center justify-between bg-slate-900/95 rounded-t-2xl shrink-0">
+                <div className="p-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-surface)] rounded-t-2xl shrink-0">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${stage.dotColor}`} />
-                    <h3 className="font-semibold text-sm text-white tracking-tight truncate">{stage.title}</h3>
+                    <h3 className="font-semibold text-sm text-[var(--text-primary)] tracking-tight truncate">{stage.title}</h3>
                   </div>
                   <span className={`text-xs px-2 py-0.5 rounded-full font-mono font-bold border shrink-0 ${stage.badgeColor}`}>
                     {stageApps.length}
@@ -1172,19 +1258,24 @@ function PipelinePageContent() {
                 </div>
 
                 {/* Column Description */}
-                <div className="px-3.5 py-1.5 bg-slate-950/40 text-[11px] text-slate-400 border-b border-slate-800/40 shrink-0">
+                <div className="px-3.5 py-1.5 bg-slate-950/40 text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)] shrink-0">
                   {stage.description}
                 </div>
 
                 {/* Candidate Cards List */}
                 <div className="p-3 space-y-3 flex-1 overflow-y-auto">
+                  {isDropTarget && (
+                    <div className="p-2.5 rounded-xl border border-dashed border-[#C89B3C] bg-[#C89B3C]/10 text-[#F3D792] text-[11px] font-medium text-center">
+                      Drop to move to {stage.title}
+                    </div>
+                  )}
                   {loading ? (
-                    <div className="space-y-3 animate-pulse p-1">
-                      <div className="h-32 bg-slate-800/50 rounded-xl" />
-                      <div className="h-32 bg-slate-800/50 rounded-xl" />
+                    <div className="space-y-3 p-1">
+                      <GlassSkeleton className="h-32" />
+                      <GlassSkeleton className="h-32" />
                     </div>
                   ) : stageApps.length === 0 ? (
-                    <div className="h-32 flex flex-col items-center justify-center text-center p-4 border border-dashed border-slate-800 rounded-xl text-slate-400 text-xs">
+                    <div className="h-32 flex flex-col items-center justify-center text-center p-4 border border-dashed border-[var(--border-subtle)] rounded-xl text-[var(--text-muted)] text-xs">
                       <span>No candidates in {stage.title}</span>
                     </div>
                   ) : (
@@ -1199,21 +1290,35 @@ function PipelinePageContent() {
 
       {/* MODAL 1: Candidate AI Detail & Resume Drawer */}
       {activeCandidateDetail && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setActiveCandidateDetail(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden"
+          >
             {/* Modal Header */}
-            <div className="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold">
+            <div className="p-5 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-chrome)] shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveCandidateDetail(null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors shrink-0"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Back
+                </button>
+                <div className="w-9 h-9 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-text)] font-semibold shrink-0">
                   {activeCandidateDetail.application.candidate?.firstName?.charAt(0)}
                   {activeCandidateDetail.application.candidate?.lastName?.charAt(0)}
                 </div>
-                <div>
-                  <h3 className="font-bold text-base text-white">
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-base text-[var(--text-primary)] truncate">
                     {activeCandidateDetail.application.candidate?.firstName}{' '}
                     {activeCandidateDetail.application.candidate?.lastName}
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[var(--text-muted)] truncate">
                     Applying for: {activeCandidateDetail.application.job?.title} (
                     {activeCandidateDetail.application.job?.department})
                   </p>
@@ -1221,31 +1326,31 @@ function PipelinePageContent() {
               </div>
               <button
                 onClick={() => setActiveCandidateDetail(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1.5 rounded-lg hover:bg-[var(--bg-surface-elevated)] shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" strokeWidth={1.5} />
               </button>
             </div>
 
             {/* Modal Body */}
             <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto text-sm">
               {/* Candidate Info Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-950 p-3.5 rounded-xl border border-slate-800/80 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-[var(--bg-input)] p-3.5 rounded-xl border border-[var(--border-subtle)] text-xs">
                 <div>
-                  <span className="text-slate-400 block mb-0.5">Email</span>
-                  <span className="text-slate-200 font-medium">
+                  <span className="text-[var(--text-muted)] block mb-0.5">Email</span>
+                  <span className="text-[var(--text-primary)] font-medium">
                     {activeCandidateDetail.application.candidate?.email}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block mb-0.5">Phone</span>
-                  <span className="text-slate-200 font-medium">
+                  <span className="text-[var(--text-muted)] block mb-0.5">Phone</span>
+                  <span className="text-[var(--text-primary)] font-medium">
                     {activeCandidateDetail.application.candidate?.phone || 'N/A'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block mb-0.5">Experience</span>
-                  <span className="text-slate-200 font-medium">
+                  <span className="text-[var(--text-muted)] block mb-0.5">Experience</span>
+                  <span className="text-[var(--text-primary)] font-medium">
                     {activeCandidateDetail.application.candidate?.experience || 0} Years
                   </span>
                 </div>
@@ -1264,13 +1369,13 @@ function PipelinePageContent() {
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-300 leading-relaxed">
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     {activeCandidateDetail.screening.analysis}
                   </p>
 
                   {/* Matched vs Missing Skills */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                    <div className="bg-slate-950/80 p-3 rounded-lg border border-emerald-900/30">
+                    <div className="bg-[var(--bg-input)] p-3 rounded-lg border border-emerald-900/30">
                       <span className="text-[11px] font-semibold text-emerald-400 mb-1.5 flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Matched Skills
                       </span>
@@ -1286,7 +1391,7 @@ function PipelinePageContent() {
                       </div>
                     </div>
 
-                    <div className="bg-slate-950/80 p-3 rounded-lg border border-rose-900/30">
+                    <div className="bg-[var(--bg-input)] p-3 rounded-lg border border-rose-900/30">
                       <span className="text-[11px] font-semibold text-rose-400 mb-1.5 flex items-center gap-1">
                         <AlertCircle className="w-3.5 h-3.5" /> Missing / Gaps
                       </span>
@@ -1302,21 +1407,21 @@ function PipelinePageContent() {
                             </span>
                           ))
                         ) : (
-                          <span className="text-[11px] text-slate-400">No major skill gaps identified.</span>
+                          <span className="text-[11px] text-[var(--text-muted)]">No major skill gaps identified.</span>
                         )}
                       </div>
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="p-4 bg-slate-950 border border-dashed border-slate-800 rounded-xl text-center space-y-2">
-                  <p className="text-xs text-slate-400">This applicant has not been evaluated by AI resume screening yet.</p>
+                <div className="p-4 bg-[var(--bg-input)] border border-dashed border-[var(--border-subtle)] rounded-xl text-center space-y-2">
+                  <p className="text-xs text-[var(--text-muted)]">This applicant has not been evaluated by AI resume screening yet.</p>
                   <button
                     onClick={() => {
                       handleRunAiScreen(activeCandidateDetail.application);
                       setActiveCandidateDetail(null);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-[var(--text-primary)] text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     Run AI Screening Now
@@ -1327,10 +1432,10 @@ function PipelinePageContent() {
               {/* Resume Text Snippet */}
               {activeCandidateDetail.application.candidate?.resumeText && (
                 <div className="space-y-1.5">
-                  <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5 text-blue-400" /> Resume Profile Extract
                   </span>
-                  <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs text-slate-400 max-h-40 overflow-y-auto whitespace-pre-wrap font-mono">
+                  <div className="p-3 bg-[var(--bg-input)] rounded-xl border border-[var(--border-subtle)] text-xs text-[var(--text-muted)] max-h-40 overflow-y-auto whitespace-pre-wrap font-mono">
                     {activeCandidateDetail.application.candidate.resumeText}
                   </div>
                 </div>
@@ -1338,17 +1443,17 @@ function PipelinePageContent() {
 
               {/* Application Notes */}
               {activeCandidateDetail.application.notes && (
-                <div className="text-xs bg-slate-950 p-3 rounded-xl border border-slate-800 text-slate-300">
-                  <span className="text-slate-400 block mb-1">Recruiter Notes:</span>
+                <div className="text-xs bg-[var(--bg-input)] p-3 rounded-xl border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                  <span className="text-[var(--text-muted)] block mb-1">Recruiter Notes:</span>
                   <p>{activeCandidateDetail.application.notes}</p>
                 </div>
               )}
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 border-t border-slate-800 bg-slate-950/50 flex flex-wrap items-center justify-between gap-2">
+            <div className="p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-input)] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-400">Current Stage:</span>
+                <span className="text-xs text-[var(--text-muted)]">Current Stage:</span>
                 <span className="text-xs font-bold text-blue-400 font-mono">
                   {activeCandidateDetail.application.status}
                 </span>
@@ -1379,32 +1484,44 @@ function PipelinePageContent() {
                   <Mail className="w-3.5 h-3.5" />
                   Email Candidate
                 </button>
-                <button
-                  onClick={() => {
-                    const app = activeCandidateDetail.application;
-                    setOfferTarget({
-                      candidateId: app.candidateId,
-                      candidateName: app.candidate ? `${app.candidate.firstName} ${app.candidate.lastName}` : undefined,
-                      jobId: app.jobId,
-                      applicationId: app.id,
-                    });
-                    setActiveCandidateDetail(null);
-                  }}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                >
-                  <DollarSign className="w-3.5 h-3.5" />
-                  Generate Offer
-                </button>
-                <button
-                  onClick={() => {
-                    setScheduleModalApp(activeCandidateDetail.application);
-                    setActiveCandidateDetail(null);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5"
-                >
-                  <CalendarPlus className="w-3.5 h-3.5" />
-                  Schedule Interview
-                </button>
+                {(activeCandidateDetail.application.isEvaluated ||
+                  activeCandidateDetail.application.candidate?.isEvaluated) && (
+                  <button
+                    onClick={() => {
+                      const app = activeCandidateDetail.application;
+                      setOfferTarget({
+                        candidateId: app.candidateId,
+                        candidateName: app.candidate ? `${app.candidate.firstName} ${app.candidate.lastName}` : undefined,
+                        jobId: app.jobId,
+                        applicationId: app.id,
+                      });
+                      setActiveCandidateDetail(null);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  >
+                    <DollarSign className="w-3.5 h-3.5" />
+                    Generate Offer ({activeCandidateDetail.application.evaluationScore ?? activeCandidateDetail.application.candidate?.evaluationScore}/10)
+                  </button>
+                )}
+                {activeCandidateDetail.application.preInterviewEligible ? (
+                  <button
+                    onClick={() => {
+                      setScheduleModalApp(activeCandidateDetail.application);
+                      setActiveCandidateDetail(null);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <CalendarPlus className="w-3.5 h-3.5" />
+                    Schedule Interview ({activeCandidateDetail.application.preInterviewScore}%)
+                  </button>
+                ) : (
+                  <span className="px-3.5 py-2 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-muted)]">
+                    {activeCandidateDetail.application.preInterviewScore !== null &&
+                    activeCandidateDetail.application.preInterviewScore !== undefined
+                      ? `Pre-Test: ${activeCandidateDetail.application.preInterviewScore}% (Min 60% Required)`
+                      : 'Pre-Interview Assessment Pending'}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -1414,29 +1531,39 @@ function PipelinePageContent() {
       {/* MODAL 2: Quick Schedule Interview Modal */}
       {scheduleModalApp && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
-              <h3 className="font-bold text-sm text-white flex items-center gap-2">
-                <CalendarPlus className="w-4 h-4 text-blue-400" />
-                Schedule Interview for {scheduleModalApp.candidate?.firstName} {scheduleModalApp.candidate?.lastName}
-              </h3>
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-chrome)]">
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setScheduleModalApp(null)}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors shrink-0"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Back
+                </button>
+                <h3 className="font-semibold text-sm text-[var(--text-primary)] flex items-center gap-2 truncate">
+                  <CalendarPlus className="w-4 h-4 text-[var(--accent-text)] shrink-0" strokeWidth={1.5} />
+                  Schedule for {scheduleModalApp.candidate?.firstName} {scheduleModalApp.candidate?.lastName}
+                </h3>
+              </div>
               <button
                 onClick={() => setScheduleModalApp(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-lg hover:bg-[var(--bg-surface-elevated)] shrink-0"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             <form onSubmit={handleScheduleInterviewSubmit} className="p-5 space-y-4 text-xs">
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Interview Round Type</label>
+                <label className="block text-[var(--text-secondary)] font-medium mb-1">Interview Round Type</label>
                 <select
                   value={scheduleFormData.type}
                   onChange={(e) =>
                     setScheduleFormData({ ...scheduleFormData, type: e.target.value as any })
                   }
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
                 >
                   <option value="PHONE_SCREEN">Phone Screening</option>
                   <option value="TECHNICAL">Technical Round</option>
@@ -1447,7 +1574,7 @@ function PipelinePageContent() {
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Date & Time</label>
+                <label className="block text-[var(--text-secondary)] font-medium mb-1">Date & Time</label>
                 <input
                   type="datetime-local"
                   value={scheduleFormData.scheduledDate}
@@ -1455,13 +1582,13 @@ function PipelinePageContent() {
                     setScheduleFormData({ ...scheduleFormData, scheduledDate: e.target.value })
                   }
                   required
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">Duration (minutes)</label>
+                  <label className="block text-[var(--text-secondary)] font-medium mb-1">Duration (minutes)</label>
                   <input
                     type="number"
                     min="15"
@@ -1471,11 +1598,11 @@ function PipelinePageContent() {
                     onChange={(e) =>
                       setScheduleFormData({ ...scheduleFormData, duration: Number(e.target.value) })
                     }
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">Meeting Platform</label>
+                  <label className="block text-[var(--text-secondary)] font-medium mb-1">Meeting Platform</label>
                   <input
                     type="url"
                     value={scheduleFormData.meetingLink}
@@ -1483,16 +1610,16 @@ function PipelinePageContent() {
                       setScheduleFormData({ ...scheduleFormData, meetingLink: e.target.value })
                     }
                     placeholder="https://meet.google.com/..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setScheduleModalApp(null)}
-                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium"
+                  className="px-3.5 py-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] font-medium"
                 >
                   Cancel
                 </button>
@@ -1511,28 +1638,38 @@ function PipelinePageContent() {
       {/* MODAL 3: New Candidate Application Modal */}
       {showNewAppModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
-              <h3 className="font-bold text-sm text-white flex items-center gap-2">
-                <Plus className="w-4 h-4 text-blue-400" />
-                Add Candidate to Job Pipeline
-              </h3>
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-chrome)]">
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setShowNewAppModal(false)}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors shrink-0"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Back
+                </button>
+                <h3 className="font-semibold text-sm text-[var(--text-primary)] flex items-center gap-2 truncate">
+                  <Plus className="w-4 h-4 text-[var(--accent-text)] shrink-0" strokeWidth={1.5} />
+                  Add candidate to pipeline
+                </h3>
+              </div>
               <button
                 onClick={() => setShowNewAppModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-lg hover:bg-[var(--bg-surface-elevated)] shrink-0"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             <form onSubmit={handleCreateNewApplication} className="p-5 space-y-4 text-xs">
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Select Candidate</label>
+                <label className="block text-[var(--text-secondary)] font-medium mb-1">Select Candidate</label>
                 <select
                   value={newAppForm.candidateId}
                   onChange={(e) => setNewAppForm({ ...newAppForm, candidateId: e.target.value })}
                   required
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
                 >
                   {candidates.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -1543,12 +1680,12 @@ function PipelinePageContent() {
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Target Job Position</label>
+                <label className="block text-[var(--text-secondary)] font-medium mb-1">Target Job Position</label>
                 <select
                   value={newAppForm.jobId}
                   onChange={(e) => setNewAppForm({ ...newAppForm, jobId: e.target.value })}
                   required
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
                 >
                   {jobs.map((j) => (
                     <option key={j.id} value={j.id}>
@@ -1559,29 +1696,29 @@ function PipelinePageContent() {
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Application Notes</label>
+                <label className="block text-[var(--text-secondary)] font-medium mb-1">Application Notes</label>
                 <textarea
                   value={newAppForm.notes}
                   onChange={(e) => setNewAppForm({ ...newAppForm, notes: e.target.value })}
                   rows={3}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500 resize-none"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-blue-500 resize-none"
                   placeholder="Notes about candidate sourcing, referral, or initial screening..."
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowNewAppModal(false)}
-                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium"
+                  className="px-3.5 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold"
+                  className="px-4 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white font-medium transition-colors"
                 >
-                  Create Application
+                  Create application
                 </button>
               </div>
             </form>

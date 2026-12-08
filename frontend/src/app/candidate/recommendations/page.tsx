@@ -77,33 +77,33 @@ export default function CandidateRecommendationsPage() {
     <ProtectedRoute allowedRoles={['CANDIDATE', 'ADMIN']}>
       <AppShell>
         <div className="space-y-6 pb-12 max-w-4xl mx-auto">
-          <div className="flex items-center justify-between bg-gradient-to-r from-purple-950/40 via-slate-900/60 to-blue-950/40 p-6 rounded-2xl border border-purple-900/30">
+          <div className="flex items-center justify-between bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-subtle)]">
             <div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 uppercase font-semibold">
-                Skill-Matched Openings
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)]">
+                Skill-matched openings
               </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white mt-1">
-                Recommended Jobs for You
+              <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] mt-1.5">
+                Recommended jobs for you
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 Ranked against published jobs based on your profile and parsed resume skills.
               </p>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/20">
-              <BrainCircuit className="w-6 h-6 text-white" />
+            <div className="w-11 h-11 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+              <BrainCircuit className="w-5 h-5 text-[var(--accent-text)]" strokeWidth={1.5} />
             </div>
           </div>
 
           {feedback && (
-            <div className="p-3 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-200 text-xs">
+            <div className="p-3 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-text)] text-xs">
               {feedback}
             </div>
           )}
 
           {loading ? (
-            <p className="py-10 text-center text-xs text-slate-400">Computing skill matches...</p>
+            <p className="py-10 text-center text-xs text-[var(--text-muted)]">Computing skill matches...</p>
           ) : rankedJobs.length === 0 ? (
-            <div className="glass-panel p-10 rounded-2xl border border-slate-800 text-center text-xs text-slate-400">
+            <div className="bg-[var(--bg-surface)] p-10 rounded-xl border border-[var(--border-subtle)] text-center text-xs text-[var(--text-muted)]">
               No open jobs available for matching yet.
             </div>
           ) : (
@@ -113,34 +113,34 @@ export default function CandidateRecommendationsPage() {
                 return (
                   <div
                     key={job.id}
-                    className="glass-panel p-6 rounded-2xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
-                        <h2 className="text-sm font-semibold text-white">{job.title}</h2>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-bold">
-                          {matchPct}% Skill Match
+                        <h2 className="text-sm font-semibold text-[var(--text-primary)]">{job.title}</h2>
+                        <span className="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] font-medium">
+                          {matchPct}% match
                         </span>
                       </div>
-                      <p className="text-slate-400 flex items-center gap-1.5">
-                        <Building className="w-3.5 h-3.5 text-blue-400" />
-                        {job.company || 'AI Smart Recruitment'} • {job.department}
+                      <p className="text-[var(--text-muted)] flex items-center gap-1.5">
+                        <Building className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
+                        {job.company || 'AI Smart Recruitment'} · {job.department}
                       </p>
-                      <p className="text-slate-300 bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
-                        <span className="text-purple-400 font-semibold">Skill Overlap:</span>{' '}
+                      <p className="text-[var(--text-secondary)] bg-[var(--bg-chrome)] p-3 rounded-xl border border-[var(--border-subtle)]">
+                        <span className="text-[var(--accent-text)] font-medium">Skill overlap:</span>{' '}
                         {matched.length > 0
                           ? `Matched on ${matched.join(', ')}`
-                          : 'Add matching skills in My Profile or upload a resume to boost alignment.'}
+                          : 'Add matching skills in My Profile or upload a resume to improve alignment.'}
                       </p>
                     </div>
                     <button
                       type="button"
                       disabled={isApplied}
                       onClick={() => handleApply(job)}
-                      className={`px-5 py-2.5 rounded-xl font-semibold transition-all shrink-0 flex items-center gap-1.5 ${
+                      className={`px-5 py-2.5 rounded-lg font-medium transition-colors shrink-0 flex items-center gap-1.5 ${
                         isApplied
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                          : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white'
+                          ? 'bg-[var(--success-bg)] text-[var(--success-text)] border border-[var(--success-border)]'
+                          : 'bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white'
                       }`}
                     >
                       {isApplied ? (

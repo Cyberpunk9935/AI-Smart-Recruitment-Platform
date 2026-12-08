@@ -5,18 +5,21 @@ import candidateService from '@services/candidate.service';
 import parserService from '@services/parser.service';
 import screeningService from '@services/screening.service';
 import applicationService from '@services/application.service';
+import notificationService from '@services/notification.service';
+import auditService from '@services/audit.service';
 import {
   getAssignedCandidateIdsForInterviewer,
   isInterviewerAssignedToCandidate,
 } from '../utils/accessControl';
 import { z } from 'zod';
+import { optionalPhoneSchema, strictEmailSchema } from '../validators';
 
 // Validation schemas
 const createCandidateSchema = z.object({
   firstName: z.string().min(2, 'First name is required'),
   lastName: z.string().min(2, 'Last name is required'),
-  email: z.string().email('Invalid email address'),
-  phone: z.string().optional(),
+  email: strictEmailSchema,
+  phone: optionalPhoneSchema,
   location: z.string().optional(),
   linkedIn: z.string().optional(),
   portfolio: z.string().optional(),
@@ -27,7 +30,7 @@ const createCandidateSchema = z.object({
 const updateCandidateSchema = z.object({
   firstName: z.string().optional(),
   lastName: z.string().optional(),
-  phone: z.string().optional(),
+  phone: optionalPhoneSchema.or(z.literal('')),
   location: z.string().optional(),
   linkedIn: z.string().optional(),
   portfolio: z.string().optional(),
@@ -86,12 +89,252 @@ export class CandidateController {
       const validated = updateCandidateSchema.parse(req.body);
       // Candidates cannot alter workflow status or internal recruiter notes
       const { status: _ignoredStatus, notes: _ignoredNotes, ...safeFields } = validated;
+
+      if (safeFields.skills !== undefined) {
+        const current = await candidateService.getCandidateById(candidateId);
+        if (current?.skillsLocked && !current?.canRetakeSkillTest) {
+          const prevSet = Array.isArray(current.skills)
+            ? current.skills.map((s: string) => s.trim().toLowerCase()).sort().join('|')
+            : '';
+          const nextSet = safeFields.skills.map((s) => s.trim().toLowerCase()).filter(Boolean).sort().join('|');
+          if (prevSet !== nextSet) {
+            return res.status(403).json({
+              success: false,
+              error:
+                'Your skills are confirmed and locked. Submit a skill update request for Admin approval to unlock changes and retake the test.',
+            });
+          }
+          delete safeFields.skills;
+        }
+      }
+
       const candidate = await candidateService.updateCandidate(candidateId, safeFields);
       res.status(200).json({ success: true, data: candidate });
     } catch (error: any) {
       res.status(400).json({
         success: false,
         error: error.message || 'Failed to update profile',
+      });
+    }
+  }
+
+  async getMySkillStatus(req: AuthRequest, res: Response) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+      }
+      const candidateId = req.user.candidateId;
+      if (!candidateId) {
+        return res.status(404).json({ success: false, error: 'Candidate profile not found' });
+      }
+
+      const [candidate, latestRequest, latestSession] = await Promise.all([
+        candidateService.getCandidateById(candidateId),
+        prisma.skillUpdateRequest.findFirst({
+          where: { candidateId },
+          orderBy: { createdAt: 'desc' },
+        }),
+        prisma.skillTestSession.findFirst({
+          where: { candidateId, status: 'COMPLETED' },
+          orderBy: { completedAt: 'desc' },
+          select: {
+            id: true,
+            scorePercentage: true,
+            correctCount: true,
+            totalQuestions: true,
+            badgeTier: true,
+            completedAt: true,
+          },
+        }),
+      ]);
+
+      let parsedRequestedSkills: string[] = [];
+      if (latestRequest?.requestedSkills) {
+        try {
+          const parsed = JSON.parse(latestRequest.requestedSkills);
+          if (Array.isArray(parsed)) parsedRequestedSkills = parsed.map(String);
+        } catch {
+          parsedRequestedSkills = [];
+        }
+      }
+
+      res.status(200).json({
+        success: true,
+        data: {
+          skills: candidate.skills || [],
+          skillsLocked: Boolean(candidate.skillsLocked),
+          skillsLockedAt: candidate.skillsLockedAt || null,
+          skillTestCompleted: Boolean(candidate.skillTestCompleted),
+          canRetakeSkillTest: Boolean(candidate.canRetakeSkillTest),
+          skillBadgeTier: candidate.skillBadgeTier || null,
+          skillTestScore: candidate.skillTestScore ?? null,
+          skillTestTakenAt: candidate.skillTestTakenAt || null,
+          latestSkillUpdateRequest: latestRequest
+            ? {
+                ...latestRequest,
+                requestedSkills: parsedRequestedSkills,
+              }
+            : null,
+          latestSession,
+        },
+      });
+    } catch (error: any) {
+      res.status(500).json({
+        success: false,
+        error: error.message || 'Failed to fetch skill verification status',
+      });
+    }
+  }
+
+  async confirmMySkills(req: AuthRequest, res: Response) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+      }
+      const candidateId = req.user.candidateId;
+      if (!candidateId) {
+        return res.status(404).json({ success: false, error: 'Candidate profile not found' });
+      }
+
+      const current = await candidateService.getCandidateById(candidateId);
+      if (current.skillsLocked && !current.canRetakeSkillTest) {
+        return res.status(400).json({
+          success: false,
+          error: 'Your skills are already confirmed and locked.',
+        });
+      }
+
+      const bodySchema = z.object({
+        skills: z.array(z.string().trim().min(1)).optional(),
+      });
+      const parsed = bodySchema.parse(req.body || {});
+      const incoming = parsed.skills && parsed.skills.length > 0 ? parsed.skills : current.skills || [];
+      const cleanSkills = Array.from(new Set(incoming.map((s: string) => s.trim()).filter(Boolean)));
+
+      if (cleanSkills.length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Select or write at least one skill before confirming.',
+        });
+      }
+
+      const updated = await prisma.candidate.update({
+        where: { id: candidateId },
+        data: {
+          skills: JSON.stringify(cleanSkills),
+          skillsLocked: true,
+          skillsLockedAt: new Date(),
+        },
+      });
+
+      await auditService.log({
+        userId: req.user.id,
+        userEmail: req.user.email,
+        role: 'CANDIDATE',
+        event: 'CANDIDATE_SKILLS_CONFIRMED',
+        endpoint: '/api/candidates/me/confirm-skills',
+        method: 'POST',
+        statusCode: 200,
+        reason: `Candidate confirmed & locked ${cleanSkills.length} skills: ${cleanSkills.join(', ')}`,
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Skills confirmed and locked. You may now start your 60-minute skill verification test.',
+        data: {
+          ...updated,
+          skills: cleanSkills,
+        },
+      });
+    } catch (error: any) {
+      res.status(400).json({
+        success: false,
+        error: error.message || 'Failed to confirm skills',
+      });
+    }
+  }
+
+  async requestSkillUpdate(req: AuthRequest, res: Response) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+      }
+      const candidateId = req.user.candidateId;
+      if (!candidateId) {
+        return res.status(404).json({ success: false, error: 'Candidate profile not found' });
+      }
+
+      const candidate = await candidateService.getCandidateById(candidateId);
+      if (!candidate.skillsLocked && !candidate.skillTestCompleted) {
+        return res.status(400).json({
+          success: false,
+          error: 'Your skills are currently unlocked — you can edit them directly before confirming.',
+        });
+      }
+
+      const existingPending = await prisma.skillUpdateRequest.findFirst({
+        where: { candidateId, status: 'PENDING' },
+      });
+      if (existingPending) {
+        return res.status(400).json({
+          success: false,
+          error: 'You already have a pending request awaiting Admin approval.',
+        });
+      }
+
+      const bodySchema = z.object({
+        reason: z.string().trim().min(5, 'Please provide a brief reason for requesting a skill update (min 5 characters).').max(500),
+        requestedSkills: z.array(z.string().trim().min(1)).optional(),
+      });
+      const parsed = bodySchema.parse(req.body || {});
+      const cleanRequested = parsed.requestedSkills
+        ? Array.from(new Set(parsed.requestedSkills.map((s) => s.trim()).filter(Boolean)))
+        : [];
+
+      const created = await prisma.skillUpdateRequest.create({
+        data: {
+          candidateId,
+          reason: parsed.reason,
+          requestedSkills: cleanRequested.length > 0 ? JSON.stringify(cleanRequested) : null,
+          status: 'PENDING',
+        },
+      });
+
+      await notificationService
+        .notifyRoles(
+          ['ADMIN'],
+          {
+            title: 'Candidate Skill Update & Retake Request',
+            message: `${candidate.firstName} ${candidate.lastName} (${candidate.email}) requested Admin approval to update locked skills & retake the skill test.`,
+            type: 'ACTION',
+            link: '/dashboard/admin?tab=skill-requests',
+          }
+        )
+        .catch(() => {});
+
+      await auditService.log({
+        userId: req.user.id,
+        userEmail: req.user.email,
+        role: 'CANDIDATE',
+        event: 'SKILL_UPDATE_REQUEST_SUBMITTED',
+        endpoint: '/api/candidates/me/request-skill-update',
+        method: 'POST',
+        statusCode: 201,
+        reason: `Requested Admin approval to unlock skills & retake test. Reason: ${parsed.reason}`,
+      });
+
+      res.status(201).json({
+        success: true,
+        message: 'Skill update & retake request sent to Admin for approval.',
+        data: {
+          ...created,
+          requestedSkills: cleanRequested,
+        },
+      });
+    } catch (error: any) {
+      res.status(400).json({
+        success: false,
+        error: error.message || 'Failed to submit skill update request',
       });
     }
   }
@@ -283,12 +526,15 @@ export class CandidateController {
           // If candidate already exists, retrieve and update resume text
           const existing = await candidateService.searchCandidates(email, 1);
           if (existing && existing.length > 0) {
-            candidate = await candidateService.updateCandidate(existing[0].id, {
+            const existingRecord = existing[0];
+            const shouldPreserveLockedSkills =
+              Boolean(existingRecord.skillsLocked) && !Boolean(existingRecord.canRetakeSkillTest);
+            candidate = await candidateService.updateCandidate(existingRecord.id, {
               firstName,
               lastName,
               phone,
               location,
-              skills,
+              ...(shouldPreserveLockedSkills ? {} : { skills }),
               experience,
             });
           } else {
@@ -504,10 +750,33 @@ export class CandidateController {
       }
 
       const validated = updateCandidateSchema.parse(req.body);
-      const safePayload =
+      const safePayload: any =
         req.user?.role === 'CANDIDATE'
           ? (({ status: _s, notes: _n, ...rest }) => rest)(validated)
           : validated;
+
+      if (req.user?.role === 'CANDIDATE' && safePayload.skills !== undefined) {
+        const current = await candidateService.getCandidateById(id);
+        if (current?.skillsLocked && !current?.canRetakeSkillTest) {
+          const prevSet = Array.isArray(current.skills)
+            ? current.skills.map((s: string) => s.trim().toLowerCase()).sort().join('|')
+            : '';
+          const nextSet = safePayload.skills
+            .map((s: string) => s.trim().toLowerCase())
+            .filter(Boolean)
+            .sort()
+            .join('|');
+          if (prevSet !== nextSet) {
+            return res.status(403).json({
+              success: false,
+              error:
+                'Your skills are confirmed and locked. Submit a skill update request for Admin approval to unlock changes and retake the test.',
+            });
+          }
+          delete safePayload.skills;
+        }
+      }
+
       const candidate = await candidateService.updateCandidate(id, safePayload);
 
       res.status(200).json({

@@ -39,6 +39,7 @@ export function getNavItemsForRole(role?: UserRole | string | null): NavItemConf
         { id: 'cand-dash', name: 'Dashboard', href: '/dashboard/candidate', icon: LayoutDashboard },
         { id: 'cand-profile', name: 'My Profile', href: '/candidate/profile', icon: Users },
         { id: 'cand-resumes', name: 'Resume Management', href: '/candidate/resumes', icon: Sparkles, badge: 'AI' },
+        { id: 'cand-test', name: 'Skill Test', href: '/candidate/skill-test', icon: ShieldCheck, badge: 'MCQ' },
         { id: 'cand-jobs', name: 'Browse Jobs', href: '/candidate/jobs', icon: Briefcase },
         { id: 'cand-recs', name: 'Recommended Jobs', href: '/candidate/recommendations', icon: BrainCircuit, badge: 'AI' },
         { id: 'cand-saved', name: 'Saved Jobs', href: '/candidate/saved-jobs', icon: Bookmark },

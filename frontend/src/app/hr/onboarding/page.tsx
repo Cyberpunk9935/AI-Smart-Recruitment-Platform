@@ -11,6 +11,7 @@ import {
   OnboardingTaskStatus,
 } from '@/types';
 import {
+  ArrowLeft,
   CheckCircle2,
   Clock,
   FileText,
@@ -247,7 +248,7 @@ export default function OnboardingManagementPage() {
       case 'IN_PROGRESS':
         return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
       default:
-        return 'bg-slate-800 text-slate-300 border border-slate-700';
+        return 'bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]';
     }
   };
 
@@ -261,17 +262,17 @@ export default function OnboardingManagementPage() {
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase font-semibold">
                 Automated Provisioning & Employee Lifecycle
               </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white mt-1">
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
                 Onboarding & IT Provisioning Console
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Auto-provisions hardware, workspace SSO, I-9 compliance, payroll, mentor matching, and Day-1 welcome dispatches for hired candidates.
               </p>
             </div>
             <div className="flex items-center gap-2.5">
               <button
                 onClick={loadPlans}
-                className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors"
+                className="p-2.5 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors"
                 title="Sync hired candidates & refresh"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-400' : ''}`} />
@@ -301,7 +302,7 @@ export default function OnboardingManagementPage() {
                 )}
                 <span>{feedback.text}</span>
               </div>
-              <button onClick={() => setFeedback(null)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setFeedback(null)} className="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -309,38 +310,38 @@ export default function OnboardingManagementPage() {
 
           {/* KPI Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
-              <p className="text-xs text-slate-400">Active Onboarding</p>
-              <p className="text-2xl font-bold text-white">{summary.active}</p>
-              <p className="text-[11px] text-slate-400">{summary.total} total plans</p>
+            <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] space-y-1">
+              <p className="text-xs text-[var(--text-muted)]">Active Onboarding</p>
+              <p className="text-2xl font-bold text-[var(--text-primary)]">{summary.active}</p>
+              <p className="text-[11px] text-[var(--text-muted)]">{summary.total} total plans</p>
             </div>
-            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
-              <p className="text-xs text-slate-400">Ready for Day 1</p>
+            <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] space-y-1">
+              <p className="text-xs text-[var(--text-muted)]">Ready for Day 1</p>
               <p className="text-2xl font-bold text-cyan-400">{summary.readyForDayOne}</p>
-              <p className="text-[11px] text-slate-400">&ge;75% checklist complete</p>
+              <p className="text-[11px] text-[var(--text-muted)]">&ge;75% checklist complete</p>
             </div>
-            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
-              <p className="text-xs text-slate-400">Fully Completed</p>
+            <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] space-y-1">
+              <p className="text-xs text-[var(--text-muted)]">Fully Completed</p>
               <p className="text-2xl font-bold text-emerald-400">{summary.completed}</p>
-              <p className="text-[11px] text-slate-400">100% provisioned</p>
+              <p className="text-[11px] text-[var(--text-muted)]">100% provisioned</p>
             </div>
-            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
-              <p className="text-xs text-slate-400">Avg. Completion</p>
+            <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] space-y-1">
+              <p className="text-xs text-[var(--text-muted)]">Avg. Completion</p>
               <p className="text-2xl font-bold text-blue-400">{summary.avgProgress}%</p>
-              <p className="text-[11px] text-slate-400">Across active cohort</p>
+              <p className="text-[11px] text-[var(--text-muted)]">Across active cohort</p>
             </div>
           </div>
 
           {/* Search & Status Filter */}
-          <div className="glass-panel p-4 rounded-xl border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-3">
+          <div className="glass-panel p-4 rounded-xl border border-[var(--border-subtle)] flex flex-col md:flex-row items-center justify-between gap-3">
             <div className="relative w-full md:w-80">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search new hires by name, role, or department..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+                className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg pl-9 pr-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-emerald-500"
               />
             </div>
             <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto">
@@ -351,7 +352,7 @@ export default function OnboardingManagementPage() {
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                     statusFilter === st
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      : 'bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)]'
                   }`}
                 >
                   {st.replace('_', ' ')}
@@ -361,27 +362,27 @@ export default function OnboardingManagementPage() {
           </div>
 
           {/* New Hire Pipeline List */}
-          <div className="glass-panel rounded-2xl border border-slate-800 overflow-hidden text-xs">
-            <div className="p-4 border-b border-slate-800 font-semibold text-white flex items-center justify-between">
+          <div className="glass-panel rounded-2xl border border-[var(--border-subtle)] overflow-hidden text-xs">
+            <div className="p-4 border-b border-[var(--border-subtle)] font-semibold text-[var(--text-primary)] flex items-center justify-between">
               <span className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-emerald-400" />
                 New Hire Provisioning Queue ({filteredPlans.length})
               </span>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-[var(--text-muted)]">
                 Accepted offers automatically generate a 9-step checklist
               </span>
             </div>
 
             {loading ? (
-              <div className="p-12 flex flex-col items-center justify-center gap-2 text-slate-400">
+              <div className="p-12 flex flex-col items-center justify-center gap-2 text-[var(--text-muted)]">
                 <Loader2 className="w-6 h-6 animate-spin text-emerald-400" />
                 <span>Syncing hired candidates and onboarding tasks...</span>
               </div>
             ) : filteredPlans.length === 0 ? (
               <div className="p-12 text-center space-y-3">
-                <UserCheck className="w-10 h-10 text-slate-400 mx-auto" />
-                <h3 className="text-sm font-semibold text-white">No onboarding plans found</h3>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">
+                <UserCheck className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">No onboarding plans found</h3>
+                <p className="text-xs text-[var(--text-muted)] max-w-md mx-auto">
                   When a candidate accepts an offer via the portal—or when you click Provision New Hire—their IT, compliance, payroll, and orientation checklist appears here.
                 </p>
                 <button
@@ -396,12 +397,12 @@ export default function OnboardingManagementPage() {
                 {filteredPlans.map((plan) => (
                   <div
                     key={plan.id}
-                    className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-900/40 transition-colors"
+                    className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[var(--bg-surface-elevated)] transition-colors"
                   >
                     <div className="space-y-1.5 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-bold text-white text-sm">{plan.candidateName}</h3>
-                        <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-mono">
+                        <h3 className="font-bold text-[var(--text-primary)] text-sm">{plan.candidateName}</h3>
+                        <span className="px-2 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] text-[10px] font-mono">
                           {plan.workModel}
                         </span>
                         {plan.welcomeEmailSent && (
@@ -410,9 +411,9 @@ export default function OnboardingManagementPage() {
                           </span>
                         )}
                       </div>
-                      <p className="text-slate-300">
-                        Role: <span className="text-white font-medium">{plan.roleTitle}</span> ({plan.department}) &bull; Start:{' '}
-                        <span className="text-slate-200">{new Date(plan.startDate).toLocaleDateString()}</span>
+                      <p className="text-[var(--text-secondary)]">
+                        Role: <span className="text-[var(--text-primary)] font-medium">{plan.roleTitle}</span> ({plan.department}) &bull; Start:{' '}
+                        <span className="text-[var(--text-primary)]">{new Date(plan.startDate).toLocaleDateString()}</span>
                         {plan.mentorName && (
                           <>
                             {' '}&bull; Buddy: <span className="text-indigo-300 font-medium">{plan.mentorName}</span>
@@ -420,14 +421,14 @@ export default function OnboardingManagementPage() {
                         )}
                       </p>
                       <div className="flex items-center gap-3 pt-1">
-                        <div className="w-44 bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                        <div className="w-44 bg-[var(--bg-surface-elevated)] rounded-full h-1.5 overflow-hidden">
                           <div
                             className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-300"
                             style={{ width: `${plan.progress}%` }}
                           />
                         </div>
                         <span className="text-emerald-400 font-bold font-mono">{plan.progress}%</span>
-                        <span className="text-slate-400 text-[11px]">
+                        <span className="text-[var(--text-muted)] text-[11px]">
                           ({plan.tasks.filter((t) => t.status === 'COMPLETED').length}/{plan.tasks.length} tasks)
                         </span>
                       </div>
@@ -462,7 +463,7 @@ export default function OnboardingManagementPage() {
 
                       <button
                         onClick={() => openChecklist(plan)}
-                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-medium transition-all"
+                        className="px-3 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] font-medium transition-all"
                       >
                         Manage Checklist
                       </button>
@@ -474,15 +475,15 @@ export default function OnboardingManagementPage() {
           </div>
 
           {/* Candidate Submitted Onboarding Documents */}
-          <div className="glass-panel rounded-2xl border border-slate-800 overflow-hidden text-xs">
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-              <span className="font-semibold text-white flex items-center gap-2">
+          <div className="glass-panel rounded-2xl border border-[var(--border-subtle)] overflow-hidden text-xs">
+            <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
+              <span className="font-semibold text-[var(--text-primary)] flex items-center gap-2">
                 <FileText className="w-4 h-4 text-purple-400" />
                 Candidate Onboarding Documents Review ({documents.length})
               </span>
             </div>
             {documents.length === 0 ? (
-              <p className="p-6 text-center text-slate-400">
+              <p className="p-6 text-center text-[var(--text-muted)]">
                 No compliance documents uploaded by candidates yet.
               </p>
             ) : (
@@ -493,10 +494,10 @@ export default function OnboardingManagementPage() {
                     className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div>
-                      <p className="font-semibold text-white">
+                      <p className="font-semibold text-[var(--text-primary)]">
                         {doc.docType} • {doc.fileName}
                       </p>
-                      <p className="text-slate-400 text-[11px]">
+                      <p className="text-[var(--text-muted)] text-[11px]">
                         Candidate ID: {doc.candidateId} • Uploaded{' '}
                         {new Date(doc.createdAt).toLocaleDateString()}
                       </p>
@@ -544,23 +545,33 @@ export default function OnboardingManagementPage() {
         {/* Checklist & Mentor Drawer Modal */}
         {selectedPlan && (
           <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto">
-              <div className="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
-                <div>
-                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                    <UserCheck className="w-5 h-5 text-emerald-400" />
-                    {selectedPlan.candidateName} — Onboarding Checklist
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    {selectedPlan.roleTitle} ({selectedPlan.department}) &bull; Start:{' '}
-                    {new Date(selectedPlan.startDate).toLocaleDateString()} &bull; {selectedPlan.progress}% Complete
-                  </p>
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+              <div className="p-5 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-chrome)] shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPlan(null)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors shrink-0"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    Back
+                  </button>
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-semibold text-[var(--text-primary)] flex items-center gap-2 truncate">
+                      <UserCheck className="w-5 h-5 text-[var(--success-text)] shrink-0" strokeWidth={1.5} />
+                      {selectedPlan.candidateName} — Onboarding checklist
+                    </h2>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">
+                      {selectedPlan.roleTitle} ({selectedPlan.department}) · Start:{' '}
+                      {new Date(selectedPlan.startDate).toLocaleDateString()} · {selectedPlan.progress}% complete
+                    </p>
+                  </div>
                 </div>
                 <button
                   onClick={() => setSelectedPlan(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] shrink-0"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" strokeWidth={1.5} />
                 </button>
               </div>
 
@@ -568,10 +579,10 @@ export default function OnboardingManagementPage() {
                 {/* Mentor / Buddy Assignment */}
                 <form
                   onSubmit={handleAssignMentor}
-                  className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-3"
+                  className="p-4 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] space-y-3"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-white flex items-center gap-1.5">
+                    <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                       <Users className="w-4 h-4 text-indigo-400" />
                       Onboarding Buddy / Mentor Assignment
                     </span>
@@ -592,19 +603,19 @@ export default function OnboardingManagementPage() {
                       value={mentorNameInput}
                       onChange={(e) => setMentorNameInput(e.target.value)}
                       placeholder="Mentor Name (e.g. Alex Rivera)"
-                      className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                      className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500"
                     />
                     <input
                       type="email"
                       value={mentorEmailInput}
                       onChange={(e) => setMentorEmailInput(e.target.value)}
                       placeholder="Mentor Email (optional)"
-                      className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                      className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500"
                     />
                     <button
                       type="submit"
                       disabled={busyAction === 'mentor'}
-                      className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-semibold transition-colors"
+                      className="px-3 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] font-semibold transition-colors"
                     >
                       {busyAction === 'mentor' ? 'Saving...' : 'Save Mentor Assignment'}
                     </button>
@@ -624,7 +635,7 @@ export default function OnboardingManagementPage() {
                         className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start justify-between gap-3 ${
                           isDone
                             ? 'bg-emerald-950/20 border-emerald-500/30'
-                            : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                            : 'bg-[var(--bg-input)] border-[var(--border-subtle)] hover:border-[var(--border-subtle)]'
                         }`}
                       >
                         <div className="flex items-start gap-3">
@@ -632,13 +643,13 @@ export default function OnboardingManagementPage() {
                             type="checkbox"
                             checked={isDone}
                             onChange={() => {}}
-                            className="mt-1 w-4 h-4 rounded border-slate-600 bg-slate-900 text-emerald-500 cursor-pointer"
+                            className="mt-1 w-4 h-4 rounded border-slate-600 bg-[var(--bg-surface)] text-emerald-500 cursor-pointer"
                           />
                           <div className="space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span
                                 className={`font-semibold ${
-                                  isDone ? 'line-through text-slate-400' : 'text-white'
+                                  isDone ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
                                 }`}
                               >
                                 {task.title}
@@ -651,9 +662,9 @@ export default function OnboardingManagementPage() {
                               </span>
                             </div>
                             {task.description && (
-                              <p className="text-slate-400 text-[11px]">{task.description}</p>
+                              <p className="text-[var(--text-muted)] text-[11px]">{task.description}</p>
                             )}
-                            <p className="text-slate-400 text-[10px] font-mono">
+                            <p className="text-[var(--text-muted)] text-[10px] font-mono">
                               Owner: {task.assignee}
                               {task.dueDate
                                 ? ` • Due: ${new Date(task.dueDate).toLocaleDateString()}`
@@ -666,7 +677,7 @@ export default function OnboardingManagementPage() {
                           className={`px-2 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
                             isDone
                               ? 'bg-emerald-500/20 text-emerald-300'
-                              : 'bg-slate-800 text-slate-300'
+                              : 'bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)]'
                           }`}
                         >
                           {busyAction === `task-${task.id}` ? '...' : task.status}
@@ -682,25 +693,41 @@ export default function OnboardingManagementPage() {
 
         {/* Create New Hire Plan Modal */}
         {showCreateModal && (
-          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 my-auto">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Plus className="w-5 h-5 text-emerald-400" />
-                  Provision New Hire Onboarding
-                </h2>
+          <div
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setShowCreateModal(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden"
+            >
+              <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateModal(false)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    Back
+                  </button>
+                  <h2 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                    <Plus className="w-4 h-4 text-[var(--success-text)]" strokeWidth={1.5} />
+                    New hire onboarding
+                  </h2>
+                </div>
                 <button
                   onClick={() => setShowCreateModal(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)]"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               </div>
 
-              <form onSubmit={handleCreatePlan} className="space-y-3 text-xs">
+              <form onSubmit={handleCreatePlan} className="p-5 overflow-y-auto flex-1 space-y-3 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-300 mb-1">Full Name *</label>
+                    <label className="block text-[var(--text-secondary)] mb-1">Full Name *</label>
                     <input
                       type="text"
                       required
@@ -709,11 +736,11 @@ export default function OnboardingManagementPage() {
                         setNewPlanForm({ ...newPlanForm, candidateName: e.target.value })
                       }
                       placeholder="Sarah Miller"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">Personal Email *</label>
+                    <label className="block text-[var(--text-secondary)] mb-1">Personal Email *</label>
                     <input
                       type="email"
                       required
@@ -722,14 +749,14 @@ export default function OnboardingManagementPage() {
                         setNewPlanForm({ ...newPlanForm, candidateEmail: e.target.value })
                       }
                       placeholder="sarah.miller@example.com"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-300 mb-1">Role Title *</label>
+                    <label className="block text-[var(--text-secondary)] mb-1">Role Title *</label>
                     <input
                       type="text"
                       required
@@ -738,31 +765,31 @@ export default function OnboardingManagementPage() {
                         setNewPlanForm({ ...newPlanForm, roleTitle: e.target.value })
                       }
                       placeholder="Senior Full Stack Engineer"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">Department</label>
+                    <label className="block text-[var(--text-secondary)] mb-1">Department</label>
                     <input
                       type="text"
                       value={newPlanForm.department}
                       onChange={(e) =>
                         setNewPlanForm({ ...newPlanForm, department: e.target.value })
                       }
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-300 mb-1">Work Model</label>
+                    <label className="block text-[var(--text-secondary)] mb-1">Work Model</label>
                     <select
                       value={newPlanForm.workModel}
                       onChange={(e) =>
                         setNewPlanForm({ ...newPlanForm, workModel: e.target.value as any })
                       }
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-emerald-500"
                     >
                       <option value="REMOTE">Remote</option>
                       <option value="HYBRID">Hybrid</option>
@@ -770,21 +797,21 @@ export default function OnboardingManagementPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">Start Date</label>
+                    <label className="block text-[var(--text-secondary)] mb-1">Start Date</label>
                     <input
                       type="date"
                       value={newPlanForm.startDate}
                       onChange={(e) =>
                         setNewPlanForm({ ...newPlanForm, startDate: e.target.value })
                       }
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-300 mb-1">Onboarding Mentor (Optional)</label>
+                    <label className="block text-[var(--text-secondary)] mb-1">Onboarding Mentor (Optional)</label>
                     <input
                       type="text"
                       value={newPlanForm.mentorName}
@@ -792,11 +819,11 @@ export default function OnboardingManagementPage() {
                         setNewPlanForm({ ...newPlanForm, mentorName: e.target.value })
                       }
                       placeholder="Alex Rivera"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">Mentor Email (Optional)</label>
+                    <label className="block text-[var(--text-secondary)] mb-1">Mentor Email (Optional)</label>
                     <input
                       type="email"
                       value={newPlanForm.mentorEmail}
@@ -804,16 +831,16 @@ export default function OnboardingManagementPage() {
                         setNewPlanForm({ ...newPlanForm, mentorEmail: e.target.value })
                       }
                       placeholder="alex@company.com"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+                <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-subtle)]">
                   <button
                     type="button"
                     onClick={() => setShowCreateModal(false)}
-                    className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium"
+                    className="px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] font-medium"
                   >
                     Cancel
                   </button>

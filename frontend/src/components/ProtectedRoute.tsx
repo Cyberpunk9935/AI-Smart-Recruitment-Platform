@@ -29,9 +29,9 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-[#090d16] text-slate-100 gap-3">
+      <div className="flex flex-col items-center justify-center min-h-screen bg-[#090d16] text-[var(--text-primary)] gap-3">
         <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-xs text-slate-400 font-medium tracking-wide">
+        <p className="text-xs text-[var(--text-muted)] font-medium tracking-wide">
           Authenticating session &amp; verifying RBAC permissions...
         </p>
       </div>
@@ -45,9 +45,9 @@ export default function ProtectedRoute({ children, allowedRoles }: ProtectedRout
   if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-6 text-center">
-        <h2 className="text-lg font-bold text-white mb-1">You do not have permission to access this page.</h2>
-        <p className="text-xs text-slate-400 max-w-md mb-4">
-          Your role (<span className="text-slate-200 font-mono">{user.role}</span>) is not authorized for this route.
+        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-1">You do not have permission to access this page.</h2>
+        <p className="text-xs text-[var(--text-muted)] max-w-md mb-4">
+          Your role (<span className="text-[var(--text-primary)] font-mono">{user.role}</span>) is not authorized for this route.
         </p>
         <button
           onClick={() => router.replace(getDashboardRouteForRole(user.role))}

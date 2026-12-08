@@ -365,8 +365,8 @@ export default function OfferGeneratorModal({
 
       setSuccessMessage(
         sendEmail
-          ? '🎉 Offer extended & notification dispatched to candidate! Moved to OFFERED status.'
-          : '🎉 Offer successfully extended! Candidate moved to OFFERED status.'
+          ? 'Offer extended and notification sent to candidate. Status updated to Offered.'
+          : 'Offer extended. Status updated to Offered.'
       );
       if (onOfferExtended) {
         onOfferExtended(generatedOffer);
@@ -479,26 +479,26 @@ export default function OfferGeneratorModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-6xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-slate-100">
+      <div className="relative w-full max-w-6xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden flex flex-col max-h-[92vh] text-[var(--text-primary)]">
 
         {/* TOP HEADER */}
-        <div className="p-6 border-b border-slate-800 bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 flex items-center justify-between">
+        <div className="p-6 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-4">
-            <div className="p-3 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl shadow-lg shadow-indigo-500/20 text-white">
-              <DollarSign className="w-7 h-7" />
+            <div className="p-2.5 bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-xl text-[var(--accent-text)]">
+              <DollarSign className="w-6 h-6" strokeWidth={1.5} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-white">
-                  Executive Offer & Compensation Package Generator
+                <h2 className="text-xl font-semibold text-[var(--text-primary)]">
+                  Offer &amp; compensation generator
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-indigo-400" />
-                  AI Market Calibrated
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" strokeWidth={1.5} />
+                  Market calibrated
                 </span>
               </div>
-              <p className="text-sm text-slate-400 mt-0.5">
-                Dynamic salary benchmarking, total rewards modeling, and automated executive offer letters.
+              <p className="text-sm text-[var(--text-secondary)] mt-0.5">
+                Salary benchmarking, total rewards modeling, and offer letter generation.
               </p>
             </div>
           </div>
@@ -507,7 +507,7 @@ export default function OfferGeneratorModal({
             <button
               onClick={() => window.print()}
               title="Print / Save PDF"
-              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium border border-slate-700 transition flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-medium border border-[var(--border-subtle)] transition flex items-center gap-1.5"
             >
               <Printer className="w-3.5 h-3.5" />
               Print / PDF
@@ -515,7 +515,7 @@ export default function OfferGeneratorModal({
 
             <button
               onClick={onClose}
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition"
             >
               <X className="w-5 h-5" />
             </button>
@@ -523,11 +523,11 @@ export default function OfferGeneratorModal({
         </div>
 
         {/* CANDIDATE & REQUISITION CONTEXT BAR */}
-        <div className="px-6 py-3.5 bg-slate-950/60 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div className="px-6 py-3.5 bg-[var(--bg-input)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-2">
-              <span className="text-slate-400">Candidate:</span>
-              <span className="font-semibold text-white text-sm">
+              <span className="text-[var(--text-muted)]">Candidate:</span>
+              <span className="font-semibold text-[var(--text-primary)] text-sm">
                 {candidateName || benchmark?.candidate?.name || 'Selected Candidate'}
               </span>
               {benchmark?.candidate?.score && (
@@ -540,12 +540,12 @@ export default function OfferGeneratorModal({
             <div className="h-4 w-px bg-slate-700" />
 
             <div className="flex items-center gap-2">
-              <span className="text-slate-400">Position Requisition:</span>
+              <span className="text-[var(--text-muted)]">Position Requisition:</span>
               {jobs.length > 0 && !applicationId ? (
                 <select
                   value={selectedJobId || benchmark?.job?.id || ''}
                   onChange={(e) => setSelectedJobId(e.target.value)}
-                  className="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  className="bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1 text-[var(--text-primary)] text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                 >
                   {jobs.map((j) => (
                     <option key={j.id} value={j.id}>
@@ -554,7 +554,7 @@ export default function OfferGeneratorModal({
                   ))}
                 </select>
               ) : (
-                <span className="font-medium text-slate-200">
+                <span className="font-medium text-[var(--text-primary)]">
                   {benchmark?.job?.title || 'Target Role'} ({benchmark?.job?.level || 'Senior'})
                 </span>
               )}
@@ -563,8 +563,8 @@ export default function OfferGeneratorModal({
             {benchmark?.job?.salary_min && benchmark?.job?.salary_max && (
               <>
                 <div className="h-4 w-px bg-slate-700" />
-                <div className="flex items-center gap-1.5 text-slate-300">
-                  <span className="text-slate-400">Requisition Band:</span>
+                <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                  <span className="text-[var(--text-muted)]">Requisition Band:</span>
                   <span className="font-medium text-indigo-300">
                     ${benchmark.job.salary_min.toLocaleString()} - ${benchmark.job.salary_max.toLocaleString()} {benchmark.job.currency}
                   </span>
@@ -606,7 +606,7 @@ export default function OfferGeneratorModal({
           {loading && !benchmark ? (
             <div className="py-24 flex flex-col items-center justify-center space-y-3">
               <Loader2 className="w-10 h-10 text-indigo-500 animate-spin" />
-              <p className="text-sm font-medium text-slate-400">
+              <p className="text-sm font-medium text-[var(--text-muted)]">
                 Analyzing market salary bands & computing candidate compensation package...
               </p>
             </div>
@@ -617,11 +617,11 @@ export default function OfferGeneratorModal({
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <Award className="w-4 h-4 text-indigo-400" />
-                    <h3 className="text-sm font-semibold text-slate-200 uppercase tracking-wider">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)] uppercase tracking-wider">
                       1. Select Compensation Package Tier
                     </h3>
                   </div>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-[var(--text-muted)]">
                     Click any tier to auto-calibrate total rewards and update the formal offer letter.
                   </span>
                 </div>
@@ -634,42 +634,42 @@ export default function OfferGeneratorModal({
                       className={`relative p-4 rounded-xl border cursor-pointer transition-all duration-200 flex flex-col justify-between ${
                         selectedTier === 'CONSERVATIVE'
                           ? 'bg-gradient-to-b from-slate-800 to-slate-800/90 border-slate-500 ring-2 ring-slate-400/30 shadow-lg'
-                          : 'bg-slate-900/60 border-slate-800 hover:border-slate-700 hover:bg-slate-800/80'
+                          : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface-elevated)] '
                       }`}
                     >
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                          <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
                             Conservative
                           </span>
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
                             25th-40th %ile
                           </span>
                         </div>
 
-                        <div className="text-2xl font-extrabold text-white mb-1">
+                        <div className="text-2xl font-extrabold text-[var(--text-primary)] mb-1">
                           {formatMoney(benchmark.tiers.conservative.baseSalary, benchmark.job.currency)}
                         </div>
-                        <p className="text-[11px] text-slate-400 mb-3">Annual Base Salary</p>
+                        <p className="text-[11px] text-[var(--text-muted)] mb-3">Annual Base Salary</p>
 
-                        <div className="space-y-1.5 text-xs text-slate-300 border-t border-slate-800 pt-2.5">
+                        <div className="space-y-1.5 text-xs text-[var(--text-secondary)] border-t border-[var(--border-subtle)] pt-2.5">
                           <div className="flex justify-between">
-                            <span className="text-slate-400">Target Bonus:</span>
+                            <span className="text-[var(--text-muted)]">Target Bonus:</span>
                             <span className="font-semibold">
                               {benchmark.tiers.conservative.bonusPercentage}% ($
                               {benchmark.tiers.conservative.targetBonusAmount.toLocaleString()})
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-400">Sign-on Bonus:</span>
-                            <span className="font-semibold text-slate-400">
+                            <span className="text-[var(--text-muted)]">Sign-on Bonus:</span>
+                            <span className="font-semibold text-[var(--text-muted)]">
                               {benchmark.tiers.conservative.signingBonus > 0
                                 ? `$${benchmark.tiers.conservative.signingBonus.toLocaleString()}`
                                 : '—'}
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-400">4yr Equity Value:</span>
+                            <span className="text-[var(--text-muted)]">4yr Equity Value:</span>
                             <span className="font-semibold text-indigo-300">
                               ${benchmark.tiers.conservative.equityValue.toLocaleString()}
                             </span>
@@ -677,9 +677,9 @@ export default function OfferGeneratorModal({
                         </div>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-slate-800/80">
+                      <div className="mt-4 pt-3 border-t border-[var(--border-subtle)]">
                         <div className="flex justify-between items-center text-xs">
-                          <span className="text-slate-400">1st Year Cash:</span>
+                          <span className="text-[var(--text-muted)]">1st Year Cash:</span>
                           <span className="font-bold text-emerald-400">
                             ${benchmark.tiers.conservative.totalFirstYearTargetCash.toLocaleString()}
                           </span>
@@ -692,59 +692,59 @@ export default function OfferGeneratorModal({
                   {benchmark?.tiers?.competitive && (
                     <div
                       onClick={() => handleTierChange('COMPETITIVE')}
-                      className={`relative p-4 rounded-xl border cursor-pointer transition-all duration-200 flex flex-col justify-between ${
+                      className={`relative p-4 rounded-xl border cursor-pointer transition-colors flex flex-col justify-between ${
                         selectedTier === 'COMPETITIVE'
-                          ? 'bg-gradient-to-b from-indigo-950/60 to-slate-900 border-indigo-500 ring-2 ring-indigo-500/50 shadow-xl shadow-indigo-500/10'
-                          : 'bg-slate-900/60 border-slate-800 hover:border-indigo-500/50 hover:bg-slate-800/80'
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent-bg)] ring-1 ring-[var(--accent-border)]'
+                          : 'bg-[var(--bg-chrome)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-elevated)]'
                       }`}
                     >
-                      <div className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold shadow flex items-center gap-1">
-                        <Sparkles className="w-2.5 h-2.5" />
-                        RECOMMENDED
+                      <div className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-[var(--accent-bg)] text-white text-[10px] font-semibold flex items-center gap-1">
+                        <Sparkles className="w-2.5 h-2.5" strokeWidth={1.5} />
+                        Recommended
                       </div>
 
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs font-bold text-indigo-300 uppercase tracking-wider">
+                          <span className="text-xs font-medium text-[var(--accent-text)]">
                             Competitive (Target)
                           </span>
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-900/40 text-indigo-300 border border-indigo-700/50">
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] font-mono tabular-nums">
                             50th-75th %ile
                           </span>
                         </div>
 
-                        <div className="text-2xl font-extrabold text-white mb-1">
+                        <div className="text-2xl font-semibold font-mono tabular-nums text-[var(--text-primary)] mb-1">
                           {formatMoney(benchmark.tiers.competitive.baseSalary, benchmark.job.currency)}
                         </div>
-                        <p className="text-[11px] text-slate-400 mb-3">Annual Base Salary</p>
+                        <p className="text-[11px] text-[var(--text-muted)] mb-3">Annual base salary</p>
 
-                        <div className="space-y-1.5 text-xs text-slate-300 border-t border-slate-800 pt-2.5">
+                        <div className="space-y-1.5 text-xs text-[var(--text-secondary)] border-t border-[var(--border-subtle)] pt-2.5">
                           <div className="flex justify-between">
-                            <span className="text-slate-400">Target Bonus:</span>
-                            <span className="font-semibold text-indigo-200">
+                            <span className="text-[var(--text-muted)]">Target bonus:</span>
+                            <span className="font-medium font-mono tabular-nums text-[var(--text-primary)]">
                               {benchmark.tiers.competitive.bonusPercentage}% ($
                               {benchmark.tiers.competitive.targetBonusAmount.toLocaleString()})
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-400">Sign-on Bonus:</span>
-                            <span className="font-semibold text-emerald-400">
+                            <span className="text-[var(--text-muted)]">Sign-on bonus:</span>
+                            <span className="font-medium font-mono tabular-nums text-[var(--success-text)]">
                               ${benchmark.tiers.competitive.signingBonus.toLocaleString()}
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-400">4yr Equity Value:</span>
-                            <span className="font-semibold text-indigo-300">
+                            <span className="text-[var(--text-muted)]">4yr equity value:</span>
+                            <span className="font-medium font-mono tabular-nums text-[var(--text-primary)]">
                               ${benchmark.tiers.competitive.equityValue.toLocaleString()}
                             </span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-slate-800/80">
+                      <div className="mt-4 pt-3 border-t border-[var(--border-subtle)]">
                         <div className="flex justify-between items-center text-xs">
-                          <span className="text-slate-400">1st Year Cash:</span>
-                          <span className="font-bold text-emerald-400">
+                          <span className="text-[var(--text-muted)]">1st year cash:</span>
+                          <span className="font-semibold font-mono tabular-nums text-[var(--success-text)]">
                             ${benchmark.tiers.competitive.totalFirstYearTargetCash.toLocaleString()}
                           </span>
                         </div>
@@ -756,43 +756,43 @@ export default function OfferGeneratorModal({
                   {benchmark?.tiers?.aggressive && (
                     <div
                       onClick={() => handleTierChange('AGGRESSIVE')}
-                      className={`relative p-4 rounded-xl border cursor-pointer transition-all duration-200 flex flex-col justify-between ${
+                      className={`relative p-4 rounded-xl border cursor-pointer transition-colors flex flex-col justify-between ${
                         selectedTier === 'AGGRESSIVE'
-                          ? 'bg-gradient-to-b from-purple-950/60 to-slate-900 border-purple-500 ring-2 ring-purple-500/50 shadow-xl shadow-purple-500/10'
-                          : 'bg-slate-900/60 border-slate-800 hover:border-purple-500/50 hover:bg-slate-800/80'
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent-bg)] ring-1 ring-[var(--accent-border)]'
+                          : 'bg-[var(--bg-chrome)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-elevated)]'
                       }`}
                     >
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs font-bold text-purple-300 uppercase tracking-wider">
-                            Aggressive (Top-Tier)
+                          <span className="text-xs font-medium text-[var(--text-primary)]">
+                            Aggressive (Top-tier)
                           </span>
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-purple-900/40 text-purple-300 border border-purple-700/50">
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--bg-surface-elevated)] text-[var(--accent-text)] border border-[var(--border-subtle)] font-mono tabular-nums">
                             80th-95th %ile
                           </span>
                         </div>
 
-                        <div className="text-2xl font-extrabold text-white mb-1">
+                        <div className="text-2xl font-semibold font-mono tabular-nums text-[var(--text-primary)] mb-1">
                           {formatMoney(benchmark.tiers.aggressive.baseSalary, benchmark.job.currency)}
                         </div>
-                        <p className="text-[11px] text-slate-400 mb-3">Annual Base Salary</p>
+                        <p className="text-[11px] text-[var(--text-muted)] mb-3">Annual base salary</p>
 
-                        <div className="space-y-1.5 text-xs text-slate-300 border-t border-slate-800 pt-2.5">
+                        <div className="space-y-1.5 text-xs text-[var(--text-secondary)] border-t border-[var(--border-subtle)] pt-2.5">
                           <div className="flex justify-between">
-                            <span className="text-slate-400">Target Bonus:</span>
-                            <span className="font-semibold text-purple-200">
+                            <span className="text-[var(--text-muted)]">Target bonus:</span>
+                            <span className="font-medium font-mono tabular-nums text-[var(--text-primary)]">
                               {benchmark.tiers.aggressive.bonusPercentage}% ($
                               {benchmark.tiers.aggressive.targetBonusAmount.toLocaleString()})
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-400">Sign-on Bonus:</span>
+                            <span className="text-[var(--text-muted)]">Sign-on Bonus:</span>
                             <span className="font-semibold text-emerald-400">
                               ${benchmark.tiers.aggressive.signingBonus.toLocaleString()}
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-400">4yr Equity Value:</span>
+                            <span className="text-[var(--text-muted)]">4yr Equity Value:</span>
                             <span className="font-semibold text-purple-300">
                               ${benchmark.tiers.aggressive.equityValue.toLocaleString()}
                             </span>
@@ -800,9 +800,9 @@ export default function OfferGeneratorModal({
                         </div>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-slate-800/80">
+                      <div className="mt-4 pt-3 border-t border-[var(--border-subtle)]">
                         <div className="flex justify-between items-center text-xs">
-                          <span className="text-slate-400">1st Year Cash:</span>
+                          <span className="text-[var(--text-muted)]">1st Year Cash:</span>
                           <span className="font-bold text-emerald-400">
                             ${benchmark.tiers.aggressive.totalFirstYearTargetCash.toLocaleString()}
                           </span>
@@ -817,7 +817,7 @@ export default function OfferGeneratorModal({
                     className={`relative p-4 rounded-xl border cursor-pointer transition-all duration-200 flex flex-col justify-between ${
                       selectedTier === 'CUSTOM'
                         ? 'bg-gradient-to-b from-amber-950/40 to-slate-900 border-amber-500 ring-2 ring-amber-500/50 shadow-lg'
-                        : 'bg-slate-900/60 border-slate-800 hover:border-amber-500/50 hover:bg-slate-800/80'
+                        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-amber-500/50 hover:bg-[var(--bg-surface-elevated)] '
                     }`}
                   >
                     <div>
@@ -831,26 +831,26 @@ export default function OfferGeneratorModal({
                         </span>
                       </div>
 
-                      <div className="text-2xl font-extrabold text-white mb-1">
+                      <div className="text-2xl font-extrabold text-[var(--text-primary)] mb-1">
                         {formatMoney(customBase, benchmark?.job?.currency || 'USD')}
                       </div>
-                      <p className="text-[11px] text-slate-400 mb-3">Custom Base Salary</p>
+                      <p className="text-[11px] text-[var(--text-muted)] mb-3">Custom Base Salary</p>
 
-                      <div className="space-y-1.5 text-xs text-slate-300 border-t border-slate-800 pt-2.5">
+                      <div className="space-y-1.5 text-xs text-[var(--text-secondary)] border-t border-[var(--border-subtle)] pt-2.5">
                         <div className="flex justify-between">
-                          <span className="text-slate-400">Bonus:</span>
+                          <span className="text-[var(--text-muted)]">Bonus:</span>
                           <span className="font-semibold">
                             {customBonusPct}% (${Math.round(customBase * (customBonusPct / 100)).toLocaleString()})
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-slate-400">Sign-on:</span>
+                          <span className="text-[var(--text-muted)]">Sign-on:</span>
                           <span className="font-semibold text-emerald-400">
                             ${customSignOn.toLocaleString()}
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-slate-400">Equity:</span>
+                          <span className="text-[var(--text-muted)]">Equity:</span>
                           <span className="font-semibold text-amber-300">
                             ${customEquity.toLocaleString()}
                           </span>
@@ -858,9 +858,9 @@ export default function OfferGeneratorModal({
                       </div>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-slate-800/80">
+                    <div className="mt-4 pt-3 border-t border-[var(--border-subtle)]">
                       <div className="flex justify-between items-center text-xs">
-                        <span className="text-slate-400">1st Year Cash:</span>
+                        <span className="text-[var(--text-muted)]">1st Year Cash:</span>
                         <span className="font-bold text-emerald-400">
                           ${(customBase + Math.round(customBase * (customBonusPct / 100)) + customSignOn).toLocaleString()}
                         </span>
@@ -872,7 +872,7 @@ export default function OfferGeneratorModal({
 
               {/* CUSTOM CONTROLS DRAWER (EXPANDS WHEN CUSTOM SELECTED) */}
               {selectedTier === 'CUSTOM' && (
-                <div className="p-4 bg-slate-950/70 border border-amber-500/30 rounded-xl space-y-4">
+                <div className="p-4 bg-[var(--bg-input)] border border-amber-500/30 rounded-xl space-y-4">
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
                       <Sliders className="w-3.5 h-3.5" />
@@ -888,18 +888,18 @@ export default function OfferGeneratorModal({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                     <div>
-                      <label className="text-slate-400 block mb-1">Base Salary ($)</label>
+                      <label className="text-[var(--text-muted)] block mb-1">Base Salary ($)</label>
                       <input
                         type="number"
                         value={customBase}
                         onChange={(e) => setCustomBase(Number(e.target.value))}
                         step="5000"
-                        className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-white font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                        className="w-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-[var(--text-primary)] font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="text-slate-400 block mb-1">Target Bonus (%)</label>
+                      <label className="text-[var(--text-muted)] block mb-1">Target Bonus (%)</label>
                       <div className="flex items-center gap-2">
                         <input
                           type="range"
@@ -910,29 +910,29 @@ export default function OfferGeneratorModal({
                           onChange={(e) => setCustomBonusPct(Number(e.target.value))}
                           className="w-full accent-amber-500 cursor-pointer"
                         />
-                        <span className="font-bold text-white w-10 text-right">{customBonusPct}%</span>
+                        <span className="font-bold text-[var(--text-primary)] w-10 text-right">{customBonusPct}%</span>
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-slate-400 block mb-1">Signing Bonus ($)</label>
+                      <label className="text-[var(--text-muted)] block mb-1">Signing Bonus ($)</label>
                       <input
                         type="number"
                         value={customSignOn}
                         onChange={(e) => setCustomSignOn(Number(e.target.value))}
                         step="2500"
-                        className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-white font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                        className="w-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-[var(--text-primary)] font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="text-slate-400 block mb-1">4-Year Equity Value ($)</label>
+                      <label className="text-[var(--text-muted)] block mb-1">4-Year Equity Value ($)</label>
                       <input
                         type="number"
                         value={customEquity}
                         onChange={(e) => setCustomEquity(Number(e.target.value))}
                         step="10000"
-                        className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-white font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                        className="w-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-[var(--text-primary)] font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -940,17 +940,17 @@ export default function OfferGeneratorModal({
               )}
 
               {/* SECTION 2: OFFER REQUISITION & TERMS FORM */}
-              <div className="p-4 bg-slate-900/80 border border-slate-800 rounded-xl space-y-4">
+              <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl space-y-4">
                 <div className="flex items-center gap-2">
                   <Building2 className="w-4 h-4 text-indigo-400" />
-                  <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                  <h3 className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">
                     2. Terms of Employment & Reporting Structure
                   </h3>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 text-xs">
                   <div>
-                    <label className="flex items-center gap-1 text-slate-400 mb-1">
+                    <label className="flex items-center gap-1 text-[var(--text-muted)] mb-1">
                       <Calendar className="w-3 h-3 text-indigo-400" />
                       Target Start Date
                     </label>
@@ -958,12 +958,12 @@ export default function OfferGeneratorModal({
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                      className="w-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-[var(--text-primary)] focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="flex items-center gap-1 text-slate-400 mb-1">
+                    <label className="flex items-center gap-1 text-[var(--text-muted)] mb-1">
                       <Clock className="w-3 h-3 text-indigo-400" />
                       Offer Expiration Date
                     </label>
@@ -971,12 +971,12 @@ export default function OfferGeneratorModal({
                       type="date"
                       value={expirationDate}
                       onChange={(e) => setExpirationDate(e.target.value)}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                      className="w-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-[var(--text-primary)] focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="flex items-center gap-1 text-slate-400 mb-1">
+                    <label className="flex items-center gap-1 text-[var(--text-muted)] mb-1">
                       <UserCheck className="w-3 h-3 text-indigo-400" />
                       Reporting Manager
                     </label>
@@ -985,12 +985,12 @@ export default function OfferGeneratorModal({
                       value={reportingManager}
                       onChange={(e) => setReportingManager(e.target.value)}
                       placeholder="e.g. Sarah Jenkins"
-                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                      className="w-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-[var(--text-primary)] focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="flex items-center gap-1 text-slate-400 mb-1">
+                    <label className="flex items-center gap-1 text-[var(--text-muted)] mb-1">
                       <Briefcase className="w-3 h-3 text-indigo-400" />
                       Manager Title
                     </label>
@@ -999,19 +999,19 @@ export default function OfferGeneratorModal({
                       value={managerTitle}
                       onChange={(e) => setManagerTitle(e.target.value)}
                       placeholder="e.g. VP of Engineering"
-                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                      className="w-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-[var(--text-primary)] focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="flex items-center gap-1 text-slate-400 mb-1">
+                    <label className="flex items-center gap-1 text-[var(--text-muted)] mb-1">
                       <Laptop className="w-3 h-3 text-indigo-400" />
                       Work Model
                     </label>
                     <select
                       value={workModel}
                       onChange={(e) => setWorkModel(e.target.value as any)}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                      className="w-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-[var(--text-primary)] focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                     >
                       <option value="REMOTE">Remote (Any Location)</option>
                       <option value="HYBRID">Hybrid (Flexible)</option>
@@ -1037,41 +1037,41 @@ export default function OfferGeneratorModal({
                     </div>
 
                     <div className="space-y-2 text-xs">
-                      <div className="flex justify-between py-1 border-b border-slate-800">
-                        <span className="text-slate-400">Annual Base Salary:</span>
-                        <span className="font-bold text-white text-sm">
+                      <div className="flex justify-between py-1 border-b border-[var(--border-subtle)]">
+                        <span className="text-[var(--text-muted)]">Annual Base Salary:</span>
+                        <span className="font-bold text-[var(--text-primary)] text-sm">
                           {formatMoney(activeCompensationDetails.baseSalary, activeCompensationDetails.currency)}
                         </span>
                       </div>
-                      <div className="flex justify-between py-1 border-b border-slate-800">
-                        <span className="text-slate-400">Target Incentive Bonus ({activeCompensationDetails.bonusPercentage}%):</span>
-                        <span className="font-semibold text-slate-200">
+                      <div className="flex justify-between py-1 border-b border-[var(--border-subtle)]">
+                        <span className="text-[var(--text-muted)]">Target Incentive Bonus ({activeCompensationDetails.bonusPercentage}%):</span>
+                        <span className="font-semibold text-[var(--text-primary)]">
                           {formatMoney(activeCompensationDetails.targetBonusAmount, activeCompensationDetails.currency)}
                         </span>
                       </div>
-                      <div className="flex justify-between py-1 border-b border-slate-800">
-                        <span className="text-slate-400">Sign-on Bonus:</span>
+                      <div className="flex justify-between py-1 border-b border-[var(--border-subtle)]">
+                        <span className="text-[var(--text-muted)]">Sign-on Bonus:</span>
                         <span className="font-semibold text-emerald-400">
                           {activeCompensationDetails.signingBonus > 0
                             ? formatMoney(activeCompensationDetails.signingBonus, activeCompensationDetails.currency)
                             : '—'}
                         </span>
                       </div>
-                      <div className="flex justify-between py-1 border-b border-slate-800">
-                        <span className="text-slate-400">Annualized Equity (1/4th):</span>
+                      <div className="flex justify-between py-1 border-b border-[var(--border-subtle)]">
+                        <span className="text-[var(--text-muted)]">Annualized Equity (1/4th):</span>
                         <span className="font-semibold text-indigo-300">
                           {formatMoney(Math.round(activeCompensationDetails.equityValue / 4), activeCompensationDetails.currency)}/yr
                         </span>
                       </div>
                       <div className="flex justify-between pt-2">
-                        <span className="text-slate-300 font-semibold">1st-Year Target Cash:</span>
+                        <span className="text-[var(--text-secondary)] font-semibold">1st-Year Target Cash:</span>
                         <span className="font-extrabold text-emerald-400 text-base">
                           {formatMoney(activeCompensationDetails.totalFirstYearTargetCash, activeCompensationDetails.currency)}
                         </span>
                       </div>
-                      <div className="flex justify-between text-[11px] text-slate-400">
+                      <div className="flex justify-between text-[11px] text-[var(--text-muted)]">
                         <span>4-Year Full Package Value:</span>
-                        <span className="font-bold text-slate-200">
+                        <span className="font-bold text-[var(--text-primary)]">
                           {formatMoney(activeCompensationDetails.totalFourYearPackageValue, activeCompensationDetails.currency)}
                         </span>
                       </div>
@@ -1079,28 +1079,28 @@ export default function OfferGeneratorModal({
                   </div>
 
                   {/* EQUITY & VESTING */}
-                  <div className="p-4 bg-slate-900/90 border border-slate-800 rounded-xl space-y-3">
-                    <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl space-y-3">
+                    <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
                       <TrendingUp className="w-4 h-4 text-purple-400" />
                       Equity Grant & Vesting Structure
                     </h4>
 
                     <div className="space-y-2 text-xs">
                       <div>
-                        <span className="text-slate-400 block text-[11px]">Grant Sizing / Valuation:</span>
+                        <span className="text-[var(--text-muted)] block text-[11px]">Grant Sizing / Valuation:</span>
                         <span className="text-base font-extrabold text-purple-300">
                           {formatMoney(activeCompensationDetails.equityValue, activeCompensationDetails.currency)}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[11px]">Estimated Shares / Units:</span>
-                        <span className="font-semibold text-slate-200">
+                        <span className="text-[var(--text-muted)] block text-[11px]">Estimated Shares / Units:</span>
+                        <span className="font-semibold text-[var(--text-primary)]">
                           {activeCompensationDetails.equitySharesOrUnits}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[11px]">Vesting Schedule:</span>
-                        <span className="text-slate-300 text-[11px] leading-relaxed block">
+                        <span className="text-[var(--text-muted)] block text-[11px]">Vesting Schedule:</span>
+                        <span className="text-[var(--text-secondary)] text-[11px] leading-relaxed block">
                           {activeCompensationDetails.equityVestingSchedule}
                         </span>
                       </div>
@@ -1108,13 +1108,13 @@ export default function OfferGeneratorModal({
                   </div>
 
                   {/* BENEFITS & PERKS */}
-                  <div className="p-4 bg-slate-900/90 border border-slate-800 rounded-xl space-y-3">
-                    <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl space-y-3">
+                    <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
                       <Heart className="w-4 h-4 text-rose-400" />
                       Executive Benefits & Perks
                     </h4>
 
-                    <div className="space-y-1.5 text-xs text-slate-300">
+                    <div className="space-y-1.5 text-xs text-[var(--text-secondary)]">
                       <div className="flex items-center gap-2">
                         <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
                         <span>{activeCompensationDetails.benefits.healthCoverage}</span>
@@ -1141,10 +1141,10 @@ export default function OfferGeneratorModal({
               )}
 
               {/* SECTION 3: PREDICTIVE ACCEPTANCE & COUNTER-OFFER RISK ANALYZER */}
-              <div className="border border-slate-800 rounded-xl overflow-hidden bg-slate-950/80 shadow-lg">
+              <div className="border border-[var(--border-subtle)] rounded-xl overflow-hidden bg-[var(--bg-input)] shadow-lg">
                 <div
                   onClick={() => setIsRiskExpanded(!isRiskExpanded)}
-                  className="p-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between cursor-pointer hover:bg-slate-800/80 transition select-none"
+                  className="p-4 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] flex items-center justify-between cursor-pointer hover:bg-[var(--bg-surface-elevated)]  transition select-none"
                 >
                   <div className="flex items-center gap-2.5">
                     <div className="p-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-400">
@@ -1152,7 +1152,7 @@ export default function OfferGeneratorModal({
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
+                        <span className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">
                           3. Predictive Acceptance & Counter-Offer Risk Analyzer
                         </span>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30 flex items-center gap-1">
@@ -1160,7 +1160,7 @@ export default function OfferGeneratorModal({
                           5-Pillar Algorithm
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
                         Real-time multivariate simulation of acceptance probability, compensation competitiveness, and counter-offer vulnerability.
                       </p>
                     </div>
@@ -1168,7 +1168,7 @@ export default function OfferGeneratorModal({
 
                   <div className="flex items-center gap-3">
                     {loadingRisk ? (
-                      <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs text-slate-300">
+                      <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
                         <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400" />
                         <span>Simulating Risk...</span>
                       </div>
@@ -1178,7 +1178,7 @@ export default function OfferGeneratorModal({
                           <span className={`w-2 h-2 rounded-full ${getRiskLevelBadge(riskReport.riskLevel).indicator}`} />
                           <span>{riskReport.overallProbability}% Acceptance Probability</span>
                         </div>
-                        <span className="text-xs px-2 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 font-medium">
+                        <span className="text-xs px-2 py-1 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-medium">
                           {riskReport.riskLevel} Risk
                         </span>
                       </div>
@@ -1186,7 +1186,7 @@ export default function OfferGeneratorModal({
 
                     <button
                       type="button"
-                      className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                      className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition"
                       aria-label="Toggle Risk Analyzer"
                     >
                       {isRiskExpanded ? (
@@ -1201,7 +1201,7 @@ export default function OfferGeneratorModal({
                 {isRiskExpanded && (
                   <div className="p-5 space-y-6">
                     {loadingRisk && !riskReport ? (
-                      <div className="py-12 flex flex-col items-center justify-center text-slate-400 gap-3">
+                      <div className="py-12 flex flex-col items-center justify-center text-[var(--text-muted)] gap-3">
                         <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
                         <span className="text-sm font-medium">Evaluating market benchmarks, candidate sentiment, and counter-offer vectors...</span>
                       </div>
@@ -1213,55 +1213,55 @@ export default function OfferGeneratorModal({
                           <div className={`p-4 rounded-xl border flex flex-col justify-between ${getRiskLevelBadge(riskReport.riskLevel).bg}`}>
                             <div>
                               <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                                   Predicted Acceptance
                                 </span>
-                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-900/60 border border-slate-700 text-slate-300">
+                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
                                   Confidence: {riskReport.confidenceScore}%
                                 </span>
                               </div>
                               <div className="mt-3 flex items-baseline gap-2">
-                                <span className="text-3xl font-extrabold text-white tracking-tight">
+                                <span className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
                                   {riskReport.overallProbability}%
                                 </span>
-                                <span className="text-xs text-slate-300 font-medium">
+                                <span className="text-xs text-[var(--text-secondary)] font-medium">
                                   Likelihood
                                 </span>
                               </div>
-                              <div className="w-full bg-slate-900/80 rounded-full h-2 mt-3 overflow-hidden border border-slate-800">
+                              <div className="w-full bg-[var(--bg-surface)] rounded-full h-2 mt-3 overflow-hidden border border-[var(--border-subtle)]">
                                 <div
                                   className={`h-full bg-gradient-to-r ${getRiskLevelBadge(riskReport.riskLevel).barColor} transition-all duration-500 rounded-full`}
                                   style={{ width: `${riskReport.overallProbability}%` }}
                                 />
                               </div>
                             </div>
-                            <div className="mt-3 pt-2.5 border-t border-slate-700/50 flex items-center justify-between text-xs">
-                              <span className="font-semibold text-slate-200">Risk Tier:</span>
-                              <span className="font-bold uppercase tracking-wider text-white">
+                            <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs">
+                              <span className="font-semibold text-[var(--text-primary)]">Risk Tier:</span>
+                              <span className="font-bold uppercase tracking-wider text-[var(--text-primary)]">
                                 {riskReport.riskLevel}
                               </span>
                             </div>
                           </div>
 
                           {/* Card 2: Executive Rationale & Summary */}
-                          <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 flex flex-col justify-between md:col-span-2">
+                          <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between md:col-span-2">
                             <div>
                               <div className="flex items-center justify-between mb-2">
-                                <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
                                   <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
                                   Predictive Rationale
                                 </span>
-                                <span className="text-[10px] text-slate-400">
+                                <span className="text-[10px] text-[var(--text-muted)]">
                                   Benchmark: {riskReport.benchmarkContext?.marketPercentile}th Percentile
                                 </span>
                               </div>
-                              <p className="text-xs text-slate-300 leading-relaxed">
+                              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                                 {riskReport.summaryRationale}
                               </p>
                             </div>
 
                             {riskReport.strengths && riskReport.strengths.length > 0 && (
-                              <div className="mt-3 pt-2.5 border-t border-slate-800">
+                              <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)]">
                                 <div className="flex flex-wrap gap-2">
                                   {riskReport.strengths.map((str, idx) => (
                                     <span
@@ -1281,11 +1281,11 @@ export default function OfferGeneratorModal({
                         {/* 5-PILLAR MULTIVARIABLE MATRIX */}
                         <div>
                           <div className="flex items-center justify-between mb-3">
-                            <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                            <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
                               <Sliders className="w-3.5 h-3.5 text-indigo-400" />
                               5-Pillar Acceptance Calibration Breakdown
                             </h4>
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-[var(--text-muted)]">
                               Weighted Score Calibration
                             </span>
                           </div>
@@ -1294,11 +1294,11 @@ export default function OfferGeneratorModal({
                             {riskReport.pillars && Object.entries(riskReport.pillars).map(([key, pillar]) => (
                               <div
                                 key={key}
-                                className="p-3 rounded-xl border border-slate-800 bg-slate-900/70 flex flex-col justify-between"
+                                className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between"
                               >
                                 <div>
                                   <div className="flex items-center justify-between gap-1 mb-1.5">
-                                    <span className="text-xs font-bold text-slate-200 truncate" title={pillar.name}>
+                                    <span className="text-xs font-bold text-[var(--text-primary)] truncate" title={pillar.name}>
                                       {pillar.name}
                                     </span>
                                     <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${getPillarStatusBadge(pillar.status)}`}>
@@ -1307,16 +1307,16 @@ export default function OfferGeneratorModal({
                                   </div>
 
                                   <div className="flex items-baseline justify-between mt-2">
-                                    <span className="text-xl font-extrabold text-white">
+                                    <span className="text-xl font-extrabold text-[var(--text-primary)]">
                                       {pillar.score}
-                                      <span className="text-[11px] text-slate-400 font-normal">/100</span>
+                                      <span className="text-[11px] text-[var(--text-muted)] font-normal">/100</span>
                                     </span>
-                                    <span className="text-[10px] text-slate-400 font-medium">
+                                    <span className="text-[10px] text-[var(--text-muted)] font-medium">
                                       Weight: {Math.round(pillar.weight * 100)}%
                                     </span>
                                   </div>
 
-                                  <div className="w-full bg-slate-800 rounded-full h-1.5 mt-2 overflow-hidden">
+                                  <div className="w-full bg-[var(--bg-surface-elevated)] rounded-full h-1.5 mt-2 overflow-hidden">
                                     <div
                                       className={`h-full rounded-full ${
                                         pillar.score >= 80
@@ -1332,7 +1332,7 @@ export default function OfferGeneratorModal({
                                   </div>
                                 </div>
 
-                                <p className="text-[10px] text-slate-400 mt-2.5 leading-tight line-clamp-3" title={pillar.details}>
+                                <p className="text-[10px] text-[var(--text-muted)] mt-2.5 leading-tight line-clamp-3" title={pillar.details}>
                                   {pillar.details}
                                 </p>
                               </div>
@@ -1344,7 +1344,7 @@ export default function OfferGeneratorModal({
                         {riskReport.counterOfferVulnerabilities && riskReport.counterOfferVulnerabilities.length > 0 && (
                           <div>
                             <div className="flex items-center justify-between mb-3">
-                              <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                              <h4 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
                                 <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
                                 Counter-Offer Vulnerabilities & Mitigation Strategies
                               </h4>
@@ -1357,11 +1357,11 @@ export default function OfferGeneratorModal({
                               {riskReport.counterOfferVulnerabilities.map((vuln, idx) => (
                                 <div
                                   key={idx}
-                                  className="p-3.5 rounded-xl border border-slate-800 bg-slate-900/60 flex flex-col justify-between"
+                                  className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col justify-between"
                                 >
                                   <div>
                                     <div className="flex items-center justify-between mb-1.5">
-                                      <span className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
+                                      <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
                                         <AlertCircle className={`w-3.5 h-3.5 flex-shrink-0 ${
                                           vuln.severity === 'HIGH' ? 'text-rose-400' : vuln.severity === 'MEDIUM' ? 'text-amber-400' : 'text-blue-400'
                                         }`} />
@@ -1377,16 +1377,16 @@ export default function OfferGeneratorModal({
                                         {vuln.severity} SEVERITY
                                       </span>
                                     </div>
-                                    <p className="text-xs text-slate-300 mb-2 leading-relaxed">
+                                    <p className="text-xs text-[var(--text-secondary)] mb-2 leading-relaxed">
                                       {vuln.vulnerabilityRationale}
                                     </p>
                                   </div>
 
-                                  <div className="pt-2 border-t border-slate-800 mt-1">
+                                  <div className="pt-2 border-t border-[var(--border-subtle)] mt-1">
                                     <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider block mb-1">
                                       Recommended Mitigation:
                                     </span>
-                                    <p className="text-[11px] text-slate-300 leading-relaxed bg-slate-950/60 p-2 rounded-lg border border-slate-800/80">
+                                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed bg-[var(--bg-input)] p-2 rounded-lg border border-[var(--border-subtle)]">
                                       {vuln.mitigationStrategy}
                                     </p>
                                   </div>
@@ -1405,7 +1405,7 @@ export default function OfferGeneratorModal({
                                   <Zap className="w-3.5 h-3.5 text-indigo-400" />
                                   AI Acceptance Optimization Levers
                                 </h4>
-                                <p className="text-[11px] text-slate-400 mt-0.5">
+                                <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
                                   Click any recommendation to instantly recalibrate compensation and regenerate offer documents.
                                 </p>
                               </div>
@@ -1418,22 +1418,22 @@ export default function OfferGeneratorModal({
                               {riskReport.optimizationLevers.map((lever) => (
                                 <div
                                   key={lever.id}
-                                  className="p-3 rounded-lg border border-indigo-500/20 bg-slate-900/90 flex items-center justify-between gap-3 hover:border-indigo-500/40 transition group"
+                                  className="p-3 rounded-lg border border-indigo-500/20 bg-[var(--bg-surface)] flex items-center justify-between gap-3 hover:border-indigo-500/40 transition group"
                                 >
                                   <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 mb-1">
-                                      <span className="text-xs font-bold text-white group-hover:text-indigo-200 transition">
+                                      <span className="text-xs font-bold text-[var(--text-primary)] group-hover:text-indigo-200 transition">
                                         {lever.title}
                                       </span>
                                       <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 flex-shrink-0">
                                         +{lever.expectedAcceptanceLift}% Lift
                                       </span>
                                     </div>
-                                    <p className="text-[11px] text-slate-300 line-clamp-2 leading-relaxed">
+                                    <p className="text-[11px] text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
                                       {lever.description}
                                     </p>
                                     {lever.financialImpact && (
-                                      <span className="text-[10px] text-slate-400 mt-1 block">
+                                      <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
                                         Cost: {lever.financialImpact}
                                       </span>
                                     )}
@@ -1442,10 +1442,10 @@ export default function OfferGeneratorModal({
                                   <button
                                     onClick={() => handleApplyLever(lever)}
                                     type="button"
-                                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md shadow-indigo-600/20 transition flex items-center gap-1 flex-shrink-0"
+                                    className="px-3 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0"
                                   >
                                     Apply
-                                    <ArrowUpRight className="w-3.5 h-3.5" />
+                                    <ArrowUpRight className="w-3.5 h-3.5 text-[var(--accent-text)]" strokeWidth={1.5} />
                                   </button>
                                 </div>
                               ))}
@@ -1454,7 +1454,7 @@ export default function OfferGeneratorModal({
                         )}
                       </>
                     ) : (
-                      <div className="py-8 text-center text-slate-400 text-xs">
+                      <div className="py-8 text-center text-[var(--text-muted)] text-xs">
                         Configure compensation parameters above to compute acceptance probabilities and counter-offer vulnerabilities.
                       </div>
                     )}
@@ -1463,23 +1463,23 @@ export default function OfferGeneratorModal({
               </div>
 
               {/* SECTION 4: FORMAL OFFER LETTER PREVIEW / MARKDOWN STUDIO */}
-              <div className="border border-slate-800 rounded-xl overflow-hidden bg-slate-950/80">
-                <div className="p-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <div className="border border-[var(--border-subtle)] rounded-xl overflow-hidden bg-[var(--bg-input)]">
+                <div className="p-3 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <FileText className="w-4 h-4 text-indigo-400" />
-                    <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
+                    <span className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">
                       4. Formal Offer Letter Document Studio
                     </span>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <div className="flex bg-slate-800 p-0.5 rounded-lg border border-slate-700 text-xs">
+                    <div className="flex bg-[var(--bg-surface-elevated)] p-0.5 rounded-lg border border-[var(--border-subtle)] text-xs">
                       <button
                         onClick={() => setActiveTab('preview')}
                         className={`px-3 py-1 rounded-md transition font-medium ${
                           activeTab === 'preview'
                             ? 'bg-indigo-600 text-white shadow'
-                            : 'text-slate-400 hover:text-slate-200'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         Formatted Preview
@@ -1489,7 +1489,7 @@ export default function OfferGeneratorModal({
                         className={`px-3 py-1 rounded-md transition font-medium ${
                           activeTab === 'markdown'
                             ? 'bg-indigo-600 text-white shadow'
-                            : 'text-slate-400 hover:text-slate-200'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         Markdown Source
@@ -1500,7 +1500,7 @@ export default function OfferGeneratorModal({
                       onClick={() =>
                         copyToClipboard(generatedOffer?.letterMarkdown || '')
                       }
-                      className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5"
+                      className="px-3 py-1 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs font-medium border border-[var(--border-subtle)] transition flex items-center gap-1.5"
                     >
                       {copiedLetter ? (
                         <>
@@ -1509,7 +1509,7 @@ export default function OfferGeneratorModal({
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5 text-slate-400" />
+                          <Copy className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                           <span>Copy Letter</span>
                         </>
                       )}
@@ -1518,25 +1518,25 @@ export default function OfferGeneratorModal({
                 </div>
 
                 {activeTab === 'preview' ? (
-                  <div className="p-8 max-w-4xl mx-auto my-6 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl space-y-6 text-slate-300 font-sans text-sm leading-relaxed">
+                  <div className="p-8 max-w-4xl mx-auto my-6 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl shadow-2xl space-y-6 text-[var(--text-secondary)] font-sans text-sm leading-relaxed">
                     {/* Letterhead */}
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-6">
+                    <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-6">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center font-black text-white text-xl">
                           AI
                         </div>
                         <div>
-                          <h1 className="font-bold text-white text-lg tracking-wide">
+                          <h1 className="font-bold text-[var(--text-primary)] text-lg tracking-wide">
                             AI Smart Recruitment Platform
                           </h1>
-                          <p className="text-xs text-slate-400">
+                          <p className="text-xs text-[var(--text-muted)]">
                             Enterprise Talent & Technology Solutions
                           </p>
                         </div>
                       </div>
-                      <div className="text-right text-xs text-slate-400">
+                      <div className="text-right text-xs text-[var(--text-muted)]">
                         <p>Formal Offer of Employment</p>
-                        <p className="font-semibold text-slate-200">
+                        <p className="font-semibold text-[var(--text-primary)]">
                           {new Date().toLocaleDateString('en-US', {
                             year: 'numeric',
                             month: 'long',
@@ -1547,44 +1547,44 @@ export default function OfferGeneratorModal({
                     </div>
 
                     {/* Candidate & Position Details Table */}
-                    <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800 grid grid-cols-2 gap-4 text-xs">
+                    <div className="p-4 bg-[var(--bg-input)] rounded-xl border border-[var(--border-subtle)] grid grid-cols-2 gap-4 text-xs">
                       <div>
-                        <span className="text-slate-400 block">Candidate:</span>
-                        <span className="font-bold text-white text-sm">
+                        <span className="text-[var(--text-muted)] block">Candidate:</span>
+                        <span className="font-bold text-[var(--text-primary)] text-sm">
                           {generatedOffer?.candidate?.name || benchmark?.candidate?.name}
                         </span>
-                        <span className="text-slate-400 block text-[11px]">
+                        <span className="text-[var(--text-muted)] block text-[11px]">
                           {generatedOffer?.candidate?.email || benchmark?.candidate?.email}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block">Position & Level:</span>
+                        <span className="text-[var(--text-muted)] block">Position & Level:</span>
                         <span className="font-bold text-indigo-300 text-sm">
                           {generatedOffer?.job?.title || benchmark?.job?.title} ({generatedOffer?.job?.level || benchmark?.job?.level})
                         </span>
-                        <span className="text-slate-400 block text-[11px]">
+                        <span className="text-[var(--text-muted)] block text-[11px]">
                           Department: {generatedOffer?.job?.department || benchmark?.job?.department}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block">Reporting Manager:</span>
-                        <span className="font-semibold text-slate-200">
+                        <span className="text-[var(--text-muted)] block">Reporting Manager:</span>
+                        <span className="font-semibold text-[var(--text-primary)]">
                           {reportingManager} ({managerTitle})
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block">Work Arrangement & Start:</span>
-                        <span className="font-semibold text-slate-200">
+                        <span className="text-[var(--text-muted)] block">Work Arrangement & Start:</span>
+                        <span className="font-semibold text-[var(--text-primary)]">
                           {workModel} • Target Start: {startDate}
                         </span>
                       </div>
                     </div>
 
                     {/* Letter Body */}
-                    <div className="space-y-4 text-slate-300">
+                    <div className="space-y-4 text-[var(--text-secondary)]">
                       <p>
                         Dear{' '}
-                        <strong className="text-white">
+                        <strong className="text-[var(--text-primary)]">
                           {generatedOffer?.candidate?.name || benchmark?.candidate?.name}
                         </strong>
                         ,
@@ -1597,41 +1597,41 @@ export default function OfferGeneratorModal({
                         within our {generatedOffer?.job?.department || benchmark?.job?.department} organization. Following your thorough interview and evaluation process, we were deeply impressed by your technical mastery, architectural vision, and alignment with our mission.
                       </p>
 
-                      <h3 className="text-base font-bold text-white pt-2 border-b border-slate-800 pb-1">
+                      <h3 className="text-base font-bold text-[var(--text-primary)] pt-2 border-b border-[var(--border-subtle)] pb-1">
                         Compensation & Total Rewards Summary
                       </h3>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                        <div className="p-3 bg-slate-950 rounded-lg border border-slate-800">
-                          <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Base Salary</span>
-                          <span className="text-base font-extrabold text-white">
+                        <div className="p-3 bg-[var(--bg-input)] rounded-lg border border-[var(--border-subtle)]">
+                          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block">Base Salary</span>
+                          <span className="text-base font-extrabold text-[var(--text-primary)]">
                             {formatMoney(activeCompensationDetails?.baseSalary || 0, activeCompensationDetails?.currency)}
                           </span>
                         </div>
-                        <div className="p-3 bg-slate-950 rounded-lg border border-slate-800">
-                          <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Target Bonus</span>
+                        <div className="p-3 bg-[var(--bg-input)] rounded-lg border border-[var(--border-subtle)]">
+                          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block">Target Bonus</span>
                           <span className="text-base font-extrabold text-indigo-300">
                             {activeCompensationDetails?.bonusPercentage}%
                           </span>
                         </div>
-                        <div className="p-3 bg-slate-950 rounded-lg border border-slate-800">
-                          <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Sign-On Bonus</span>
+                        <div className="p-3 bg-[var(--bg-input)] rounded-lg border border-[var(--border-subtle)]">
+                          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block">Sign-On Bonus</span>
                           <span className="text-base font-extrabold text-emerald-400">
                             {formatMoney(activeCompensationDetails?.signingBonus || 0, activeCompensationDetails?.currency)}
                           </span>
                         </div>
-                        <div className="p-3 bg-slate-950 rounded-lg border border-slate-800">
-                          <span className="text-[10px] text-slate-400 uppercase tracking-wider block">4-Yr Equity</span>
+                        <div className="p-3 bg-[var(--bg-input)] rounded-lg border border-[var(--border-subtle)]">
+                          <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block">4-Yr Equity</span>
                           <span className="text-base font-extrabold text-purple-300">
                             {formatMoney(activeCompensationDetails?.equityValue || 0, activeCompensationDetails?.currency)}
                           </span>
                         </div>
                       </div>
 
-                      <div className="space-y-2 text-xs text-slate-300 pt-2">
+                      <div className="space-y-2 text-xs text-[var(--text-secondary)] pt-2">
                         <p>
                           • <strong>Equity Incentive Plan:</strong> Subject to Board of Directors approval, you will receive an equity grant valued at{' '}
-                          <strong className="text-white">
+                          <strong className="text-[var(--text-primary)]">
                             {formatMoney(activeCompensationDetails?.equityValue || 0, activeCompensationDetails?.currency)}
                           </strong>{' '}
                           ({activeCompensationDetails?.equitySharesOrUnits}), vesting under our standard 4-year schedule (25% after 1-year cliff, monthly thereafter).
@@ -1641,25 +1641,25 @@ export default function OfferGeneratorModal({
                         </p>
                       </div>
 
-                      <h3 className="text-base font-bold text-white pt-2 border-b border-slate-800 pb-1">
+                      <h3 className="text-base font-bold text-[var(--text-primary)] pt-2 border-b border-[var(--border-subtle)] pb-1">
                         Contingencies & Acceptance
                       </h3>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-[var(--text-muted)]">
                         This offer is contingent upon successful completion of standard background checks and right-to-work verification. To accept this offer, please sign below and return this document on or before{' '}
-                        <strong className="text-slate-200">{expirationDate}</strong>.
+                        <strong className="text-[var(--text-primary)]">{expirationDate}</strong>.
                       </p>
 
-                      <div className="pt-8 grid grid-cols-2 gap-8 text-xs border-t border-slate-800">
+                      <div className="pt-8 grid grid-cols-2 gap-8 text-xs border-t border-[var(--border-subtle)]">
                         <div>
-                          <p className="font-semibold text-slate-200">{reportingManager}</p>
-                          <p className="text-slate-400">{managerTitle}</p>
-                          <p className="text-slate-400">AI Smart Recruitment Platform</p>
+                          <p className="font-semibold text-[var(--text-primary)]">{reportingManager}</p>
+                          <p className="text-[var(--text-muted)]">{managerTitle}</p>
+                          <p className="text-[var(--text-muted)]">AI Smart Recruitment Platform</p>
                         </div>
                         <div>
-                          <div className="border-b border-slate-700 pb-2 mb-1">
-                            <span className="text-slate-400 text-[10px]">Candidate Acceptance Signature:</span>
+                          <div className="border-b border-[var(--border-subtle)] pb-2 mb-1">
+                            <span className="text-[var(--text-muted)] text-[10px]">Candidate Acceptance Signature:</span>
                           </div>
-                          <p className="font-semibold text-slate-300">
+                          <p className="font-semibold text-[var(--text-secondary)]">
                             {generatedOffer?.candidate?.name || benchmark?.candidate?.name}
                           </p>
                         </div>
@@ -1667,7 +1667,7 @@ export default function OfferGeneratorModal({
                     </div>
                   </div>
                 ) : (
-                  <div className="p-4 bg-slate-950 font-mono text-xs text-slate-300 overflow-x-auto max-h-[420px]">
+                  <div className="p-4 bg-[var(--bg-input)] font-mono text-xs text-[var(--text-secondary)] overflow-x-auto max-h-[420px]">
                     <pre className="whitespace-pre-wrap leading-relaxed">
                       {generatedOffer?.letterMarkdown || 'Generating markdown source...'}
                     </pre>
@@ -1677,8 +1677,8 @@ export default function OfferGeneratorModal({
 
               {/* EXTEND OFFER NOTES & EMAIL DISPATCH */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 bg-slate-900/80 border border-slate-800 rounded-xl space-y-2">
-                  <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider block">
+                <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl space-y-2">
+                  <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider block">
                     Internal Approval & Pipeline Notes (Optional)
                   </label>
                   <input
@@ -1686,20 +1686,20 @@ export default function OfferGeneratorModal({
                     value={customNotes}
                     onChange={(e) => setCustomNotes(e.target.value)}
                     placeholder="e.g. Approved by Compensation Committee & VP of Engineering."
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    className="w-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-[var(--text-primary)] text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                   />
                 </div>
 
-                <div className="p-4 bg-slate-900/80 border border-slate-800 rounded-xl space-y-2.5">
+                <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl space-y-2.5">
                   <div className="flex items-center justify-between">
                     <label className="flex items-center gap-2 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={sendEmail}
                         onChange={(e) => setSendEmail(e.target.checked)}
-                        className="rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer"
+                        className="rounded bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)] text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer"
                       />
-                      <span className="text-xs font-semibold text-slate-200">
+                      <span className="text-xs font-semibold text-[var(--text-primary)]">
                         Auto-dispatch offer email with breakdown
                       </span>
                     </label>
@@ -1709,14 +1709,14 @@ export default function OfferGeneratorModal({
                   </div>
 
                   {sendEmail && (
-                    <div className="pt-1.5 border-t border-slate-800/80 flex items-center gap-2 text-xs">
-                      <span className="text-slate-400 text-[11px] whitespace-nowrap">Signature:</span>
+                    <div className="pt-1.5 border-t border-[var(--border-subtle)] flex items-center gap-2 text-xs">
+                      <span className="text-[var(--text-muted)] text-[11px] whitespace-nowrap">Signature:</span>
                       <input
                         type="text"
                         value={recruiterName}
                         onChange={(e) => setRecruiterName(e.target.value)}
                         placeholder="e.g. Talent Acquisition Team"
-                        className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                        className="w-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1 text-[var(--text-primary)] text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                       />
                     </div>
                   )}
@@ -1727,17 +1727,17 @@ export default function OfferGeneratorModal({
         </div>
 
         {/* FOOTER ACTIONS */}
-        <div className="p-4 px-6 border-t border-slate-800 bg-slate-950 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <ShieldCheck className="w-4 h-4 text-indigo-400" />
-            <span>Advancing status automatically syncs with Kanban Pipeline and Talent Pool.</span>
+        <div className="p-4 px-6 border-t border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+            <ShieldCheck className="w-4 h-4 text-[var(--accent-text)]" strokeWidth={1.5} />
+            <span>Advancing status syncs with Hiring Pipeline and Candidate Pool.</span>
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
               disabled={extending}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition"
+              className="px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-medium transition-colors"
             >
               Cancel
             </button>
@@ -1745,17 +1745,17 @@ export default function OfferGeneratorModal({
             <button
               onClick={handleExtendOffer}
               disabled={loading || extending || !generatedOffer}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-500/20 transition flex items-center gap-2 disabled:opacity-50"
+              className="px-5 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors flex items-center gap-2 disabled:opacity-50"
             >
               {extending ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Extending Offer...</span>
+                  <span>Extending offer...</span>
                 </>
               ) : (
                 <>
-                  <Send className="w-4 h-4" />
-                  <span>1-Click Extend Offer & Move to Offered</span>
+                  <Send className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Extend offer</span>
                 </>
               )}
             </button>

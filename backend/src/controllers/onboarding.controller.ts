@@ -1,8 +1,13 @@
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { Response } from 'express';
 import { z } from 'zod';
 import { AuthRequest } from '@middleware/auth';
 import prisma from '@config/prisma';
 import onboardingService from '@services/onboarding.service';
+
+const ONBOARDING_UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'onboarding');
 
 const uploadDocumentSchema = z.object({
   docType: z.enum([
@@ -238,14 +243,37 @@ export class OnboardingController {
           error: 'Candidate profile is required to upload onboarding documents.',
         });
       }
-      const validated = uploadDocumentSchema.parse(req.body);
+
+      const uploadedFile = req.file;
+      const bodyPayload = {
+        ...req.body,
+        fileName:
+          (typeof req.body?.fileName === 'string' && req.body.fileName.trim()) ||
+          uploadedFile?.originalname ||
+          '',
+      };
+
+      const validated = uploadDocumentSchema.parse(bodyPayload);
+
+      let storedFileUrl = validated.fileUrl || `uploads/onboarding/${validated.fileName}`;
+      if (uploadedFile) {
+        fs.mkdirSync(ONBOARDING_UPLOAD_DIR, { recursive: true });
+        const safeBaseName = path
+          .basename(uploadedFile.originalname)
+          .replace(/[^a-zA-Z0-9._-]/g, '_');
+        const uniqueName = `${candidateId}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}_${safeBaseName}`;
+        const destPath = path.join(ONBOARDING_UPLOAD_DIR, uniqueName);
+        fs.writeFileSync(destPath, uploadedFile.buffer);
+        storedFileUrl = `uploads/onboarding/${uniqueName}`;
+      }
+
       const doc = await prisma.onboardingDocument.create({
         data: {
           candidateId,
           planId: validated.planId || null,
           docType: validated.docType,
           fileName: validated.fileName,
-          fileUrl: validated.fileUrl || `uploads/onboarding/${validated.fileName}`,
+          fileUrl: storedFileUrl,
           notes: validated.notes || null,
           status: 'PENDING_REVIEW',
         },
@@ -261,6 +289,38 @@ export class OnboardingController {
       res.status(400).json({
         success: false,
         error: error.message || 'Failed to upload onboarding document',
+      });
+    }
+  }
+
+  async downloadDocument(req: AuthRequest, res: Response) {
+    try {
+      const { id } = req.params;
+      const doc = await prisma.onboardingDocument.findUnique({ where: { id } });
+      if (!doc) {
+        return res.status(404).json({ success: false, error: 'Document not found' });
+      }
+      if (req.user?.role === 'CANDIDATE' && doc.candidateId !== req.user.candidateId) {
+        return res.status(403).json({
+          success: false,
+          error: 'Forbidden - You can only download your own onboarding documents',
+        });
+      }
+
+      const safeFileName = path.basename(doc.fileUrl || doc.fileName);
+      const targetPath = path.join(ONBOARDING_UPLOAD_DIR, safeFileName);
+      if (!targetPath.startsWith(ONBOARDING_UPLOAD_DIR) || !fs.existsSync(targetPath)) {
+        return res.status(404).json({
+          success: false,
+          error: 'Uploaded file binary is not stored on disk for this record.',
+        });
+      }
+
+      res.download(targetPath, doc.fileName);
+    } catch (error: any) {
+      res.status(500).json({
+        success: false,
+        error: error.message || 'Failed to download onboarding document',
       });
     }
   }

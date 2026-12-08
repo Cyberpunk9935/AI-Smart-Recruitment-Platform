@@ -73,6 +73,14 @@ model Candidate {
   github            String?
   savedJobIds       String?  // JSON string of bookmarked Job IDs
   notificationPrefs String?  // JSON string of candidate preferences
+  skillsLocked      Boolean  @default(false)
+  skillsLockedAt    DateTime?
+  skillTestCompleted Boolean @default(false)
+  canRetakeSkillTest Boolean @default(false)
+  skillBadgeTier    String?  // TIER_A | TIER_B | TIER_C | TIER_D
+  skillTestScore    Float?
+  skillTestTakenAt  DateTime?
+  skillTestQuestionsSeen String? // JSON array of seen question keys/hashes
   linkedUser        User?    @relation("UserCandidate") // Opposite of User.candidate
   recruiterAssignments RecruiterCandidateAssignment[]
 
@@ -81,6 +89,8 @@ model Candidate {
   screenings   ScreeningResult[]
   interviews   Interview[]
   assessments  SkillAssessment[]
+  skillUpdateRequests SkillUpdateRequest[]
+  skillTestSessions   SkillTestSession[]
 
   @@map("candidates")
   @@index([status])
@@ -493,4 +503,51 @@ model EmailVerificationCode {
 
   @@map("email_verification_codes")
   @@index([email])
+}
+
+// Candidate requests to Admin to unlock confirmed skills & allow skill test retake
+model SkillUpdateRequest {
+  id              String    @id @default(cuid())
+  candidateId     String
+  candidate       Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  reason          String?
+  requestedSkills String?   // Optional JSON array of skills the candidate wants to switch to
+  status          String    @default("PENDING") // PENDING | APPROVED | REJECTED | FULFILLED
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  reviewNotes     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("skill_update_requests")
+  @@index([candidateId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// Candidate proctored self skill test sessions (15-20 MCQs, 60 min, tier badge grading)
+model SkillTestSession {
+  id              String    @id @default(cuid())
+  candidateId     String
+  candidate       Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  skillsSnapshot  String    // JSON array of confirmed skills tested
+  durationMinutes Int       @default(60)
+  questionsJson   String    // JSON array of MCQs (server-authoritative correctIndex & explanation)
+  answersJson     String?   // JSON record of selected answers
+  scorePercentage Float?
+  correctCount    Int?
+  totalQuestions  Int       @default(0)
+  badgeTier       String?   // TIER_A | TIER_B | TIER_C | TIER_D
+  tabSwitchCount  Int       @default(0)
+  status          String    @default("IN_PROGRESS") // IN_PROGRESS | COMPLETED | EXPIRED
+  startedAt       DateTime  @default(now())
+  expiresAt       DateTime
+  completedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("skill_test_sessions")
+  @@index([candidateId])
+  @@index([status])
+  @@index([createdAt])
 }

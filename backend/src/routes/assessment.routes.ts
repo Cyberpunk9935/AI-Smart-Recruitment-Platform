@@ -18,6 +18,12 @@ router.use(authMiddleware);
 router.get('/my', requireRole('CANDIDATE', 'ADMIN'), (req, res) =>
   assessmentController.listMyAssessments(req, res)
 );
+router.post('/self-test/start', requireRole('CANDIDATE', 'ADMIN'), (req, res) =>
+  assessmentController.startSelfSkillTest(req, res)
+);
+router.post('/self-test/submit', requireRole('CANDIDATE', 'ADMIN'), (req, res) =>
+  assessmentController.submitSelfSkillTest(req, res)
+);
 router.get('/', staffRoles, (req, res) => assessmentController.listAssessments(req, res));
 router.post('/assign', staffRoles, (req, res) => assessmentController.assignAssessment(req, res));
 

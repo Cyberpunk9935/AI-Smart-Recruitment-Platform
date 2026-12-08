@@ -54,9 +54,16 @@ function parseSkillsList(val: any): string[] {
 
 function formatCandidate(cand: any) {
   if (!cand) return cand;
+  const { skillTestQuestionsSeen: _ignoredSeen, ...safeCandidate } = cand;
+  const evaluatedInterview = Array.isArray(cand.interviews)
+    ? cand.interviews.find((iv: any) => typeof iv?.feedbackScore === 'number')
+    : null;
   return {
-    ...cand,
+    ...safeCandidate,
     skills: parseSkillsList(cand.skills),
+    isEvaluated: Boolean(evaluatedInterview),
+    evaluationScore: evaluatedInterview ? Number(evaluatedInterview.feedbackScore) : null,
+    evaluationRecommendation: evaluatedInterview?.recommendation || null,
   };
 }
 
@@ -110,6 +117,21 @@ export class CandidateService {
               job: {
                 select: { id: true, title: true, department: true, level: true },
               },
+            },
+          },
+          interviews: {
+            where: { feedbackScore: { not: null } },
+            orderBy: { updatedAt: 'desc' },
+            take: 3,
+            select: {
+              id: true,
+              status: true,
+              feedbackScore: true,
+              technicalScore: true,
+              communicationScore: true,
+              problemSolvingScore: true,
+              recommendation: true,
+              updatedAt: true,
             },
           },
         },

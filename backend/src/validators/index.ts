@@ -18,12 +18,44 @@ export const selectableRoleSchema = z.enum([
   'ADMIN',
 ]);
 
+const STRICT_EMAIL_REGEX =
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/;
+
+export const strictEmailSchema = z
+  .string()
+  .trim()
+  .min(1, 'Email address is required')
+  .max(254, 'Email address must not exceed 254 characters')
+  .email('Please enter a valid email address')
+  .refine((val) => (val.split('@')[0]?.length || 0) <= 64, 'Email username before @ must not exceed 64 characters')
+  .refine(
+    (val) =>
+      !val.includes('..') &&
+      !val.startsWith('.') &&
+      !val.includes('.@') &&
+      !val.includes('@.') &&
+      STRICT_EMAIL_REGEX.test(val),
+    'Please enter a valid email address (e.g. name@company.com)'
+  );
+
+export const optionalPhoneSchema = z
+  .string()
+  .trim()
+  .max(20, 'Phone number must not exceed 20 characters')
+  .refine((val) => {
+    if (!val) return true;
+    if (/[^+\d\s().-]/.test(val)) return false;
+    const digits = val.replace(/[^\d]/g, '');
+    return digits.length >= 7 && digits.length <= 15 && !/^(\d)\1+$/.test(digits);
+  }, 'Please enter a valid phone number (7 to 15 digits with optional country code)')
+  .optional();
+
 export const registerSchema = z.object({
-  email: z.string().trim().email('Please enter a valid email address'),
+  email: strictEmailSchema,
   password: passwordPolicySchema,
   firstName: z.string().trim().min(1, 'First name is required').max(100),
   lastName: z.string().trim().min(1, 'Last name is required').max(100),
-  phone: z.string().trim().max(30).optional(),
+  phone: optionalPhoneSchema,
   selectedRole: selectableRoleSchema.optional(),
   requestedSubRole: z.enum(['HR', 'RECRUITER']).optional(),
   invitationCode: z.string().trim().max(256).optional(),
@@ -36,19 +68,20 @@ export const registerSchema = z.object({
 });
 
 export const sendVerificationCodeSchema = z.object({
-  email: z.string().trim().email('Please enter a valid email address'),
+  email: strictEmailSchema,
   firstName: z.string().trim().max(100).optional(),
 });
 
 export const loginSchema = z.object({
-  email: z.string().trim().email('Please enter a valid email address'),
+  email: strictEmailSchema,
   password: z.string().min(1, 'Password is required'),
+  phone: optionalPhoneSchema,
   rememberMe: z.boolean().optional(),
   selectedRole: selectableRoleSchema.optional(),
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().trim().email('Please enter a valid email address'),
+  email: strictEmailSchema,
 });
 
 export const resetPasswordSchema = z.object({

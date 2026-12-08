@@ -61,10 +61,10 @@ export default function CandidateResumesPage() {
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 uppercase font-semibold">
                 AI Powered
               </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white mt-1">
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
                 Resume Management &amp; Parser
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Upload PDF, DOCX, or TXT resumes for instant AI skill extraction and profile syncing.
               </p>
             </div>
@@ -80,7 +80,7 @@ export default function CandidateResumesPage() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-lg shadow-blue-500/20 transition-all disabled:opacity-50"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors disabled:opacity-50"
               >
                 <Upload className="w-4 h-4" />
                 {uploading ? 'Parsing & Saving...' : 'Upload Resume'}
@@ -105,25 +105,25 @@ export default function CandidateResumesPage() {
             </div>
           )}
 
-          <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4 text-xs">
-            <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+          <div className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)] space-y-4 text-xs">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
               <FileText className="w-4 h-4 text-blue-400" /> Current Stored Resume
             </h2>
 
             {loading ? (
-              <p className="text-slate-400 py-6 text-center">Loading resume details...</p>
+              <p className="text-[var(--text-muted)] py-6 text-center">Loading resume details...</p>
             ) : candidate?.resume || candidate?.resumeText ? (
               <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-3">
+                <div className="p-4 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
                       <FileText className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="font-semibold text-white">
+                      <p className="font-semibold text-[var(--text-primary)]">
                         {candidate.resume || 'Parsed Resume Document'}
                       </p>
-                      <p className="text-slate-400 text-[11px]">
+                      <p className="text-[var(--text-muted)] text-[11px]">
                         Last updated {new Date(candidate.updatedAt).toLocaleString()}
                       </p>
                     </div>
@@ -135,7 +135,7 @@ export default function CandidateResumesPage() {
 
                 {skills.length > 0 && (
                   <div>
-                    <p className="font-semibold text-white mb-2 flex items-center gap-1.5">
+                    <p className="font-semibold text-[var(--text-primary)] mb-2 flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-purple-400" />
                       Extracted Skills ({skills.length})
                     </p>
@@ -154,15 +154,15 @@ export default function CandidateResumesPage() {
 
                 {candidate.resumeText && (
                   <div>
-                    <p className="font-semibold text-white mb-1.5">Extracted Text Preview</p>
-                    <pre className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 whitespace-pre-wrap max-h-60 overflow-y-auto font-mono text-[11px]">
+                    <p className="font-semibold text-[var(--text-primary)] mb-1.5">Extracted Text Preview</p>
+                    <pre className="p-3.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[var(--text-secondary)] whitespace-pre-wrap max-h-60 overflow-y-auto font-mono text-[11px]">
                       {candidate.resumeText}
                     </pre>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="py-10 text-center text-slate-400 border border-dashed border-slate-800 rounded-xl">
+              <div className="py-10 text-center text-[var(--text-muted)] border border-dashed border-[var(--border-subtle)] rounded-xl">
                 No resume uploaded yet. Click &ldquo;Upload Resume&rdquo; above to parse and attach your CV.
               </div>
             )}

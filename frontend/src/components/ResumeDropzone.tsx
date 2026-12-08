@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Candidate, Job, ParsedResumeData, ResumeUploadResponse } from '@/types';
+import { motion } from 'motion/react';
 
 interface ResumeDropzoneProps {
   isOpen?: boolean;
@@ -198,21 +199,21 @@ export default function ResumeDropzone({
   if (!inline && !isOpen) return null;
 
   const content = (
-    <div className="w-full bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-slate-100">
+    <div className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-2xl overflow-hidden flex flex-col text-[var(--text-primary)]">
       {/* Modal / Panel Header */}
-      <div className="px-6 py-4 border-b border-slate-800/80 bg-slate-900/90 flex items-center justify-between">
+      <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 text-indigo-400">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-semibold text-white text-base flex items-center gap-2">
+            <h3 className="font-semibold text-[var(--text-primary)] text-base flex items-center gap-2">
               AI Resume Parser & Intake
               <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                 Auto-Extract
               </span>
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[var(--text-muted)]">
               Drag & drop any resume for instant parsing, skill extraction, and automated screening.
             </p>
           </div>
@@ -221,7 +222,7 @@ export default function ResumeDropzone({
         {!inline && onClose && (
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-lg hover:bg-[var(--bg-surface-elevated)] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -249,10 +250,10 @@ export default function ResumeDropzone({
               onDragOver={handleDrag}
               onDrop={handleDrop}
               onClick={() => !parsing && fileInputRef.current?.click()}
-              className={`relative cursor-pointer rounded-2xl border-2 border-dashed transition-all duration-300 p-8 flex flex-col items-center justify-center text-center ${
+              className={`relative cursor-pointer rounded-xl border-2 border-dashed transition-colors p-8 flex flex-col items-center justify-center text-center ${
                 dragActive
-                  ? 'border-indigo-500 bg-indigo-500/10 scale-[1.01] shadow-lg shadow-indigo-500/10'
-                  : 'border-slate-700/80 hover:border-indigo-500/50 hover:bg-slate-800/40 bg-slate-900/40'
+                  ? 'border-[var(--accent-bg)] bg-[var(--accent-soft)]'
+                  : 'border-[var(--border-subtle)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-surface-elevated)] bg-[#101014]/72  shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
               }`}
             >
               <input
@@ -265,32 +266,36 @@ export default function ResumeDropzone({
               />
 
               {parsing ? (
-                <div className="py-6 flex flex-col items-center gap-4">
-                  <div className="relative">
-                    <div className="w-14 h-14 rounded-full border-4 border-indigo-500/20 border-t-indigo-500 animate-spin" />
-                    <Sparkles className="w-6 h-6 text-indigo-400 absolute inset-0 m-auto animate-pulse" />
+                <div className="py-6 flex flex-col items-center gap-4 relative w-full overflow-hidden rounded-xl">
+                  <div
+                    aria-hidden="true"
+                    className="ai-scan-beam pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-transparent via-[#C89B3C]/20 to-transparent border-b border-[#C89B3C]/65"
+                  />
+                  <div className="relative z-10">
+                    <div className="w-14 h-14 rounded-full border-4 border-[var(--accent-border)] border-t-[var(--accent-text)] animate-spin" />
+                    <Sparkles className="w-6 h-6 text-[var(--accent-text)] absolute inset-0 m-auto" strokeWidth={1.5} />
                   </div>
-                  <div>
-                    <h4 className="text-sm font-medium text-white mb-1">AI Engine Analyzing Resume</h4>
-                    <p className="text-xs text-indigo-400 font-mono animate-pulse">
+                  <div className="relative z-10 text-center">
+                    <h4 className="text-sm font-medium text-[var(--text-primary)] mb-1">Analyzing resume</h4>
+                    <p className="text-xs text-[var(--accent-text)] font-mono">
                       {parsingStage || 'Extracting candidate details...'}
                     </p>
                   </div>
                 </div>
               ) : (
                 <>
-                  <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                    <UploadCloud className="w-7 h-7" />
+                  <div className="w-12 h-12 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--accent-text)] flex items-center justify-center mb-4">
+                    <UploadCloud className="w-6 h-6" strokeWidth={1.5} />
                   </div>
 
-                  <h4 className="text-sm font-medium text-slate-200 mb-1">
+                  <h4 className="text-sm font-medium text-[var(--text-primary)] mb-1">
                     Drag and drop resume here, or <span className="text-indigo-400 underline">browse files</span>
                   </h4>
-                  <p className="text-xs text-slate-400 max-w-sm mb-4">
+                  <p className="text-xs text-[var(--text-muted)] max-w-sm mb-4">
                     Supports PDF (native &amp; scanned via OCR), Word (.DOCX, .DOC), TXT, or image resumes up to 10MB.
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-400 bg-slate-800/60 px-3 py-1.5 rounded-full border border-slate-700/60">
+                  <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-[var(--text-muted)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 rounded-full border border-[var(--border-subtle)]">
                     <span className="flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3 text-emerald-400" /> PDF &amp; Tesseract OCR
                     </span>
@@ -313,14 +318,14 @@ export default function ResumeDropzone({
         {parsedData && !uploadResult && (
           <div className="space-y-6">
             {/* File info banner */}
-            <div className="p-3 bg-slate-800/60 border border-slate-700/70 rounded-xl flex items-center justify-between gap-2">
+            <div className="p-3 bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-xl flex items-center justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="p-2 rounded-lg bg-indigo-500/20 text-indigo-400 shrink-0">
                   <FileText className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-xs font-medium text-white truncate max-w-xs sm:max-w-md">
+                    <p className="text-xs font-medium text-[var(--text-primary)] truncate max-w-xs sm:max-w-md">
                       {selectedFile?.name}
                     </p>
                     {parsedData.extractionMethod && (
@@ -337,7 +342,7 @@ export default function ResumeDropzone({
                       </span>
                     )}
                   </div>
-                  <p className="text-[10px] text-slate-400">
+                  <p className="text-[10px] text-[var(--text-muted)]">
                     {((selectedFile?.size || 0) / 1024).toFixed(1)} KB •{' '}
                     {parsedData.pageCount ? `${parsedData.pageCount} page(s) • ` : ''}
                     {(parsedData.rawText || '').length} chars • Extracted {skillsList.length} skills &amp;{' '}
@@ -348,7 +353,7 @@ export default function ResumeDropzone({
               <button
                 type="button"
                 onClick={resetUpload}
-                className="text-xs text-slate-400 hover:text-indigo-400 flex items-center gap-1 px-2 py-1 rounded hover:bg-slate-700/50 transition-colors shrink-0"
+                className="text-xs text-[var(--text-muted)] hover:text-indigo-400 flex items-center gap-1 px-2 py-1 rounded hover:bg-[var(--bg-surface-elevated)]/50 transition-colors shrink-0"
               >
                 <RefreshCw className="w-3 h-3" /> Re-upload
               </button>
@@ -357,69 +362,69 @@ export default function ResumeDropzone({
             {/* Editable Profile Information */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">First Name</label>
+                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">First Name</label>
                 <input
                   type="text"
                   value={editFirstName}
                   onChange={(e) => setEditFirstName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">Last Name</label>
+                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Last Name</label>
                 <input
                   type="text"
                   value={editLastName}
                   onChange={(e) => setEditLastName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center gap-1">
-                  <Mail className="w-3.5 h-3.5 text-slate-400" /> Email Address
+                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5 flex items-center gap-1">
+                  <Mail className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Email Address
                 </label>
                 <input
                   type="email"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center gap-1">
-                  <Phone className="w-3.5 h-3.5 text-slate-400" /> Phone Number
+                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5 flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Phone Number
                 </label>
                 <input
                   type="text"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
                   placeholder="e.g. +1 (555) 000-0000"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400" /> Location
+                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5 flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Location
                 </label>
                 <input
                   type="text"
                   value={editLocation}
                   onChange={(e) => setEditLocation(e.target.value)}
                   placeholder="e.g. San Francisco, CA"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-slate-400" /> Total Experience (Years)
+                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5 flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Total Experience (Years)
                 </label>
                 <input
                   type="number"
@@ -427,18 +432,18 @@ export default function ResumeDropzone({
                   max="40"
                   value={editExperience}
                   onChange={(e) => setEditExperience(Number(e.target.value))}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                 />
               </div>
             </div>
 
             {/* Extracted Education snippet if present */}
             {parsedData.education && parsedData.education.length > 0 && (
-              <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-start gap-2.5">
+              <div className="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-start gap-2.5">
                 <GraduationCap className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-xs font-medium text-slate-300">Detected Education: </span>
-                  <span className="text-xs text-slate-400">{parsedData.education.join(' • ')}</span>
+                  <span className="text-xs font-medium text-[var(--text-secondary)]">Detected Education: </span>
+                  <span className="text-xs text-[var(--text-muted)]">{parsedData.education.join(' • ')}</span>
                 </div>
               </div>
             )}
@@ -446,15 +451,15 @@ export default function ResumeDropzone({
             {/* Skills Tag Management */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                <label className="text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
                   Extracted Skills & Competencies ({skillsList.length})
                 </label>
-                <span className="text-[10px] text-slate-400">Click &times; to remove, or type to add</span>
+                <span className="text-[10px] text-[var(--text-muted)]">Click &times; to remove, or type to add</span>
               </div>
 
               {/* Tag Cloud */}
-              <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl min-h-[80px] max-h-[160px] overflow-y-auto flex flex-wrap gap-1.5">
+              <div className="p-3 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl min-h-[80px] max-h-[160px] overflow-y-auto flex flex-wrap gap-1.5">
                 {skillsList.map((skill) => (
                   <span
                     key={skill}
@@ -480,12 +485,12 @@ export default function ResumeDropzone({
                   value={newSkillInput}
                   onChange={(e) => setNewSkillInput(e.target.value)}
                   onKeyDown={handleKeyDownSkill}
-                  className="flex-1 bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                  className="flex-1 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-indigo-500"
                 />
                 <button
                   type="button"
                   onClick={handleAddSkill}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1 border border-slate-700"
+                  className="px-3 py-1.5 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-xs font-medium text-[var(--text-primary)] flex items-center gap-1 border border-[var(--border-subtle)]"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add
                 </button>
@@ -494,23 +499,23 @@ export default function ResumeDropzone({
 
             {/* Extracted Resume Summary & Raw Text Details */}
             {parsedData.summary && (
-              <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 space-y-1">
-                <span className="text-xs font-medium text-slate-300 block">Detected Profile Summary</span>
-                <p className="text-xs text-slate-400 leading-relaxed">{parsedData.summary}</p>
+              <div className="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] space-y-1">
+                <span className="text-xs font-medium text-[var(--text-secondary)] block">Detected Profile Summary</span>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">{parsedData.summary}</p>
               </div>
             )}
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                <label className="text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-cyan-400" />
                   Extracted Resume Text ({(parsedData.rawText || '').length} characters)
                 </label>
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[10px] text-[var(--text-muted)]">
                   {parsedData.ocrUsed ? 'Extracted via Tesseract OCR' : 'Extracted from document'}
                 </span>
               </div>
-              <pre className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-300 font-mono whitespace-pre-wrap max-h-48 overflow-y-auto leading-relaxed">
+              <pre className="p-3.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] font-mono whitespace-pre-wrap max-h-48 overflow-y-auto leading-relaxed">
                 {parsedData.rawText || 'No readable text could be extracted.'}
               </pre>
             </div>
@@ -524,7 +529,7 @@ export default function ResumeDropzone({
               <select
                 value={selectedJobId}
                 onChange={(e) => setSelectedJobId(e.target.value)}
-                className="w-full bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
               >
                 <option value="">-- Save candidate to talent pool only (No job screening) --</option>
                 {jobs.map((job) => (
@@ -533,7 +538,7 @@ export default function ResumeDropzone({
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] text-slate-400 mt-1.5">
+              <p className="text-[11px] text-[var(--text-muted)] mt-1.5">
                 {selectedJobId
                   ? '⚡ When saved, our AI will screen candidate qualifications against this job and calculate multi-factor fit score.'
                   : 'Candidate will be stored in your directory for future requisition matching.'}
@@ -541,12 +546,12 @@ export default function ResumeDropzone({
             </div>
 
             {/* Actions */}
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[var(--border-subtle)]">
               {!inline && onClose && (
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  className="px-4 py-2 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
                 >
                   Cancel
                 </button>
@@ -556,17 +561,17 @@ export default function ResumeDropzone({
                 type="button"
                 onClick={handleConfirmAndSave}
                 disabled={submitting}
-                className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white flex items-center gap-2 shadow-lg shadow-indigo-600/25 disabled:opacity-50 transition-all cursor-pointer"
+                className="px-5 py-2 rounded-lg text-xs font-medium bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white flex items-center gap-2 disabled:opacity-50 transition-colors cursor-pointer"
               >
                 {submitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    {selectedJobId ? 'Saving & AI Screening...' : 'Creating Candidate...'}
+                    {selectedJobId ? 'Saving and screening...' : 'Creating candidate...'}
                   </>
                 ) : (
                   <>
-                    <UserCheck className="w-4 h-4" />
-                    {selectedJobId ? 'Create Candidate & Run AI Screening' : 'Save Candidate Profile'}
+                    <UserCheck className="w-4 h-4" strokeWidth={1.5} />
+                    {selectedJobId ? 'Create candidate and screen' : 'Save candidate profile'}
                   </>
                 )}
               </button>
@@ -582,9 +587,9 @@ export default function ResumeDropzone({
             </div>
 
             <div>
-              <h4 className="text-base font-bold text-white mb-1">Candidate Profile Created!</h4>
-              <p className="text-xs text-slate-400">
-                <span className="font-semibold text-slate-200">
+              <h4 className="text-base font-bold text-[var(--text-primary)] mb-1">Candidate Profile Created!</h4>
+              <p className="text-xs text-[var(--text-muted)]">
+                <span className="font-semibold text-[var(--text-primary)]">
                   {uploadResult.candidate.firstName} {uploadResult.candidate.lastName}
                 </span>{' '}
                 ({uploadResult.candidate.email}) has been added to your recruitment database.
@@ -593,7 +598,7 @@ export default function ResumeDropzone({
 
             {/* Screening outcome summary if screened */}
             {uploadResult.screening && (
-              <div className="p-4 rounded-xl bg-slate-950/80 border border-indigo-500/30 text-left max-w-lg mx-auto space-y-2">
+              <div className="p-4 rounded-xl bg-[var(--bg-input)] border border-indigo-500/30 text-left max-w-lg mx-auto space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-indigo-300 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
@@ -611,10 +616,10 @@ export default function ResumeDropzone({
                     Fit Score: {uploadResult.screening.score}% ({uploadResult.screening.recommendation.replace('_', ' ')})
                   </span>
                 </div>
-                <p className="text-xs text-slate-300 line-clamp-2">
+                <p className="text-xs text-[var(--text-secondary)] line-clamp-2">
                   {uploadResult.screening.analysis}
                 </p>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-[var(--text-muted)]">
                   <span className="text-emerald-400 font-medium">Matched Skills:</span>{' '}
                   {uploadResult.screening.skillsMatched.join(', ') || 'None'}
                 </div>
@@ -625,7 +630,7 @@ export default function ResumeDropzone({
               <button
                 type="button"
                 onClick={resetUpload}
-                className="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-medium bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] transition-colors"
               >
                 Upload Another Resume
               </button>
@@ -651,10 +656,15 @@ export default function ResumeDropzone({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl"
+      >
         {content}
-      </div>
+      </motion.div>
     </div>
   );
 }

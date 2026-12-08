@@ -32,6 +32,9 @@ import CandidateComparisonModal from '@/components/CandidateComparisonModal';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/layout/AppShell';
 import InterviewPlaybookModal from '@/components/InterviewPlaybookModal';
+import { useAuth } from '@/context/AuthContext';
+import { motion } from 'motion/react';
+import { CountUpNumber } from '@/components/ui/MotionPrimitives';
 
 export default function ScreeningPage() {
   return (
@@ -39,7 +42,7 @@ export default function ScreeningPage() {
       <AppShell>
         <Suspense
           fallback={
-            <div className="py-16 text-center text-xs text-slate-400">
+            <div className="py-16 text-center text-xs text-[var(--text-muted)]">
               Loading AI Screening Workspace...
             </div>
           }
@@ -52,6 +55,8 @@ export default function ScreeningPage() {
 }
 
 function ScreeningPageContent() {
+  const { user } = useAuth();
+  const isInterviewer = user?.role === 'INTERVIEWER';
   const searchParams = useSearchParams();
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -142,7 +147,7 @@ function ScreeningPageContent() {
       }
     } catch (err: any) {
       console.error('Failed to load screening prerequisites:', err);
-      setError('Failed to connect to backend API server.');
+      setError(err?.message || 'Failed to connect to backend API server.');
     } finally {
       setLoading(false);
     }
@@ -159,7 +164,10 @@ function ScreeningPageContent() {
       setError(null);
       setSuccessMessage(null);
 
-      const result = await api.runScreening(selectedCandidateId, selectedJobId);
+      const [result] = await Promise.all([
+        api.runScreening(selectedCandidateId, selectedJobId),
+        new Promise((resolve) => setTimeout(resolve, 550)),
+      ]);
       setCurrentResult(result);
       setRecentScreenings([result, ...recentScreenings]);
       setSuccessMessage('AI Multi-Factor Resume Analysis successfully completed!');
@@ -213,23 +221,23 @@ function ScreeningPageContent() {
     switch (rec) {
       case 'STRONG_MATCH':
         return {
-          label: 'Strong Match',
-          classes: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-emerald-500/10 shadow-lg',
+          label: 'Strong match',
+          classes: 'bg-[var(--success-bg)] text-[var(--success-text)] border-[var(--success-border)]',
         };
       case 'MATCH':
         return {
-          label: 'Recommended Match',
-          classes: 'bg-blue-500/20 text-blue-300 border-blue-500/40 shadow-blue-500/10 shadow-lg',
+          label: 'Recommended match',
+          classes: 'bg-[var(--accent-soft)] text-[var(--accent-text)] border-[var(--accent-border)]',
         };
       case 'WEAK_MATCH':
         return {
-          label: 'Potential Fit / Skills Gap',
-          classes: 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-amber-500/10 shadow-lg',
+          label: 'Skills gap',
+          classes: 'bg-[var(--accent-soft)] text-[var(--warning-text)] border-[var(--accent-border)]',
         };
       default:
         return {
-          label: 'Not Recommended',
-          classes: 'bg-red-500/20 text-red-300 border-red-500/40 shadow-red-500/10 shadow-lg',
+          label: 'Not recommended',
+          classes: 'bg-[var(--error-bg)] text-[var(--error-text)] border-[var(--error-border)]',
         };
     }
   };
@@ -237,68 +245,67 @@ function ScreeningPageContent() {
   return (
     <div className="space-y-8 pb-16">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-blue-950/40 via-indigo-950/30 to-purple-950/40 p-6 rounded-2xl border border-blue-900/30">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-subtle)]">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-            <Sparkles className="w-6 h-6 text-blue-400 animate-spin-slow" />
-            AI Resume Screening & Comparison Hub
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] flex items-center gap-2.5">
+            <Sparkles className="w-5 h-5 text-[var(--accent-text)]" strokeWidth={1.5} />
+            Resume screening and comparison
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Algorithmic multi-factor candidate evaluation: Skill Match (50%), Experience Alignment (30%), and Keyword Relevance (20%).
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
+            Multi-factor evaluation across skill match (50%), experience alignment (30%), and keyword relevance (20%).
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setShowUploadModal(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white text-xs font-semibold shadow-lg shadow-indigo-500/25 transition-all"
-          >
-            <UploadCloud className="w-4 h-4" />
-            Upload & Screen Resume
-          </button>
-          <span className="text-xs px-3 py-2 rounded-xl bg-blue-500/10 text-blue-300 border border-blue-500/20 font-mono hidden sm:inline-block">
-            Engine: Multi-Factor Synthesizer v2.4
+          {!isInterviewer && (
+            <button
+              onClick={() => setShowUploadModal(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors"
+            >
+              <UploadCloud className="w-4 h-4" strokeWidth={1.5} />
+              Upload &amp; screen resume
+            </button>
+          )}
+          <span className="text-xs px-3 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] font-mono hidden sm:inline-block">
+            Synthesizer v2.4
           </span>
         </div>
       </div>
 
       {/* Mode Switcher Tabs */}
-      <div className="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-3">
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3 flex-wrap gap-3">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setActiveTab('single')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
               activeTab === 'single'
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
-                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                : 'bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
             }`}
           >
-            <Zap className="w-3.5 h-3.5" />
-            Single Candidate Deep Screen
+            <Zap className="w-3.5 h-3.5 text-[var(--accent-text)]" strokeWidth={1.5} />
+            Single candidate screen
           </button>
           <button
             onClick={() => setActiveTab('comparison')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
               activeTab === 'comparison'
-                ? 'bg-gradient-to-r from-indigo-600 via-purple-600 to-cyan-600 text-white shadow-md shadow-indigo-500/30'
-                : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                : 'bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
             }`}
           >
-            <Layers className="w-3.5 h-3.5 text-indigo-400" />
-            Multi-Candidate Comparison Matrix
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-indigo-500/30 text-indigo-200 ml-1">
-              New
-            </span>
+            <Layers className="w-3.5 h-3.5 text-[var(--accent-text)]" strokeWidth={1.5} />
+            Comparison matrix
           </button>
         </div>
 
         {activeTab === 'comparison' && selectedMultiCandidateIds.length >= 2 && (
           <button
             onClick={() => setShowComparisonModal(true)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-xs font-bold shadow-lg shadow-indigo-500/30 transition-all"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            Launch Matrix Viewer ({selectedMultiCandidateIds.length})
-            <ArrowRight className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+            View matrix ({selectedMultiCandidateIds.length})
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
         )}
       </div>
@@ -322,8 +329,8 @@ function ScreeningPageContent() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Column: Selector Panel */}
           <div className="lg:col-span-5 space-y-5">
-            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-4">
-              <h2 className="text-base font-semibold text-white flex items-center gap-2">
+            <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] space-y-4">
+              <h2 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
                 <Zap className="w-4 h-4 text-blue-400" />
                 Configure Screening Parameters
               </h2>
@@ -336,11 +343,11 @@ function ScreeningPageContent() {
                       {selectedApplication.status}
                     </span>
                   </div>
-                  <p className="text-slate-300 text-[11px]">
+                  <p className="text-[var(--text-secondary)] text-[11px]">
                     {selectedApplication.candidate?.firstName} {selectedApplication.candidate?.lastName} →{' '}
-                    <span className="font-medium text-white">{selectedApplication.job?.title}</span>
+                    <span className="font-medium text-[var(--text-primary)]">{selectedApplication.job?.title}</span>
                   </p>
-                  <p className="text-[10px] text-slate-400">
+                  <p className="text-[10px] text-[var(--text-muted)]">
                     Review the candidate and job requisition below, then click Execute AI Multi-Factor Screen when ready.
                   </p>
                 </div>
@@ -348,11 +355,13 @@ function ScreeningPageContent() {
 
               {/* Candidate Selector */}
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center justify-between">
+                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5 flex items-center justify-between">
                   <span>Select Candidate Profile</span>
-                  <Link href="/candidates?action=add" className="text-[11px] text-blue-400 hover:text-blue-300">
-                    + New Candidate
-                  </Link>
+                  {!isInterviewer && (
+                    <Link href="/candidates?action=add" className="text-[11px] text-blue-400 hover:text-blue-300">
+                      + New Candidate
+                    </Link>
+                  )}
                 </label>
                 <select
                   value={selectedCandidateId}
@@ -363,8 +372,13 @@ function ScreeningPageContent() {
                       setSelectedApplication(null);
                     }
                   }}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
                 >
+                  {candidates.length === 0 && (
+                    <option value="">
+                      {isInterviewer ? 'No assigned interview candidates yet' : 'No candidates available'}
+                    </option>
+                  )}
                   {candidates.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.firstName} {c.lastName} ({c.notes || `${c.experience} yrs exp`}) - {c.location || 'Remote'}
@@ -375,16 +389,16 @@ function ScreeningPageContent() {
 
               {/* Candidate Quick Preview Card */}
               {selectedCandidate && (
-                <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs space-y-2">
+                <div className="p-3.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-200">
+                    <span className="font-semibold text-[var(--text-primary)]">
                       {selectedCandidate.firstName} {selectedCandidate.lastName}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">
+                    <span className="text-[10px] text-[var(--text-muted)] font-mono">
                       {selectedCandidate.experience} Yrs Experience
                     </span>
                   </div>
-                  <div className="text-slate-400 text-[11px] truncate">{selectedCandidate.email}</div>
+                  <div className="text-[var(--text-muted)] text-[11px] truncate">{selectedCandidate.email}</div>
                   <div className="flex flex-wrap gap-1 pt-1">
                     {(() => {
                       try {
@@ -394,7 +408,7 @@ function ScreeningPageContent() {
                         return skillsArray.map((s: string, idx: number) => (
                           <span
                             key={idx}
-                            className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60"
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
                           >
                             {s}
                           </span>
@@ -409,11 +423,13 @@ function ScreeningPageContent() {
 
               {/* Job Requisition Selector */}
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center justify-between">
+                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5 flex items-center justify-between">
                   <span>Target Job Requisition</span>
-                  <Link href="/jobs?action=create" className="text-[11px] text-indigo-400 hover:text-indigo-300">
-                    + New Requisition
-                  </Link>
+                  {!isInterviewer && (
+                    <Link href="/jobs?action=create" className="text-[11px] text-indigo-400 hover:text-indigo-300">
+                      + New Requisition
+                    </Link>
+                  )}
                 </label>
                 <select
                   value={selectedJobId}
@@ -424,7 +440,7 @@ function ScreeningPageContent() {
                       setSelectedApplication(null);
                     }
                   }}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-indigo-500"
                 >
                   {jobs.map((j) => (
                     <option key={j.id} value={j.id}>
@@ -436,13 +452,13 @@ function ScreeningPageContent() {
 
               {/* Target Job Quick Preview */}
               {selectedJob && (
-                <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs space-y-2">
+                <div className="p-3.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-200">{selectedJob.title}</span>
+                    <span className="font-semibold text-[var(--text-primary)]">{selectedJob.title}</span>
                     <span className="text-[10px] text-indigo-400 font-medium">{selectedJob.department}</span>
                   </div>
-                  <div className="text-slate-400 text-[11px]">
-                    Target Level: <strong className="text-slate-300">{selectedJob.level}</strong>
+                  <div className="text-[var(--text-muted)] text-[11px]">
+                    Target Level: <strong className="text-[var(--text-secondary)]">{selectedJob.level}</strong>
                   </div>
                   <div className="flex flex-wrap gap-1 pt-1">
                     {(selectedJob.skills || []).map((s, idx) => (
@@ -461,63 +477,65 @@ function ScreeningPageContent() {
               <button
                 onClick={handleRunScreening}
                 disabled={analyzing || !selectedCandidateId || !selectedJobId}
-                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-medium text-xs shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full py-3 px-4 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white font-medium text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {analyzing ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    <span>Analyzing Resume & Parsing Requirements...</span>
+                    <div className="w-4 h-4 border-2 border-[#141415] border-t-transparent rounded-full animate-spin"></div>
+                    <span>Analyzing resume and requirements...</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-4 h-4" />
-                    <span>Execute AI Multi-Factor Screen</span>
+                    <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Run multi-factor screen</span>
                   </>
                 )}
               </button>
             </div>
 
-            {/* Direct Resume Upload Quick Card */}
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-950/40 via-purple-950/20 to-slate-900/60 border border-indigo-500/20 text-xs space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-white flex items-center gap-1.5">
-                  <UploadCloud className="w-4 h-4 text-indigo-400" />
-                  Screen Unlisted Candidate?
-                </span>
-                <span className="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full font-mono">
-                  1-Click Ingest
-                </span>
+            {/* Direct Resume Upload Quick Card (Staff only) */}
+            {!isInterviewer && (
+              <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-[var(--text-primary)] flex items-center gap-1.5">
+                    <UploadCloud className="w-4 h-4 text-[var(--accent-text)]" strokeWidth={1.5} />
+                    Screen unlisted candidate
+                  </span>
+                  <span className="text-[11px] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] px-2 py-0.5 rounded font-mono border border-[var(--border-subtle)]">
+                    Direct ingest
+                  </span>
+                </div>
+                <p className="text-[var(--text-muted)] text-[11px] leading-relaxed">
+                  Drop a PDF or DOCX resume to extract skills, contact details, and experience against your selected job.
+                </p>
+                <button
+                  onClick={() => setShowUploadModal(true)}
+                  className="w-full py-2 px-3 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] font-medium text-xs transition-colors flex items-center justify-center gap-2"
+                >
+                  <UploadCloud className="w-3.5 h-3.5 text-[var(--accent-text)]" strokeWidth={1.5} />
+                  <span>Open resume dropzone</span>
+                </button>
               </div>
-              <p className="text-slate-400 text-[11px] leading-relaxed">
-                Drop any candidate&apos;s PDF/DOCX resume to auto-extract skills, contact metadata, experience, and immediately match against your chosen job position.
-              </p>
-              <button
-                onClick={() => setShowUploadModal(true)}
-                className="w-full py-2 px-3 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/30 font-medium text-xs transition-colors flex items-center justify-center gap-2"
-              >
-                <UploadCloud className="w-3.5 h-3.5" />
-                <span>Launch Resume Dropzone</span>
-              </button>
-            </div>
+            )}
 
             {/* Screening Methodology Explainer */}
-            <div className="p-4 rounded-2xl bg-slate-900/40 border border-slate-800 text-xs space-y-2">
-              <h4 className="font-semibold text-slate-300 flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-blue-400" />
-                Algorithmic Score Breakdown
+            <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs space-y-2">
+              <h4 className="font-medium text-[var(--text-primary)] flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-[var(--accent-text)]" strokeWidth={1.5} />
+                Score breakdown
               </h4>
-              <ul className="text-slate-400 space-y-1.5 text-[11px]">
+              <ul className="text-[var(--text-muted)] space-y-1.5 text-[11px]">
                 <li className="flex items-center justify-between">
-                  <span>Skill Match Ratio (Overlap with Job Skills)</span>
-                  <span className="font-semibold text-slate-200">50% Weight</span>
+                  <span>Skill match ratio (overlap with job skills)</span>
+                  <span className="font-medium font-mono tabular-nums text-[var(--text-primary)]">50%</span>
                 </li>
                 <li className="flex items-center justify-between">
-                  <span>Experience Level Alignment (Years vs Benchmarks)</span>
-                  <span className="font-semibold text-slate-200">30% Weight</span>
+                  <span>Experience alignment (years vs benchmark)</span>
+                  <span className="font-medium font-mono tabular-nums text-[var(--text-primary)]">30%</span>
                 </li>
                 <li className="flex items-center justify-between">
-                  <span>Keyword & Semantic Resume Relevance</span>
-                  <span className="font-semibold text-slate-200">20% Weight</span>
+                  <span>Keyword and semantic relevance</span>
+                  <span className="font-medium font-mono tabular-nums text-[var(--text-primary)]">20%</span>
                 </li>
               </ul>
             </div>
@@ -525,17 +543,89 @@ function ScreeningPageContent() {
 
           {/* Right Column: AI Analysis Result Display */}
           <div className="lg:col-span-7">
-            {currentResult ? (
-              <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-6">
+            {analyzing ? (
+              <div className="glass-panel p-8 rounded-2xl border border-[#C89B3C]/35 relative overflow-hidden min-h-[400px] flex flex-col items-center justify-center space-y-6">
+                <div
+                  aria-hidden="true"
+                  className="ai-scan-beam pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-transparent via-[#C89B3C]/20 to-transparent border-b border-[#C89B3C]/60"
+                />
+                <div className="w-16 h-16 rounded-2xl bg-[#171510] border border-[#C89B3C]/45 flex items-center justify-center relative z-10">
+                  <Sparkles className="w-7 h-7 text-[#C89B3C] animate-pulse" strokeWidth={1.75} />
+                </div>
+                <div className="text-center space-y-1.5 relative z-10 max-w-sm">
+                  <h3 className="text-base font-semibold text-[#EDEDED]">
+                    AI Multi-Factor Scan in Progress
+                  </h3>
+                  <p className="text-xs text-[#B4B4BE]">
+                    Evaluating skill overlap, experience benchmark, and semantic resume relevance...
+                  </p>
+                </div>
+                <div className="w-full max-w-xs space-y-2 relative z-10 text-[11px] font-mono">
+                  {[
+                    { label: 'Skill match ratio (50%)', delay: 0 },
+                    { label: 'Experience alignment (30%)', delay: 0.15 },
+                    { label: 'Keyword & semantic relevance (20%)', delay: 0.3 },
+                  ].map((stage) => (
+                    <motion.div
+                      key={stage.label}
+                      initial={{ opacity: 0.35 }}
+                      animate={{ opacity: [0.4, 1, 0.4] }}
+                      transition={{ duration: 1.5, repeat: Infinity, delay: stage.delay }}
+                      className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#090B0E]/85 border border-white/10 text-[#D4D4D8]"
+                    >
+                      <span>{stage.label}</span>
+                      <span className="text-[#4CC38A]">Scanning</span>
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+            ) : currentResult ? (
+              <motion.div
+                key={currentResult.id || `${currentResult.candidateId}-${currentResult.jobId}`}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                className="bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-subtle)] space-y-6"
+              >
                 {/* Top Banner: Score & Recommendation */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl bg-slate-950/80 border border-slate-800">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl bg-[var(--bg-chrome)] border border-[var(--border-subtle)]">
                   <div className="flex items-center gap-4">
-                    <div className="relative w-16 h-16 rounded-full bg-slate-900 border-2 border-blue-500/40 flex flex-col items-center justify-center shadow-lg shadow-blue-500/20">
-                      <span className="text-xl font-bold text-white tracking-tight">{currentResult.score}</span>
-                      <span className="text-[9px] uppercase font-mono text-blue-400">/ 100</span>
+                    <div className="relative w-18 h-18 w-[72px] h-[72px] flex flex-col items-center justify-center shrink-0">
+                      <svg className="w-full h-full -rotate-90" viewBox="0 0 64 64">
+                        <circle
+                          cx="32"
+                          cy="32"
+                          r="27"
+                          fill="none"
+                          stroke="rgba(255,255,255,0.08)"
+                          strokeWidth="4"
+                        />
+                        <motion.circle
+                          cx="32"
+                          cy="32"
+                          r="27"
+                          fill="none"
+                          stroke={currentResult.score >= 65 ? '#4CC38A' : '#C89B3C'}
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                          strokeDasharray={2 * Math.PI * 27}
+                          initial={{ strokeDashoffset: 2 * Math.PI * 27 }}
+                          animate={{
+                            strokeDashoffset:
+                              2 * Math.PI * 27 * (1 - Math.max(0, Math.min(100, currentResult.score)) / 100),
+                          }}
+                          transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <span className="text-lg font-semibold font-mono tabular-nums text-[var(--text-primary)] leading-none">
+                          <CountUpNumber value={currentResult.score} duration={0.8} />
+                        </span>
+                        <span className="text-[9px] font-mono text-[var(--accent-text)] mt-0.5">/ 100</span>
+                      </div>
                     </div>
                     <div>
-                      <span className="text-xs text-slate-400 block mb-1">AI Recommendation</span>
+                      <span className="text-xs text-[var(--text-muted)] block mb-1">AI Recommendation</span>
                       <span
                         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
                           getRecommendationBadge(currentResult.recommendation).classes
@@ -547,10 +637,60 @@ function ScreeningPageContent() {
                     </div>
                   </div>
 
-                  <div className="text-right sm:border-l sm:border-slate-800 sm:pl-4">
-                    <span className="text-xs text-slate-400 block">Calculated Match Rate</span>
-                    <span className="text-2xl font-bold text-cyan-400 font-mono">{currentResult.matchPercentage}%</span>
+                  <div className="text-right sm:border-l sm:border-[var(--border-subtle)] sm:pl-4">
+                    <span className="text-xs text-[var(--text-muted)] block">Calculated Match Rate</span>
+                    <span className="text-2xl font-bold text-cyan-400 font-mono">
+                      <CountUpNumber value={currentResult.matchPercentage} suffix="%" duration={0.8} />
+                    </span>
                   </div>
+                </div>
+
+                {/* Animated Multi-Factor Score Breakdown Bars */}
+                <div className="p-4 rounded-xl bg-[#090B0E]/85 border border-white/[0.08] space-y-2.5">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-[#D4D4D8]">
+                    <span>Multi-Factor Evaluation Breakdown</span>
+                    <span className="font-mono text-[#C89B3C]">Score {currentResult.score}/100</span>
+                  </div>
+                  {[
+                    {
+                      label: 'Skill Coverage (50%)',
+                      pct: Math.min(
+                        100,
+                        Math.round(
+                          ((currentResult.skillsMatched?.length || 0) /
+                            Math.max(
+                              1,
+                              (currentResult.skillsMatched?.length || 0) +
+                                (currentResult.skillsMissing?.length || 0)
+                            )) *
+                            100
+                        )
+                      ),
+                      barClass: 'bg-[#4CC38A]',
+                    },
+                    {
+                      label: 'Calculated Match Rate',
+                      pct: Math.min(100, Math.round(currentResult.matchPercentage || 0)),
+                      barClass: 'bg-[#C89B3C]',
+                    },
+                  ].map((factor) => (
+                    <div key={factor.label} className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] text-[#B4B4BE]">
+                        <span>{factor.label}</span>
+                        <span className="font-mono tabular-nums text-[#EDEDED]">
+                          <CountUpNumber value={factor.pct} suffix="%" duration={0.7} />
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-[#151820] overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${factor.pct}%` }}
+                          transition={{ type: 'spring', stiffness: 100, damping: 18 }}
+                          className={`h-full rounded-full ${factor.barClass}`}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
                 {/* Skills Analysis: Matched vs Missing */}
@@ -566,16 +706,19 @@ function ScreeningPageContent() {
                     {(currentResult.skillsMatched || []).length > 0 ? (
                       <div className="flex flex-wrap gap-1.5">
                         {(currentResult.skillsMatched || []).map((skill, idx) => (
-                          <span
-                            key={idx}
+                          <motion.span
+                            key={`${skill}-${idx}`}
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ delay: Math.min(idx * 0.03, 0.45), duration: 0.2 }}
                             className="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
                           >
                             {skill}
-                          </span>
+                          </motion.span>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-slate-400">No overlapping skills found.</p>
+                      <p className="text-xs text-[var(--text-muted)]">No overlapping skills found.</p>
                     )}
                   </div>
 
@@ -590,12 +733,15 @@ function ScreeningPageContent() {
                     {(currentResult.skillsMissing || []).length > 0 ? (
                       <div className="flex flex-wrap gap-1.5">
                         {(currentResult.skillsMissing || []).map((skill, idx) => (
-                          <span
-                            key={idx}
+                          <motion.span
+                            key={`${skill}-${idx}`}
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ delay: Math.min(idx * 0.03, 0.45), duration: 0.2 }}
                             className="text-xs px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30"
                           >
                             {skill}
-                          </span>
+                          </motion.span>
                         ))}
                       </div>
                     ) : (
@@ -605,12 +751,12 @@ function ScreeningPageContent() {
                 </div>
 
                 {/* AI Qualitative Synthesis / Feedback */}
-                <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
-                  <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-                    AI Summary & Recommendation Synthesis
+                <div className="p-4 rounded-xl bg-[var(--bg-chrome)] border border-[var(--border-subtle)]">
+                  <h4 className="text-xs font-medium text-[var(--text-secondary)] mb-2 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--accent-text)]" strokeWidth={1.5} />
+                    Summary and recommendation synthesis
                   </h4>
-                  <p className="text-xs text-slate-300 leading-relaxed font-sans">
+                  <p className="text-xs text-[var(--text-primary)] leading-relaxed font-sans">
                     {currentResult.analysis || 'Candidate demonstrates solid alignment with core functional requirements.'}
                   </p>
                 </div>
@@ -628,25 +774,27 @@ function ScreeningPageContent() {
                         jobId: currentResult.jobId || selectedJobId,
                       });
                     }}
-                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-semibold transition-all shadow-md shadow-purple-500/20 flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-medium transition-colors flex items-center gap-1.5"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    AI Interview Playbook
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--accent-text)]" strokeWidth={1.5} />
+                    Interview playbook
                   </button>
-                  <Link
-                    href="/interviews"
-                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-medium transition-all shadow-md shadow-emerald-500/20 flex items-center gap-1.5"
-                  >
-                    <CalendarCheck className="w-3.5 h-3.5" />
-                    Schedule Interview
-                  </Link>
+                  {!isInterviewer && (
+                    <Link
+                      href="/interviews"
+                      className="px-4 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors flex items-center gap-1.5"
+                    >
+                      <CalendarCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      Schedule interview
+                    </Link>
+                  )}
                 </div>
-              </div>
+              </motion.div>
             ) : (
-              <div className="glass-panel p-12 rounded-2xl border border-slate-800 text-center flex flex-col items-center justify-center min-h-[400px]">
-                <Sparkles className="w-12 h-12 text-slate-400 mb-3" />
-                <h3 className="text-base font-semibold text-white">Ready to Screen</h3>
-                <p className="text-xs text-slate-400 mt-1 max-w-sm">
+              <div className="glass-panel p-12 rounded-2xl border border-[var(--border-subtle)] text-center flex flex-col items-center justify-center min-h-[400px]">
+                <Sparkles className="w-12 h-12 text-[var(--text-muted)] mb-3" />
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">Ready to Screen</h3>
+                <p className="text-xs text-[var(--text-muted)] mt-1 max-w-sm">
                   Select a candidate and target job requisition on the left, then click &quot;Execute AI Multi-Factor Screen&quot; to generate an instant match score.
                 </p>
               </div>
@@ -658,25 +806,25 @@ function ScreeningPageContent() {
       {/* Tab 2: Multi-Candidate Comparison Matrix Mode */}
       {activeTab === 'comparison' && (
         <div className="space-y-6">
-          <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-6">
+          <div className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)] space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
                   <Layers className="w-5 h-5 text-indigo-400" />
                   Select Candidates to Benchmark Against Job Requisition
                 </h2>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-[var(--text-muted)] mt-1">
                   Pick a target job position and select 2 to 5 candidate profiles to generate side-by-side gap matrices and comparative synthesis.
                 </p>
               </div>
 
               {/* Job Selector */}
               <div className="w-full sm:w-72">
-                <label className="block text-[11px] font-medium text-slate-400 mb-1">Target Requisition</label>
+                <label className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Target Requisition</label>
                 <select
                   value={selectedJobId}
                   onChange={(e) => setSelectedJobId(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-medium"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-indigo-500 font-medium"
                 >
                   {jobs.map((j) => (
                     <option key={j.id} value={j.id}>
@@ -690,20 +838,20 @@ function ScreeningPageContent() {
             {/* Candidate Multi-Selection Cards */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
-                  Select Candidates ({selectedMultiCandidateIds.length}/5 selected)
+                <span className="text-xs font-medium text-[var(--text-secondary)]">
+                  Select candidates ({selectedMultiCandidateIds.length}/5 selected)
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setSelectedMultiCandidateIds(candidates.slice(0, 5).map((c) => c.id))}
-                    className="text-xs text-indigo-400 hover:text-indigo-300"
+                    className="text-xs text-[var(--accent-text)] hover:text-[var(--accent-text-hover)] transition-colors"
                   >
-                    Select First 5
+                    Select first 5
                   </button>
-                  <span className="text-slate-500">•</span>
+                  <span className="text-[var(--text-muted)]">·</span>
                   <button
                     onClick={() => setSelectedMultiCandidateIds([])}
-                    className="text-xs text-slate-400 hover:text-slate-300"
+                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                   >
                     Clear
                   </button>
@@ -718,19 +866,19 @@ function ScreeningPageContent() {
                     <div
                       key={cand.id}
                       onClick={() => toggleMultiCandidateSelection(cand.id)}
-                      className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
+                      className={`p-3.5 rounded-xl border cursor-pointer transition-colors flex flex-col justify-between ${
                         isSelected
-                          ? 'bg-indigo-950/40 border-indigo-500 shadow-md shadow-indigo-950/50 ring-1 ring-indigo-500/50'
-                          : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] ring-1 ring-[var(--accent-border)]'
+                          : 'bg-[var(--bg-chrome)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div>
-                          <h4 className="text-xs font-bold text-white">{cand.firstName} {cand.lastName}</h4>
-                          <p className="text-[11px] text-slate-400">{cand.experience ?? 0} yrs exp • {cand.location || 'Remote'}</p>
+                          <h4 className="text-xs font-medium text-[var(--text-primary)]">{cand.firstName} {cand.lastName}</h4>
+                          <p className="text-[11px] text-[var(--text-muted)]">{cand.experience ?? 0} yrs exp · {cand.location || 'Remote'}</p>
                         </div>
-                        <div className={`p-1 rounded ${isSelected ? 'text-indigo-400' : 'text-slate-400'}`}>
-                          {isSelected ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                        <div className={`p-1 rounded ${isSelected ? 'text-[var(--accent-text)]' : 'text-[var(--text-muted)]'}`}>
+                          {isSelected ? <CheckSquare className="w-4 h-4" strokeWidth={1.5} /> : <Square className="w-4 h-4" strokeWidth={1.5} />}
                         </div>
                       </div>
 
@@ -740,12 +888,12 @@ function ScreeningPageContent() {
                           return (
                             <>
                               {skills.slice(0, 3).map((s, idx) => (
-                                <span key={idx} className="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-800">
+                                <span key={idx} className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                                   {s}
                                 </span>
                               ))}
                               {skills.length > 3 && (
-                                <span className="text-[10px] text-slate-400 px-1 py-0.5">
+                                <span className="text-[10px] text-[var(--text-muted)] px-1 py-0.5">
                                   +{skills.length - 3}
                                 </span>
                               )}
@@ -760,29 +908,29 @@ function ScreeningPageContent() {
             </div>
 
             {/* Launch Matrix CTA */}
-            <div className="p-4 rounded-xl bg-gradient-to-r from-indigo-950/40 via-purple-950/30 to-cyan-950/30 border border-indigo-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="p-4 rounded-xl bg-[var(--bg-chrome)] border border-[var(--border-subtle)] flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
-                <span className="text-sm font-bold text-white block">
+                <span className="text-sm font-medium text-[var(--text-primary)] block">
                   {selectedMultiCandidateIds.length < 2
-                    ? 'Select at least 2 candidates to generate side-by-side comparison'
-                    : `Ready to compare ${selectedMultiCandidateIds.length} candidates against "${selectedJob?.title || 'Target Job'}"`}
+                    ? 'Select at least 2 candidates to generate a comparison'
+                    : `Ready to compare ${selectedMultiCandidateIds.length} candidates against "${selectedJob?.title || 'Target job'}"`}
                 </span>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  AI will compute unique skill differentiators, experience delta benchmarks, and comparative rankings.
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Computes skill differentiators, experience delta benchmarks, and comparative rankings.
                 </p>
               </div>
               <button
                 disabled={selectedMultiCandidateIds.length < 2}
                 onClick={() => setShowComparisonModal(true)}
-                className={`px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-lg ${
+                className={`px-5 py-2.5 rounded-lg text-xs font-medium flex items-center gap-2 transition-colors ${
                   selectedMultiCandidateIds.length >= 2
-                    ? 'bg-gradient-to-r from-indigo-600 via-purple-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white shadow-indigo-500/30 cursor-pointer'
-                    : 'bg-slate-800 text-slate-400 border border-slate-700/60 cursor-not-allowed'
+                    ? 'bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white cursor-pointer'
+                    : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] cursor-not-allowed'
                 }`}
               >
-                <Sparkles className="w-4 h-4" />
-                Generate AI Comparison Matrix
-                <ArrowRight className="w-4 h-4" />
+                <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+                Generate comparison matrix
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
           </div>
@@ -790,20 +938,20 @@ function ScreeningPageContent() {
       )}
 
       {/* Historical Screenings Log */}
-      <div className="glass-panel p-6 rounded-2xl border border-slate-800">
+      <div className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)]">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-white flex items-center gap-2">
+          <h2 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
             <FileCheck className="w-4 h-4 text-blue-400" />
             Recent Screening Audit Log
           </h2>
-          <span className="text-xs text-slate-400">{recentScreenings.length} total evaluations</span>
+          <span className="text-xs text-[var(--text-muted)]">{recentScreenings.length} total evaluations</span>
         </div>
 
         {recentScreenings.length > 0 ? (
           <div className="divide-y divide-slate-800/60 overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="text-slate-400 border-b border-slate-800">
+                <tr className="text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
                   <th className="pb-3 font-medium">Candidate</th>
                   <th className="pb-3 font-medium">Job Title</th>
                   <th className="pb-3 font-medium">Fit Score</th>
@@ -815,14 +963,14 @@ function ScreeningPageContent() {
               </thead>
               <tbody className="divide-y divide-slate-800/40">
                 {recentScreenings.map((sc) => (
-                  <tr key={sc.id} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3 text-slate-200 font-medium">
+                  <tr key={sc.id} className="hover:bg-[var(--bg-surface-elevated)]/30 transition-colors">
+                    <td className="py-3 text-[var(--text-primary)] font-medium">
                       {sc.candidate ? `${sc.candidate.firstName} ${sc.candidate.lastName}` : 'Candidate'}
                     </td>
-                    <td className="py-3 text-slate-300">{sc.job?.title || 'Job Position'}</td>
+                    <td className="py-3 text-[var(--text-secondary)]">{sc.job?.title || 'Job Position'}</td>
                     <td className="py-3">
-                      <span className="font-bold text-white">{sc.score}</span>
-                      <span className="text-slate-400 text-[10px]">/100</span>
+                      <span className="font-bold text-[var(--text-primary)]">{sc.score}</span>
+                      <span className="text-[var(--text-muted)] text-[10px]">/100</span>
                     </td>
                     <td className="py-3 text-cyan-400 font-mono">{sc.matchPercentage}%</td>
                     <td className="py-3">
@@ -838,7 +986,7 @@ function ScreeningPageContent() {
                         {sc.recommendation}
                       </span>
                     </td>
-                    <td className="py-3 text-slate-400">
+                    <td className="py-3 text-[var(--text-muted)]">
                       {new Date(sc.createdAt).toLocaleDateString()}
                     </td>
                     <td className="py-3 text-right">
@@ -863,7 +1011,7 @@ function ScreeningPageContent() {
             </table>
           </div>
         ) : (
-          <p className="text-xs text-slate-400 text-center py-6">No previous screening logs found.</p>
+          <p className="text-xs text-[var(--text-muted)] text-center py-6">No previous screening logs found.</p>
         )}
       </div>
 

@@ -21,17 +21,23 @@ export default function RootRedirectPage() {
   }, [user, isLoading, router]);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen gap-4 bg-[#090d16]">
-      <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center shadow-xl shadow-blue-500/25 animate-pulse">
-        <BrainCircuit className="w-8 h-8 text-white" />
+    <div
+      className="flex flex-col items-center justify-center min-h-screen gap-4 bg-[#050507]"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse 70% 50% at 50% 40%, rgba(28, 28, 34, 0.55) 0%, #050507 70%)',
+      }}
+    >
+      <div className="w-12 h-12 rounded-xl bg-[#101014]/75 backdrop-blur-xl border border-white/[0.10] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_28px_rgba(0,0,0,0.5)] flex items-center justify-center">
+        <BrainCircuit className="w-6 h-6 text-[#C89B3C]" strokeWidth={1.5} />
       </div>
       <div className="text-center space-y-1">
-        <h2 className="text-lg font-bold text-white tracking-tight">
-          AI Smart Recruitment <span className="text-blue-400">PRO</span>
+        <h2 className="text-lg font-semibold text-[#EDEDED] tracking-tight">
+          AI Smart Recruitment
         </h2>
-        <p className="text-xs text-slate-400">Verifying secure workspace session...</p>
+        <p className="text-xs text-[#B4B4BE]">Verifying workspace session...</p>
       </div>
-      <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mt-2" />
+      <div className="w-5 h-5 border-2 border-[#C89B3C] border-t-transparent rounded-full animate-spin mt-2" />
     </div>
   );
 }

@@ -294,6 +294,38 @@ describe('OfferService', () => {
         })
       );
     });
+
+    it('should reject generateOfferLetter and extendOffer if candidate has not been evaluated with an interview score', async () => {
+      mockPrisma.interview = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      await expect(
+        offerService.generateOfferLetter({
+          candidateId: 'cand-123',
+          jobId: 'job-101',
+          tier: 'COMPETITIVE',
+        })
+      ).rejects.toThrow(/not been evaluated by an Interviewer/i);
+
+      await expect(
+        offerService.extendOffer({
+          applicationId: 'app-555',
+          offerDetails: {
+            compensation: {
+              currency: 'USD',
+              baseSalary: 160000,
+              bonusPercentage: 10,
+              signingBonus: 15000,
+              equitySharesOrUnits: '1,000',
+              equityValue: 25000,
+            },
+            startDate: '2026-12-20',
+            expirationDate: '2026-12-30',
+          } as any,
+        })
+      ).rejects.toThrow(/not been evaluated by an Interviewer/i);
+    });
   });
 
   describe('analyzeAcceptanceRisk (5-Pillar Predictive Engine)', () => {

@@ -6,6 +6,7 @@ import prisma from '@config/prisma';
 import config from '@config/index';
 import auditService from '@services/audit.service';
 import emailService from '@services/email.service';
+import notificationService from '@services/notification.service';
 import { buildCsv, buildExecutivePdfBuffer } from '@utils/export.util';
 
 const updateRoleSchema = z.object({
@@ -948,6 +949,7 @@ export class AdminController {
         permissions: [
           'Manage all users, roles & account activation states',
           'Approve or decline HR / Recruiter / Interviewer access requests',
+          'Approve or reject candidate skill update & test retake requests',
           'Issue & revoke single-use role invitations',
           'Inspect security audit logs & system health',
           'Access organization-wide analytics & compliance controls',
@@ -955,6 +957,246 @@ export class AdminController {
       },
     ];
     res.status(200).json({ success: true, data: matrix });
+  }
+
+  async listSkillUpdateRequests(req: AuthRequest, res: Response) {
+    try {
+      const status = typeof req.query.status === 'string' ? req.query.status.toUpperCase() : 'ALL';
+      const where: any = {};
+      if (status && status !== 'ALL') {
+        where.status = status;
+      }
+
+      const requests = await prisma.skillUpdateRequest.findMany({
+        where,
+        include: {
+          candidate: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+              skills: true,
+              skillsLocked: true,
+              skillTestCompleted: true,
+              canRetakeSkillTest: true,
+              skillBadgeTier: true,
+              skillTestScore: true,
+              skillTestTakenAt: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      const formatted = requests.map((item) => {
+        let currentSkills: string[] = [];
+        let requestedSkills: string[] = [];
+        try {
+          const parsed = item.candidate?.skills ? JSON.parse(item.candidate.skills) : [];
+          if (Array.isArray(parsed)) currentSkills = parsed.map(String);
+        } catch {
+          currentSkills = [];
+        }
+        try {
+          const parsedReq = item.requestedSkills ? JSON.parse(item.requestedSkills) : [];
+          if (Array.isArray(parsedReq)) requestedSkills = parsedReq.map(String);
+        } catch {
+          requestedSkills = [];
+        }
+        return {
+          ...item,
+          requestedSkills,
+          candidate: item.candidate
+            ? {
+                ...item.candidate,
+                skills: currentSkills,
+              }
+            : null,
+        };
+      });
+
+      res.status(200).json({ success: true, data: formatted });
+    } catch (error: any) {
+      res.status(500).json({
+        success: false,
+        error: error.message || 'Failed to load skill update requests',
+      });
+    }
+  }
+
+  async approveSkillUpdateRequest(req: AuthRequest, res: Response) {
+    try {
+      const { id } = req.params;
+      const bodySchema = z.object({
+        reviewNotes: z.string().trim().max(500).optional(),
+      });
+      const parsed = bodySchema.parse(req.body || {});
+
+      const existing = await prisma.skillUpdateRequest.findUnique({
+        where: { id },
+        include: {
+          candidate: {
+            include: { linkedUser: { select: { id: true, email: true } } },
+          },
+        },
+      });
+
+      if (!existing) {
+        return res.status(404).json({ success: false, error: 'Skill update request not found' });
+      }
+      if (existing.status !== 'PENDING') {
+        return res.status(400).json({
+          success: false,
+          error: `Request is already ${existing.status.toLowerCase()}.`,
+        });
+      }
+
+      const result = await prisma.$transaction(async (tx) => {
+        const updatedRequest = await tx.skillUpdateRequest.update({
+          where: { id },
+          data: {
+            status: 'APPROVED',
+            reviewedBy: req.user?.email || 'admin',
+            reviewedAt: new Date(),
+            reviewNotes: parsed.reviewNotes || 'Approved by Admin: skills unlocked for one retake.',
+          },
+        });
+
+        const updatedCandidate = await tx.candidate.update({
+          where: { id: existing.candidateId },
+          data: {
+            skillsLocked: false,
+            canRetakeSkillTest: true,
+          },
+        });
+
+        return { updatedRequest, updatedCandidate };
+      });
+
+      if (existing.candidate?.linkedUser?.id) {
+        await notificationService
+          .createNotification({
+            userId: existing.candidate.linkedUser.id,
+            title: 'Skill Update & Test Retake Approved',
+            message:
+              'Admin approved your request. You can now update your skills once, confirm them, and retake the 60-minute verified skill test.',
+            type: 'SUCCESS',
+            link: '/dashboard/candidate',
+          })
+          .catch(() => {});
+      }
+
+      if (existing.candidate?.email) {
+        await emailService
+          .sendEmail({
+            to: existing.candidate.email,
+            subject: 'Skill Update & Retake Request Approved',
+            text: `Hello ${existing.candidate.firstName}, an Administrator has approved your request to update your skills and retake the 60-minute verified skill test.`,
+            html: `<p>Hello ${existing.candidate.firstName},</p><p>An Administrator has approved your request to update your skills and retake the 60-minute verified skill test. Visit your Candidate Dashboard to update &amp; confirm your skills before starting your retake.</p>`,
+            templateType: 'CUSTOM',
+            candidateId: existing.candidateId,
+          })
+          .catch(() => {});
+      }
+
+      await auditService.log({
+        userId: req.user?.id,
+        userEmail: req.user?.email,
+        role: req.user?.role,
+        event: 'SKILL_UPDATE_REQUEST_APPROVED',
+        endpoint: `/api/admin/skill-update-requests/${id}/approve`,
+        method: 'POST',
+        statusCode: 200,
+        reason: `Approved skill unlock & one-time retake for ${existing.candidate?.email || existing.candidateId}`,
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Approved skill update & one-time test retake.',
+        data: result,
+      });
+    } catch (error: any) {
+      res.status(400).json({
+        success: false,
+        error: error.message || 'Failed to approve skill update request',
+      });
+    }
+  }
+
+  async rejectSkillUpdateRequest(req: AuthRequest, res: Response) {
+    try {
+      const { id } = req.params;
+      const bodySchema = z.object({
+        reviewNotes: z.string().trim().max(500).optional(),
+      });
+      const parsed = bodySchema.parse(req.body || {});
+
+      const existing = await prisma.skillUpdateRequest.findUnique({
+        where: { id },
+        include: {
+          candidate: {
+            include: { linkedUser: { select: { id: true } } },
+          },
+        },
+      });
+
+      if (!existing) {
+        return res.status(404).json({ success: false, error: 'Skill update request not found' });
+      }
+      if (existing.status !== 'PENDING') {
+        return res.status(400).json({
+          success: false,
+          error: `Request is already ${existing.status.toLowerCase()}.`,
+        });
+      }
+
+      const updated = await prisma.skillUpdateRequest.update({
+        where: { id },
+        data: {
+          status: 'REJECTED',
+          reviewedBy: req.user?.email || 'admin',
+          reviewedAt: new Date(),
+          reviewNotes: parsed.reviewNotes || 'Request declined by Administrator.',
+        },
+      });
+
+      if (existing.candidate?.linkedUser?.id) {
+        await notificationService
+          .createNotification({
+            userId: existing.candidate.linkedUser.id,
+            title: 'Skill Update Request Declined',
+            message:
+              parsed.reviewNotes ||
+              'Your request to unlock confirmed skills and retake the skill test was declined.',
+            type: 'WARNING',
+            link: '/dashboard/candidate',
+          })
+          .catch(() => {});
+      }
+
+      await auditService.log({
+        userId: req.user?.id,
+        userEmail: req.user?.email,
+        role: req.user?.role,
+        event: 'SKILL_UPDATE_REQUEST_REJECTED',
+        endpoint: `/api/admin/skill-update-requests/${id}/reject`,
+        method: 'POST',
+        statusCode: 200,
+        reason: `Rejected skill update request for ${existing.candidate?.email || existing.candidateId}`,
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Skill update request declined.',
+        data: updated,
+      });
+    } catch (error: any) {
+      res.status(400).json({
+        success: false,
+        error: error.message || 'Failed to reject skill update request',
+      });
+    }
   }
 }
 

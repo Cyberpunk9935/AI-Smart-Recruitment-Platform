@@ -4,6 +4,7 @@ import authService from '@services/auth.service';
 import {
   forgotPasswordSchema,
   loginSchema,
+  optionalPhoneSchema,
   registerSchema,
   resetPasswordSchema,
   sendVerificationCodeSchema,
@@ -171,7 +172,7 @@ export class AuthController {
       const schema = z.object({
         firstName: z.string().trim().min(1, 'First name is required').max(100).optional(),
         lastName: z.string().trim().min(1, 'Last name is required').max(100).optional(),
-        phone: z.string().trim().max(40).nullable().optional(),
+        phone: optionalPhoneSchema.nullable(),
         company: z.string().trim().max(150).nullable().optional(),
       });
 

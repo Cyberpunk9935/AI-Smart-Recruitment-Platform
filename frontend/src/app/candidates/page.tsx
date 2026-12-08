@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
+  ArrowLeft,
   Users,
   Search,
   Filter,
@@ -24,7 +25,14 @@ import {
   DollarSign,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import SkillTierBadge from '@/components/candidate/SkillTierBadge';
 import { normalizeSkills } from '@/lib/formatters';
+import {
+  EMAIL_MAX_LENGTH,
+  PHONE_RAW_MAX_LENGTH,
+  sanitizeEmailInput,
+  sanitizeInternationalPhone,
+} from '@/lib/validation';
 import { Candidate, Job, ResumeUploadResponse, EmailTemplateType } from '@/types';
 import ResumeDropzone from '@/components/ResumeDropzone';
 import CandidateComparisonModal from '@/components/CandidateComparisonModal';
@@ -40,7 +48,7 @@ export default function CandidatesPage() {
       <AppShell>
         <Suspense
           fallback={
-            <div className="py-16 text-center text-xs text-slate-400">
+            <div className="py-16 text-center text-xs text-[var(--text-muted)]">
               Loading Candidate Directory...
             </div>
           }
@@ -260,44 +268,44 @@ function CandidatesPageContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-            <Users className="w-6 h-6 text-blue-400" />
-            Candidate Talent Pool
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] flex items-center gap-2.5">
+            <Users className="w-5 h-5 text-[var(--accent-text)]" strokeWidth={1.5} />
+            Candidate pool
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Manage applicants, inspect AI-parsed resumes, and compare candidates across job requisitions.
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
+            Manage applicants, inspect parsed resumes, and compare candidates across requisitions.
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {filteredCandidates.length >= 2 && (
             <button
               onClick={handleSelectAllFiltered}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs font-medium border border-[var(--border-subtle)] transition-colors"
             >
-              <CheckSquare className="w-3.5 h-3.5 text-indigo-400" />
-              Select Top Candidates
+              <CheckSquare className="w-3.5 h-3.5 text-[var(--accent-text)]" strokeWidth={1.5} />
+              Select top candidates
             </button>
           )}
           <button
             onClick={() => setShowUploadModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white text-xs font-semibold shadow-lg shadow-indigo-500/25 transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors"
           >
-            <UploadCloud className="w-4 h-4" />
-            Upload Resume (AI Parse)
+            <UploadCloud className="w-4 h-4" strokeWidth={1.5} />
+            Upload resume
           </button>
           <Link
             href="/screening"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs font-medium border border-[var(--border-subtle)] transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-            Screen Candidates
+            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-text)]" strokeWidth={1.5} />
+            Screen candidates
           </Link>
           <button
             onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs font-medium border border-[var(--border-subtle)] transition-colors"
           >
-            <Plus className="w-3.5 h-3.5" />
-            Add Manually
+            <Plus className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />
+            Add manually
           </button>
         </div>
       </div>
@@ -316,20 +324,20 @@ function CandidatesPageContent() {
       )}
 
       {/* Search & Filter Toolbar */}
-      <div className="glass-panel p-4 rounded-xl border border-slate-800 flex flex-col md:flex-row gap-3 items-center justify-between">
+      <div className="glass-panel p-4 rounded-xl border border-[var(--border-subtle)] flex flex-col md:flex-row gap-3 items-center justify-between">
         <div className="relative w-full md:w-96">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search candidates by name, email, role, or skills..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-slate-900/80 border border-slate-700/80 rounded-lg pl-10 pr-4 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors"
+            className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg pl-10 pr-4 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-blue-500 transition-colors"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-          <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <Filter className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
           {['ALL', 'NEW', 'REVIEWED', 'SCREENING', 'INTERVIEWING', 'OFFERED', 'HIRED', 'REJECTED'].map((st) => (
             <button
               key={st}
@@ -337,7 +345,7 @@ function CandidatesPageContent() {
               className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
                 statusFilter === st
                   ? 'bg-blue-600 text-white shadow-sm'
-                  : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                  : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)]'
               }`}
             >
               {st}
@@ -349,29 +357,29 @@ function CandidatesPageContent() {
       {/* Candidate Grid */}
       {loading ? (
         <div className="flex flex-col items-center justify-center min-h-[40vh] gap-3">
-          <div className="w-8 h-8 border-3 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-xs text-slate-400">Loading candidates from database...</p>
+          <div className="w-7 h-7 border-2 border-[var(--accent-bg)] border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-xs text-[var(--text-muted)]">Loading candidates...</p>
         </div>
       ) : filteredCandidates.length === 0 ? (
-        <div className="glass-panel p-12 rounded-2xl border border-slate-800 text-center flex flex-col items-center justify-center">
-          <Users className="w-12 h-12 text-slate-400 mb-3" />
-          <h3 className="text-base font-semibold text-white">No candidates found</h3>
-          <p className="text-xs text-slate-400 mt-1 max-w-sm">
-            Upload PDF/DOCX resumes for instant parsing or manually add new candidate profiles.
+        <div className="bg-[var(--bg-surface)] p-12 rounded-xl border border-[var(--border-subtle)] text-center flex flex-col items-center justify-center">
+          <Users className="w-10 h-10 text-[var(--text-muted)] mb-3" strokeWidth={1.5} />
+          <h3 className="text-base font-medium text-[var(--text-primary)]">No candidates found</h3>
+          <p className="text-xs text-[var(--text-muted)] mt-1 max-w-sm">
+            Upload PDF or DOCX resumes for parsing, or manually add new candidate profiles.
           </p>
           <div className="flex items-center gap-3 mt-5">
             <button
               onClick={() => setShowUploadModal(true)}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white text-xs font-medium transition-all shadow-md shadow-indigo-500/20 flex items-center gap-1.5"
+              className="px-4 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors flex items-center gap-1.5"
             >
-              <UploadCloud className="w-4 h-4" />
-              Upload Resume (AI Parse)
+              <UploadCloud className="w-4 h-4" strokeWidth={1.5} />
+              Upload resume
             </button>
             <button
               onClick={() => setShowAddModal(true)}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+              className="px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs font-medium border border-[var(--border-subtle)] transition-colors"
             >
-              Add Manually
+              Add manually
             </button>
           </div>
         </div>
@@ -383,10 +391,10 @@ function CandidatesPageContent() {
             return (
               <div
                 key={cand.id}
-                className={`glass-card p-5 rounded-2xl border transition-all flex flex-col justify-between group relative overflow-hidden ${
+                className={`p-5 rounded-xl border transition-colors flex flex-col justify-between group relative overflow-hidden ${
                   isSelected
-                    ? 'border-indigo-500/80 bg-indigo-950/20 shadow-indigo-950/40 shadow-lg ring-1 ring-indigo-500/40'
-                    : 'border-slate-800/80 hover:border-slate-700 bg-slate-900/60'
+                    ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] ring-1 ring-[var(--accent-border)]'
+                    : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-surface)]'
                 }`}
               >
                 {/* Selection Checkbox Overlay */}
@@ -394,10 +402,10 @@ function CandidatesPageContent() {
                   type="button"
                   onClick={() => toggleCandidateSelection(cand.id)}
                   aria-label={isSelected ? 'Deselect candidate' : 'Select candidate for comparison'}
-                  className={`absolute top-4 right-4 p-1.5 rounded-lg border transition-all z-10 flex items-center gap-1.5 text-xs font-medium ${
+                  className={`absolute top-4 right-4 p-1.5 rounded-lg border transition-colors z-10 flex items-center gap-1.5 text-xs font-medium ${
                     isSelected
-                      ? 'bg-indigo-600 text-white border-indigo-400 shadow-md shadow-indigo-600/40'
-                      : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-white hover:bg-slate-700'
+                      ? 'bg-[var(--accent-bg)] text-white border-[var(--accent-bg)]'
+                      : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)]'
                   }`}
                 >
                   {isSelected ? (
@@ -416,17 +424,17 @@ function CandidatesPageContent() {
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-3 pr-20">
                     <div>
-                      <h3 className="text-base font-semibold text-white group-hover:text-blue-400 transition-colors">
+                      <h3 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-blue-400 transition-colors">
                         {cand.firstName} {cand.lastName}
                       </h3>
-                      <p className="text-xs text-slate-400 font-medium">
+                      <p className="text-xs text-[var(--text-muted)] font-medium">
                         {cand.notes || `${cand.experience} yrs experience`} • {cand.location || 'Remote'}
                       </p>
                     </div>
                   </div>
 
-                  {/* Status Badge */}
-                  <div className="mb-3">
+                  {/* Status Badge & Interview Evaluation Score */}
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
                         cand.status === 'HIRED'
@@ -442,27 +450,41 @@ function CandidatesPageContent() {
                     >
                       {cand.status}
                     </span>
+                    {cand.isEvaluated && typeof cand.evaluationScore === 'number' && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                        Eval: {cand.evaluationScore}/10
+                      </span>
+                    )}
                   </div>
 
                   {/* Info Pills */}
-                  <div className="space-y-1.5 text-xs text-slate-400 mb-4">
+                  <div className="space-y-1.5 text-xs text-[var(--text-muted)] mb-4">
                     <div className="flex items-center gap-2 truncate">
-                      <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <Mail className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                       <span className="truncate">{cand.email}</span>
                     </div>
                     {cand.location && (
                       <div className="flex items-center gap-2">
-                        <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <MapPin className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                         <span>{cand.location}</span>
                       </div>
                     )}
                     <div className="flex items-center gap-2">
-                      <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <Briefcase className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                       <span>{cand.experience ?? 0} years experience</span>
                     </div>
                   </div>
 
                   {/* Skills Badges */}
+                  {(cand.skillBadgeTier || cand.skillTestCompleted) && (
+                    <div className="mb-2.5">
+                      <SkillTierBadge
+                        tier={cand.skillBadgeTier}
+                        score={cand.skillTestScore}
+                        size="sm"
+                      />
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-1.5 mb-4">
                     {(() => {
                       const skillsArray = normalizeSkills(cand.skills);
@@ -471,13 +493,13 @@ function CandidatesPageContent() {
                           {skillsArray.slice(0, 5).map((skill: string, idx: number) => (
                             <span
                               key={idx}
-                              className="text-[11px] px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/60"
+                              className="text-[11px] px-2 py-0.5 rounded-md bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
                             >
                               {skill}
                             </span>
                           ))}
                           {skillsArray.length > 5 && (
-                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-slate-800/70 text-slate-300 border border-slate-700/60">
+                            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                               +{skillsArray.length - 5}
                             </span>
                           )}
@@ -488,13 +510,13 @@ function CandidatesPageContent() {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="pt-3 border-t border-slate-800/60 flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => openCandidateProfile(cand)}
-                    className="flex items-center gap-1 text-xs text-slate-400 hover:text-white transition-colors"
+                    className="flex items-center gap-1 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                   >
-                    <FileText className="w-3.5 h-3.5 text-slate-400" />
+                    <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                     Profile
                   </button>
                   <div className="flex items-center gap-2">
@@ -513,23 +535,25 @@ function CandidatesPageContent() {
                       <Mail className="w-3 h-3 text-indigo-400" />
                       Email
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const firstApp = cand.applications?.[0];
-                        setOfferTarget({
-                          candidateId: cand.id,
-                          candidateName: `${cand.firstName} ${cand.lastName}`,
-                          jobId: firstApp?.jobId,
-                          applicationId: firstApp?.id,
-                        });
-                      }}
-                      className="flex items-center gap-1 text-[11px] font-medium text-emerald-400 hover:text-emerald-300 transition-colors px-2 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30"
-                      title="Calculate compensation benchmark and generate offer letter"
-                    >
-                      <DollarSign className="w-3 h-3 text-emerald-400" />
-                      Offer
-                    </button>
+                    {cand.isEvaluated && typeof cand.evaluationScore === 'number' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const firstApp = cand.applications?.[0];
+                          setOfferTarget({
+                            candidateId: cand.id,
+                            candidateName: `${cand.firstName} ${cand.lastName}`,
+                            jobId: firstApp?.jobId,
+                            applicationId: firstApp?.id,
+                          });
+                        }}
+                        className="flex items-center gap-1 text-[11px] font-medium text-emerald-400 hover:text-emerald-300 transition-colors px-2 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30"
+                        title={`Interview evaluated (${cand.evaluationScore}/10) — generate offer letter`}
+                      >
+                        <DollarSign className="w-3 h-3 text-emerald-400" />
+                        Offer · {cand.evaluationScore}/10
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -561,19 +585,19 @@ function CandidatesPageContent() {
 
       {/* Floating Bottom Comparison Action Bar */}
       {selectedCandidateIds.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-full max-w-2xl px-4 animate-slideUp">
-          <div className="p-3.5 rounded-2xl bg-slate-900/95 border border-indigo-500/40 backdrop-blur-xl shadow-2xl shadow-indigo-950/60 flex items-center justify-between gap-3">
+        <div className="fixed bottom-6 left-1/2 md:left-[calc(50%+8rem)] -translate-x-1/2 z-40 w-full max-w-2xl px-4 animate-slideUp">
+          <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--accent-border)] flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold text-sm">
-                <Layers className="w-4 h-4" />
+              <div className="w-9 h-9 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-text)] font-medium text-sm">
+                <Layers className="w-4 h-4" strokeWidth={1.5} />
               </div>
               <div>
-                <span className="text-sm font-bold text-white block leading-tight">
-                  {selectedCandidateIds.length} {selectedCandidateIds.length === 1 ? 'Candidate' : 'Candidates'} Selected
+                <span className="text-sm font-medium text-[var(--text-primary)] block leading-tight font-mono tabular-nums">
+                  {selectedCandidateIds.length} {selectedCandidateIds.length === 1 ? 'candidate' : 'candidates'} selected
                 </span>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-[var(--text-muted)]">
                   {selectedCandidateIds.length >= 2
-                    ? 'Ready for side-by-side matrix evaluation'
+                    ? 'Ready for side-by-side comparison'
                     : 'Select at least 1 more candidate (up to 5) to compare'}
                 </span>
               </div>
@@ -582,22 +606,22 @@ function CandidatesPageContent() {
             <div className="flex items-center gap-2">
               <button
                 onClick={clearSelection}
-                className="px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+                className="px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               >
                 Clear
               </button>
               <button
                 disabled={selectedCandidateIds.length < 2}
                 onClick={() => setShowComparisonModal(true)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-lg ${
+                className={`px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-2 transition-colors ${
                   selectedCandidateIds.length >= 2
-                    ? 'bg-gradient-to-r from-indigo-600 via-purple-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white shadow-indigo-500/30 cursor-pointer'
-                    : 'bg-slate-800 text-slate-400 border border-slate-700/60 cursor-not-allowed'
+                    ? 'bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white cursor-pointer'
+                    : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)] cursor-not-allowed'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                Compare with AI Matrix
-                <ArrowRight className="w-3.5 h-3.5" />
+                <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Compare matrix
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
             </div>
           </div>
@@ -606,52 +630,79 @@ function CandidatesPageContent() {
 
       {/* Candidate Detail / Resume Modal Drawer */}
       {selectedCandidate && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="glass-panel w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-6 relative my-8">
-            <button
-              onClick={() => setSelectedCandidate(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="flex items-start gap-4 mb-5">
-              <div className="w-12 h-12 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-lg">
-                {selectedCandidate.firstName[0]}
-                {selectedCandidate.lastName[0]}
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-white">
-                  {selectedCandidate.firstName} {selectedCandidate.lastName}
-                </h2>
-                <p className="text-xs text-slate-400">
-                  {selectedCandidate.experience ?? 0} Yrs Experience • {selectedCandidate.location || 'Remote'}
-                </p>
-              </div>
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setSelectedCandidate(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[88vh] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl flex flex-col overflow-hidden"
+          >
+            <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-between gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSelectedCandidate(null)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Back
+              </button>
+              <button
+                onClick={() => setSelectedCandidate(null)}
+                aria-label="Close candidate details"
+                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+              >
+                <X className="w-5 h-5" strokeWidth={1.5} />
+              </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 mb-5 text-xs">
+            <div className="p-6 overflow-y-auto flex-1">
+              <div className="flex items-start gap-4 mb-5">
+                <div className="w-12 h-12 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-text)] font-semibold text-lg">
+                  {selectedCandidate.firstName[0]}
+                  {selectedCandidate.lastName[0]}
+                </div>
+                <div>
+                  <h2 className="text-xl font-semibold text-[var(--text-primary)]">
+                    {selectedCandidate.firstName} {selectedCandidate.lastName}
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    {selectedCandidate.experience ?? 0} yrs experience · {selectedCandidate.location || 'Remote'}
+                  </p>
+                </div>
+              </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] mb-5 text-xs">
               <div>
-                <span className="text-slate-400 block text-[10px] uppercase">Email</span>
-                <span className="text-slate-200 truncate block">{selectedCandidate.email}</span>
+                <span className="text-[var(--text-muted)] block text-[10px] uppercase">Email</span>
+                <span className="text-[var(--text-primary)] truncate block">{selectedCandidate.email}</span>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px] uppercase">Phone</span>
-                <span className="text-slate-200">{selectedCandidate.phone || 'N/A'}</span>
+                <span className="text-[var(--text-muted)] block text-[10px] uppercase">Phone</span>
+                <span className="text-[var(--text-primary)]">{selectedCandidate.phone || 'N/A'}</span>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px] uppercase">Experience</span>
-                <span className="text-slate-200">{selectedCandidate.experience ?? 0} Yrs</span>
+                <span className="text-[var(--text-muted)] block text-[10px] uppercase">Experience</span>
+                <span className="text-[var(--text-primary)]">{selectedCandidate.experience ?? 0} Yrs</span>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px] uppercase">Status</span>
+                <span className="text-[var(--text-muted)] block text-[10px] uppercase">Status</span>
                 <span className="text-blue-400 font-semibold">{selectedCandidate.status}</span>
               </div>
             </div>
 
             {/* Skills */}
             <div className="mb-5">
-              <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Verified Skills</h4>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h4 className="text-xs font-medium text-[var(--text-secondary)]">Verified skills</h4>
+                {(selectedCandidate.skillBadgeTier || selectedCandidate.skillTestCompleted) && (
+                  <SkillTierBadge
+                    tier={selectedCandidate.skillBadgeTier}
+                    score={selectedCandidate.skillTestScore}
+                    size="sm"
+                  />
+                )}
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {(() => {
                   const candSkills = normalizeSkills(selectedCandidate.skills);
@@ -659,13 +710,13 @@ function CandidatesPageContent() {
                     candSkills.map((skill, idx) => (
                       <span
                         key={idx}
-                        className="text-xs px-2.5 py-1 rounded-md bg-blue-500/10 text-blue-300 border border-blue-500/20"
+                        className="text-xs px-2.5 py-1 rounded-md bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
                       >
                         {skill}
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs text-slate-400">No skills recorded yet.</span>
+                    <span className="text-xs text-[var(--text-muted)]">No skills recorded yet.</span>
                   );
                 })()}
               </div>
@@ -674,19 +725,19 @@ function CandidatesPageContent() {
             {/* Applications History */}
             {selectedCandidate.applications && selectedCandidate.applications.length > 0 && (
               <div className="mb-5">
-                <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                <h4 className="text-xs font-medium text-[var(--text-secondary)] mb-2">
                   Applications ({selectedCandidate.applications.length})
                 </h4>
                 <div className="space-y-1.5 max-h-36 overflow-y-auto">
                   {selectedCandidate.applications.map((app) => (
                     <div
                       key={app.id}
-                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-950/60 border border-slate-800 text-xs"
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--bg-chrome)] border border-[var(--border-subtle)] text-xs"
                     >
-                      <span className="text-slate-200 font-medium truncate">
+                      <span className="text-[var(--text-primary)] font-medium truncate">
                         {app.job?.title || 'Job Opening'}
                       </span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 shrink-0">
+                      <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] shrink-0">
                         {app.status}
                       </span>
                     </div>
@@ -697,16 +748,16 @@ function CandidatesPageContent() {
 
             {/* Resume Text */}
             <div className="mb-6">
-              <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Resume Extract</h4>
-              <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 max-h-56 overflow-y-auto text-xs text-slate-300 font-mono leading-relaxed whitespace-pre-wrap">
+              <h4 className="text-xs font-medium text-[var(--text-secondary)] mb-2">Resume extract</h4>
+              <div className="p-4 rounded-xl bg-[var(--bg-chrome)] border border-[var(--border-subtle)] max-h-56 overflow-y-auto text-xs text-[var(--text-secondary)] font-mono leading-relaxed whitespace-pre-wrap">
                 {selectedCandidate.resumeText || 'No plain resume text stored for this candidate.'}
               </div>
             </div>
 
             {/* Quick Actions */}
-            <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-700/60 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="text-xs text-slate-300">
-                <span>Actions:</span>
+            <div className="p-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="text-xs text-[var(--text-secondary)]">
+                <span>Actions</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -719,28 +770,32 @@ function CandidatesPageContent() {
                       initialTemplate: 'CUSTOM',
                     });
                   }}
-                  className="px-3.5 py-2 rounded-lg bg-indigo-600/90 hover:bg-indigo-600 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-md shadow-indigo-500/20"
+                  className="px-3.5 py-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-medium transition-colors flex items-center gap-1.5"
                 >
-                  <Mail className="w-3.5 h-3.5" />
-                  Email Candidate
+                  <Mail className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />
+                  Email candidate
                 </button>
-                <button
-                  onClick={() => {
-                    const cand = selectedCandidate;
-                    const firstApp = cand.applications?.[0];
-                    setSelectedCandidate(null);
-                    setOfferTarget({
-                      candidateId: cand.id,
-                      candidateName: `${cand.firstName} ${cand.lastName}`,
-                      jobId: firstApp?.jobId,
-                      applicationId: firstApp?.id,
-                    });
-                  }}
-                  className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-md shadow-emerald-500/20"
-                >
-                  <DollarSign className="w-3.5 h-3.5" />
-                  Generate Offer
-                </button>
+                {(selectedCandidate.isEvaluated ||
+                  (selectedCandidate.interviews &&
+                    selectedCandidate.interviews.some((iv) => typeof iv.feedbackScore === 'number'))) && (
+                  <button
+                    onClick={() => {
+                      const cand = selectedCandidate;
+                      const firstApp = cand.applications?.[0];
+                      setSelectedCandidate(null);
+                      setOfferTarget({
+                        candidateId: cand.id,
+                        candidateName: `${cand.firstName} ${cand.lastName}`,
+                        jobId: firstApp?.jobId,
+                        applicationId: firstApp?.id,
+                      });
+                    }}
+                    className="px-3.5 py-2 rounded-lg bg-[var(--success-bg)] hover:bg-[var(--accent-bg)]/25 border border-[var(--success-border)] text-[var(--success-text)] text-xs font-medium transition-colors flex items-center gap-1.5"
+                  >
+                    <DollarSign className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    Generate offer ({selectedCandidate.evaluationScore ?? selectedCandidate.interviews?.find((iv) => typeof iv.feedbackScore === 'number')?.feedbackScore}/10)
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     const cand = selectedCandidate;
@@ -751,24 +806,35 @@ function CandidatesPageContent() {
                       jobId: jobs[0]?.id,
                     });
                   }}
-                  className="px-3.5 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-md shadow-purple-500/20"
+                  className="px-3.5 py-2 rounded-lg bg-[var(--accent-soft)] hover:bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-text)] text-xs font-medium transition-colors flex items-center gap-1.5"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Generate AI Playbook
+                  <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Interview playbook
                 </button>
                 <button
                   onClick={() => {
                     toggleCandidateSelection(selectedCandidate.id);
                     setSelectedCandidate(null);
                   }}
-                  className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors flex items-center gap-1.5"
                 >
-                  <Layers className="w-3.5 h-3.5" />
+                  <Layers className="w-3.5 h-3.5" strokeWidth={1.5} />
                   {selectedCandidateIds.includes(selectedCandidate.id)
-                    ? 'Remove from Comparison'
-                    : 'Add to Comparison Matrix'}
+                    ? 'Remove from comparison'
+                    : 'Add to comparison'}
                 </button>
               </div>
+            </div>
+            </div>
+            <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setSelectedCandidate(null)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Back to candidates
+              </button>
             </div>
           </div>
         </div>
@@ -776,123 +842,146 @@ function CandidatesPageContent() {
 
       {/* Add Candidate Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="glass-panel w-full max-w-xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-6 relative my-8">
-            <button
-              type="button"
-              onClick={closeAddModal}
-              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={closeAddModal}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl max-h-[88vh] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl flex flex-col overflow-hidden"
+          >
+            <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={closeAddModal}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors shrink-0"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Back
+                </button>
+                <h2 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2 truncate">
+                  <Plus className="w-4 h-4 text-[var(--accent-text)] shrink-0" strokeWidth={1.5} />
+                  Add candidate
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={closeAddModal}
+                aria-label="Close add candidate modal"
+                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors shrink-0"
+              >
+                <X className="w-5 h-5" strokeWidth={1.5} />
+              </button>
+            </div>
 
-            <h2 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
-              <Plus className="w-5 h-5 text-blue-400" />
-              Add Candidate to Talent Pool
-            </h2>
-            <p className="text-xs text-slate-400 mb-4">
-              Enter candidate details and paste their resume text to enable automatic AI parsing and matching.
+            <div className="p-6 overflow-y-auto flex-1">
+            <p className="text-xs text-[var(--text-muted)] mb-4">
+              Enter candidate details and paste their resume text to enable automatic parsing and matching.
             </p>
 
             <form onSubmit={handleCreateCandidate} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">First Name *</label>
+                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">First Name *</label>
                   <input
                     type="text"
                     required
                     value={formData.firstName}
                     onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                     placeholder="e.g. Jordan"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Last Name *</label>
+                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Last Name *</label>
                   <input
                     type="text"
                     required
                     value={formData.lastName}
                     onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
                     placeholder="e.g. Miller"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Email *</label>
+                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Email *</label>
                   <input
                     type="email"
+                    maxLength={EMAIL_MAX_LENGTH}
                     required
                     value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, email: sanitizeEmailInput(e.target.value) })}
                     placeholder="jordan.miller@example.com"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Phone</label>
+                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Phone</label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="tel"
+                    maxLength={PHONE_RAW_MAX_LENGTH}
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, phone: sanitizeInternationalPhone(e.target.value) })}
                     placeholder="+1 (555) 345-6789"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Experience (Years)</label>
+                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Experience (Years)</label>
                   <input
                     type="number"
                     min="0"
                     max="40"
                     value={formData.experience}
                     onChange={(e) => setFormData({ ...formData, experience: Number(e.target.value) })}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Current Role</label>
+                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Current Role</label>
                   <input
                     type="text"
                     value={formData.currentTitle}
                     onChange={(e) => setFormData({ ...formData, currentTitle: e.target.value })}
                     placeholder="Full Stack Engineer"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Location</label>
+                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Location</label>
                   <input
                     type="text"
                     value={formData.location}
                     onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                     placeholder="Austin, TX"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Skills (comma separated) *</label>
+                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Skills (comma separated) *</label>
                 <input
                   type="text"
                   required
                   value={formData.skills}
                   onChange={(e) => setFormData({ ...formData, skills: e.target.value })}
                   placeholder="React, TypeScript, Node.js, Next.js, PostgreSQL, Docker"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-blue-500"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-medium text-slate-300">Resume Plain Text / Summary</label>
+                  <label className="block text-xs font-medium text-[var(--text-secondary)]">Resume Plain Text / Summary</label>
                   <button
                     type="button"
                     onClick={() =>
@@ -911,27 +1000,29 @@ function CandidatesPageContent() {
                   value={formData.resumeText}
                   onChange={(e) => setFormData({ ...formData, resumeText: e.target.value })}
                   placeholder="Paste resume content here for deep lexical matching and keyword extraction..."
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 font-mono"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg p-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-blue-500 font-mono"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition-colors"
+                  onClick={closeAddModal}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-medium transition-colors"
                 >
-                  Cancel
+                  <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Back
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition-colors flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors flex items-center gap-1.5"
                 >
-                  {submitting ? 'Creating...' : 'Save Candidate'}
+                  {submitting ? 'Creating...' : 'Save candidate'}
                 </button>
               </div>
             </form>
+            </div>
           </div>
         </div>
       )}

@@ -245,9 +245,12 @@ export class ScreeningService {
     return results;
   }
 
-  async getScreeningsByJob(jobId: string) {
+  async getScreeningsByJob(jobId: string, candidateIds?: string[]) {
     const screenings = await prisma.screeningResult.findMany({
-      where: { jobId },
+      where: {
+        jobId,
+        ...(candidateIds ? { candidateId: { in: candidateIds } } : {}),
+      },
       orderBy: { score: 'desc' },
       include: {
         candidate: {
@@ -289,8 +292,9 @@ export class ScreeningService {
     return screenings.map(formatScreeningResult);
   }
 
-  async getAllScreenings() {
+  async getAllScreenings(candidateIds?: string[]) {
     const screenings = await prisma.screeningResult.findMany({
+      where: candidateIds ? { candidateId: { in: candidateIds } } : undefined,
       orderBy: { createdAt: 'desc' },
       take: 50,
       include: {
@@ -372,6 +376,28 @@ export class ScreeningService {
       expYears: number;
     }> = [];
 
+    const evaluatedInterviews = await ((prisma as any).interview?.findMany?.({
+      where: {
+        candidateId: { in: candidateIds },
+        feedbackScore: { not: null },
+      },
+      orderBy: { updatedAt: 'desc' },
+      select: {
+        candidateId: true,
+        feedbackScore: true,
+        recommendation: true,
+      },
+    }) ?? Promise.resolve([]));
+    const evalMap = new Map<string, { score: number; recommendation?: string | null }>();
+    for (const iv of evaluatedInterviews || []) {
+      if (iv?.candidateId && !evalMap.has(iv.candidateId) && typeof iv.feedbackScore === 'number') {
+        evalMap.set(iv.candidateId, {
+          score: Number(iv.feedbackScore),
+          recommendation: iv.recommendation || null,
+        });
+      }
+    }
+
     for (const cId of candidateIds) {
       const candidate = await prisma.candidate.findUnique({
         where: { id: cId },
@@ -382,9 +408,15 @@ export class ScreeningService {
       const candidateSkills = parseJSONSafely(candidate.skills);
       const skillsMatched = screening?.skillsMatched || [];
       const skillsMissing = screening?.skillsMissing || [];
+      const evalMeta = evalMap.get(cId) || null;
 
       candidateEntries.push({
-        candidate,
+        candidate: {
+          ...candidate,
+          isEvaluated: Boolean(evalMeta),
+          evaluationScore: evalMeta ? evalMeta.score : null,
+          evaluationRecommendation: evalMeta?.recommendation || null,
+        },
         screening,
         candidateSkills,
         skillsMatched,
@@ -449,6 +481,9 @@ export class ScreeningService {
           skills: entry.candidateSkills,
           status: entry.candidate.status,
           score: entry.candidate.score,
+          isEvaluated: Boolean(entry.candidate.isEvaluated),
+          evaluationScore: entry.candidate.evaluationScore ?? null,
+          evaluationRecommendation: entry.candidate.evaluationRecommendation ?? null,
         },
         screening: entry.screening,
         score: entry.screening.score || 0,

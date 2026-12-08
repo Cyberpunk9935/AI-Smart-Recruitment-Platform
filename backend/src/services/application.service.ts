@@ -25,11 +25,36 @@ export interface ApplicationFilterParams {
 function parseCandidateSkills(app: any) {
   if (!app) return null;
   const candidate = app.candidate;
+  const interviewsList = Array.isArray(app.interviews) ? app.interviews : [];
+  const evaluatedInterview = interviewsList.find(
+    (iv: any) => typeof iv?.feedbackScore === 'number'
+  );
+  const completedAssessments = Array.isArray(candidate?.assessments) ? candidate.assessments : [];
+  const jobAssessments = completedAssessments.filter((a: any) => a?.jobId === app.jobId);
+  const matchingAssessment =
+    jobAssessments.find((a: any) => Math.round(a?.scorePercentage ?? 0) >= 60) ||
+    completedAssessments.find((a: any) => Math.round(a?.scorePercentage ?? 0) >= 60) ||
+    jobAssessments[0] ||
+    completedAssessments[0] ||
+    null;
+  const preInterviewScore =
+    typeof matchingAssessment?.scorePercentage === 'number'
+      ? Math.round(matchingAssessment.scorePercentage)
+      : null;
+  const preInterviewEligible = preInterviewScore !== null ? preInterviewScore >= 60 : null;
   return {
     ...app,
+    isEvaluated: Boolean(evaluatedInterview),
+    evaluationScore: evaluatedInterview ? Number(evaluatedInterview.feedbackScore) : null,
+    evaluationRecommendation: evaluatedInterview?.recommendation || null,
+    preInterviewScore,
+    preInterviewEligible,
     candidate: candidate
       ? {
           ...candidate,
+          isEvaluated: Boolean(evaluatedInterview),
+          evaluationScore: evaluatedInterview ? Number(evaluatedInterview.feedbackScore) : null,
+          evaluationRecommendation: evaluatedInterview?.recommendation || null,
           skills: candidate.skills
             ? typeof candidate.skills === 'string'
               ? JSON.parse(candidate.skills)
@@ -175,6 +200,19 @@ export class ApplicationService {
               experience: true,
               score: true,
               status: true,
+              assessments: {
+                where: { status: 'COMPLETED' },
+                orderBy: [{ scorePercentage: 'desc' }, { completedAt: 'desc' }],
+                take: 10,
+                select: {
+                  id: true,
+                  jobId: true,
+                  scorePercentage: true,
+                  correctCount: true,
+                  totalQuestions: true,
+                  status: true,
+                },
+              },
             },
           },
           job: {
@@ -185,6 +223,16 @@ export class ApplicationService {
               level: true,
               location: true,
               status: true,
+            },
+          },
+          interviews: {
+            orderBy: { scheduledDate: 'desc' },
+            select: {
+              id: true,
+              status: true,
+              feedbackScore: true,
+              recommendation: true,
+              updatedAt: true,
             },
           },
           _count: {

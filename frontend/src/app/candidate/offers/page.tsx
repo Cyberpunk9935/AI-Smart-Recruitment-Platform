@@ -33,19 +33,19 @@ export default function CandidateOffersPage() {
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 uppercase font-semibold">
                 Employment Offers
               </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white mt-1">
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
                 Official Job Offers
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 View offers extended to your applications and access e-signature portals.
               </p>
             </div>
           </div>
 
           {loading ? (
-            <p className="py-10 text-center text-xs text-slate-400">Checking offers...</p>
+            <p className="py-10 text-center text-xs text-[var(--text-muted)]">Checking offers...</p>
           ) : offerApps.length === 0 ? (
-            <div className="glass-panel p-10 rounded-2xl border border-slate-800 text-center text-xs text-slate-400 space-y-2">
+            <div className="glass-panel p-10 rounded-2xl border border-[var(--border-subtle)] text-center text-xs text-[var(--text-muted)] space-y-2">
               <Award className="w-9 h-9 text-slate-500 mx-auto" />
               <p>No official job offers have been extended yet.</p>
               <Link href="/candidate/applications" className="text-blue-400 hover:underline inline-block">
@@ -57,14 +57,14 @@ export default function CandidateOffersPage() {
               {offerApps.map((app) => (
                 <div
                   key={app.id}
-                  className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-3"
+                  className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)] space-y-3"
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-base font-bold text-white">
+                      <h2 className="text-base font-bold text-[var(--text-primary)]">
                         {app.job?.title || 'Employment Offer'}
                       </h2>
-                      <p className="text-slate-400">{app.job?.department}</p>
+                      <p className="text-[var(--text-muted)]">{app.job?.department}</p>
                     </div>
                     <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5" />
@@ -72,7 +72,7 @@ export default function CandidateOffersPage() {
                     </span>
                   </div>
                   {app.notes && (
-                    <p className="text-slate-300 bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex items-start gap-2">
+                    <p className="text-[var(--text-secondary)] bg-[var(--bg-input)] p-3 rounded-xl border border-[var(--border-subtle)] flex items-start gap-2">
                       <FileText className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                       <span>{app.notes}</span>
                     </p>

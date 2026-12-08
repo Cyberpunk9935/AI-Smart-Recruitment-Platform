@@ -22,6 +22,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useParams } from 'next/navigation';
+import { motion } from 'motion/react';
 
 interface OfferPortalData {
   applicationId: string;
@@ -243,18 +244,72 @@ export default function OfferAcceptancePage() {
   }
 
   if (submitted) {
+    const accepted = action === 'ACCEPT';
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
-        <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full text-center">
-          <CheckCircle2 className="w-16 h-16 text-green-600 mx-auto mb-4" />
+        <motion.div
+          initial={{ opacity: 0, scale: 0.94, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          className="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full text-center border border-slate-200/80"
+        >
+          <div className="relative w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+            {accepted ? (
+              <>
+                {[0, 45, 90, 135, 180, 225, 270, 315].map((deg, idx) => (
+                  <motion.span
+                    key={deg}
+                    aria-hidden="true"
+                    initial={{ scale: 0, opacity: 0.9, x: 0, y: 0 }}
+                    animate={{
+                      scale: [0, 1.15, 0.7],
+                      opacity: [0.95, 0.85, 0],
+                      x: Math.cos((deg * Math.PI) / 180) * 34,
+                      y: Math.sin((deg * Math.PI) / 180) * 34,
+                    }}
+                    transition={{ duration: 0.9, delay: 0.25 + idx * 0.02, ease: 'easeOut' }}
+                    className={`absolute w-1.5 h-1.5 rounded-full ${
+                      idx % 2 === 0 ? 'bg-emerald-500' : 'bg-amber-400'
+                    }`}
+                  />
+                ))}
+                <svg viewBox="0 0 64 64" className="w-16 h-16 relative z-10">
+                  <motion.circle
+                    cx="32"
+                    cy="32"
+                    r="28"
+                    fill="rgba(22, 163, 74, 0.1)"
+                    stroke="#16a34a"
+                    strokeWidth="3"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ duration: 0.45, ease: 'easeOut' }}
+                  />
+                  <motion.path
+                    d="M20 33 L28 41 L44 23"
+                    fill="none"
+                    stroke="#16a34a"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ delay: 0.25, duration: 0.35, ease: 'easeOut' }}
+                  />
+                </svg>
+              </>
+            ) : (
+              <CheckCircle2 className="w-16 h-16 text-slate-600" />
+            )}
+          </div>
           <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            {action === 'ACCEPT' ? 'Welcome!' : 'Thank You'}
+            {accepted ? 'Welcome!' : 'Thank You'}
           </h1>
           <p className="text-gray-600 mb-6">{responseMessage}</p>
           <p className="text-sm text-gray-600">
             A confirmation has been sent to {offer.candidateEmail}
           </p>
-        </div>
+        </motion.div>
       </div>
     );
   }
@@ -374,15 +429,15 @@ export default function OfferAcceptancePage() {
               </div>
 
               {/* Signing Bonus */}
-              <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-purple-200">
+              <div className="bg-amber-50 rounded-xl p-6 border border-amber-200">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm font-medium text-purple-700">Signing Bonus</p>
-                  <CheckCircle2 className="w-5 h-5 text-purple-600" />
+                  <p className="text-sm font-medium text-amber-800">Signing bonus</p>
+                  <CheckCircle2 className="w-5 h-5 text-amber-700" strokeWidth={1.5} />
                 </div>
-                <p className="text-3xl font-bold text-purple-900">
+                <p className="text-3xl font-bold font-mono tabular-nums text-amber-950">
                   {comp.signingBonus > 0 ? `${comp.currency} $${comp.signingBonus.toLocaleString()}` : 'N/A'}
                 </p>
-                <p className="text-xs text-purple-600 mt-2">Upon first payroll</p>
+                <p className="text-xs text-amber-700 mt-2">Upon first payroll</p>
               </div>
 
               {/* Equity */}

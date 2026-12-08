@@ -93,7 +93,7 @@ const TEMPLATE_OPTIONS: {
     id: 'APPLICATION_RECEIVED',
     label: 'App Received',
     icon: CheckCircle2,
-    color: 'from-purple-500 to-pink-600',
+    color: 'from-amber-600 to-amber-700',
     description: 'Instant confirmation acknowledging application receipt',
   },
   {
@@ -392,31 +392,31 @@ export default function CandidateCommunicationModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 backdrop-blur-md p-4 sm:p-6">
       <div
-        className="relative flex flex-col w-full max-w-7xl h-[92vh] bg-gray-950 border border-gray-800/90 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="relative flex flex-col w-full max-w-7xl h-[92vh] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl overflow-hidden"
         role="dialog"
       >
         {/* Top Header Bar */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-800/80 bg-gray-900/60 backdrop-blur">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)]">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-gradient-to-tr from-purple-600 to-indigo-600 rounded-xl shadow-lg shadow-purple-500/20 text-white">
-              <Mail className="w-5 h-5" />
+            <div className="p-2.5 bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-xl text-[var(--accent-text)]">
+              <Mail className="w-5 h-5" strokeWidth={1.5} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-white tracking-tight">
-                  Candidate Communication Studio
+                <h2 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">
+                  Candidate communication
                 </h2>
-                <span className="px-2 py-0.5 text-[11px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/30 rounded-full">
-                  Automated Engine
+                <span className="px-2 py-0.5 text-[11px] font-medium bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] rounded-full">
+                  Email draft
                 </span>
-                <span className="px-2 py-0.5 text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded-full flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" /> Sandbox Ready
+                <span className="px-2 py-0.5 text-[11px] font-medium bg-[var(--success-bg)] text-[var(--success-text)] border border-[var(--success-border)] rounded-full flex items-center gap-1">
+                  <ShieldCheck className="w-3 h-3" strokeWidth={1.5} /> Ready
                 </span>
               </div>
-              <p className="text-xs text-gray-400">
-                To: <span className="text-gray-200 font-medium">{candidateFullName}</span> (
-                <span className="text-indigo-400">{candidate.email}</span>) &bull; Requisition:{' '}
-                <span className="text-gray-200">{job?.title || 'Open Requisition'}</span>
+              <p className="text-xs text-[var(--text-muted)]">
+                To: <span className="text-[var(--text-primary)] font-medium">{candidateFullName}</span> (
+                <span className="text-[var(--accent-text)]">{candidate.email}</span>) · Requisition:{' '}
+                <span className="text-[var(--text-secondary)]">{job?.title || 'Open Requisition'}</span>
               </p>
             </div>
           </div>
@@ -424,17 +424,17 @@ export default function CandidateCommunicationModal({
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="p-2 text-gray-400 hover:text-white bg-gray-800/60 hover:bg-gray-800 rounded-xl transition border border-gray-700/50"
+              className="p-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] rounded-lg transition-colors border border-[var(--border-subtle)]"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" strokeWidth={1.5} />
             </button>
           </div>
         </div>
 
         {/* Template Quick-Picker Bar */}
-        <div className="px-6 py-2.5 bg-gray-900/40 border-b border-gray-800/60 flex items-center gap-2 overflow-x-auto no-scrollbar">
-          <span className="text-xs font-semibold uppercase tracking-wider text-gray-400 whitespace-nowrap mr-1">
-            Templates:
+        <div className="px-6 py-2.5 bg-[var(--bg-chrome)] border-b border-[var(--border-subtle)] flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <span className="text-xs font-medium text-[var(--text-muted)] whitespace-nowrap mr-1">
+            Templates
           </span>
           {TEMPLATE_OPTIONS.map((item) => {
             const Icon = item.icon;
@@ -448,8 +448,8 @@ export default function CandidateCommunicationModal({
                 }}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap ${
                   isSelected
-                    ? 'bg-gradient-to-r text-white shadow-md border border-white/20 ' + item.color
-                    : 'bg-gray-800/50 text-gray-300 hover:bg-gray-800 hover:text-white border border-gray-700/40'
+                    ? 'bg-gradient-to-r text-[var(--text-primary)] shadow-md border border-white/20 ' + item.color
+                    : 'bg-gray-800/50 text-gray-300 hover:bg-gray-800 hover:text-[var(--text-primary)] border border-gray-700/40'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -482,7 +482,7 @@ export default function CandidateCommunicationModal({
                   type="email"
                   value={toEmail}
                   onChange={(e) => setToEmail(e.target.value)}
-                  className="w-full bg-gray-950 border border-gray-700/70 rounded-lg px-3 py-1.5 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-gray-950 border border-gray-700/70 rounded-lg px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder-gray-400 focus:outline-none focus:border-indigo-500"
                   placeholder="candidate@example.com"
                 />
               </div>
@@ -496,7 +496,7 @@ export default function CandidateCommunicationModal({
                     type="text"
                     value={ccEmail}
                     onChange={(e) => setCcEmail(e.target.value)}
-                    className="w-full bg-gray-950 border border-gray-700/70 rounded-lg px-3 py-1.5 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-gray-950 border border-gray-700/70 rounded-lg px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder-gray-400 focus:outline-none focus:border-indigo-500"
                     placeholder="hiring.manager@platform.ai, interviewer@platform.ai"
                   />
                 </div>
@@ -520,7 +520,7 @@ export default function CandidateCommunicationModal({
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder={previewData?.subject || 'Subject line...'}
-                  className="w-full bg-gray-950 border border-gray-700/70 rounded-lg px-3 py-1.5 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-gray-950 border border-gray-700/70 rounded-lg px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder-gray-400 focus:outline-none focus:border-indigo-500"
                 />
               </div>
             </div>
@@ -570,7 +570,7 @@ export default function CandidateCommunicationModal({
                         type="text"
                         value={interviewDate}
                         onChange={(e) => setInterviewDate(e.target.value)}
-                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white"
+                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                     <div>
@@ -579,7 +579,7 @@ export default function CandidateCommunicationModal({
                         type="text"
                         value={interviewTime}
                         onChange={(e) => setInterviewTime(e.target.value)}
-                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white"
+                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                   </div>
@@ -591,7 +591,7 @@ export default function CandidateCommunicationModal({
                         type="text"
                         value={duration}
                         onChange={(e) => setDuration(e.target.value)}
-                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white"
+                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                     <div>
@@ -600,7 +600,7 @@ export default function CandidateCommunicationModal({
                         type="text"
                         value={interviewerName}
                         onChange={(e) => setInterviewerName(e.target.value)}
-                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white"
+                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                   </div>
@@ -612,7 +612,7 @@ export default function CandidateCommunicationModal({
                         type="text"
                         value={meetingLink}
                         onChange={(e) => setMeetingLink(e.target.value)}
-                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white"
+                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-[var(--text-primary)]"
                         placeholder="https://meet.google.com/..."
                       />
                       <button
@@ -658,7 +658,7 @@ export default function CandidateCommunicationModal({
                         type="text"
                         value={baseSalary}
                         onChange={(e) => setBaseSalary(e.target.value)}
-                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white"
+                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                     <div>
@@ -667,7 +667,7 @@ export default function CandidateCommunicationModal({
                         type="text"
                         value={bonusPercentage}
                         onChange={(e) => setBonusPercentage(e.target.value)}
-                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white"
+                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                   </div>
@@ -678,7 +678,7 @@ export default function CandidateCommunicationModal({
                       type="text"
                       value={equityUnits}
                       onChange={(e) => setEquityUnits(e.target.value)}
-                      className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white"
+                      className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-[var(--text-primary)]"
                     />
                   </div>
 
@@ -689,7 +689,7 @@ export default function CandidateCommunicationModal({
                         type="text"
                         value={startDate}
                         onChange={(e) => setStartDate(e.target.value)}
-                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white"
+                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                     <div>
@@ -698,7 +698,7 @@ export default function CandidateCommunicationModal({
                         type="text"
                         value={expirationDate}
                         onChange={(e) => setExpirationDate(e.target.value)}
-                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white"
+                        className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                   </div>
@@ -713,7 +713,7 @@ export default function CandidateCommunicationModal({
                       type="text"
                       value={stageName}
                       onChange={(e) => setStageName(e.target.value)}
-                      className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-white"
+                      className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1 text-xs text-[var(--text-primary)]"
                       placeholder="e.g. Technical System Design Evaluation"
                     />
                   </div>
@@ -730,7 +730,7 @@ export default function CandidateCommunicationModal({
                       rows={2}
                       value={rejectionFeedback}
                       onChange={(e) => setRejectionFeedback(e.target.value)}
-                      className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs text-white placeholder-gray-400"
+                      className="w-full bg-gray-950 border border-gray-700 rounded px-2.5 py-1.5 text-xs text-[var(--text-primary)] placeholder-gray-400"
                       placeholder="Share helpful notes or leave empty for clean disposition..."
                     />
                   </div>
@@ -747,7 +747,7 @@ export default function CandidateCommunicationModal({
                       rows={6}
                       value={customBody}
                       onChange={(e) => setCustomBody(e.target.value)}
-                      className="w-full bg-gray-950 border border-gray-700 rounded-lg p-2.5 text-xs text-white placeholder-gray-400 font-mono"
+                      className="w-full bg-gray-950 border border-gray-700 rounded-lg p-2.5 text-xs text-[var(--text-primary)] placeholder-gray-400 font-mono"
                       placeholder="Dear {{candidate_name}},&#10;&#10;We are writing to share an update regarding..."
                     />
                   </div>
@@ -837,7 +837,7 @@ export default function CandidateCommunicationModal({
                     onClick={() => setViewportMode('DESKTOP')}
                     className={`p-1.5 rounded text-xs transition ${
                       viewportMode === 'DESKTOP'
-                        ? 'bg-gray-800 text-white'
+                        ? 'bg-gray-800 text-[var(--text-primary)]'
                         : 'text-gray-400 hover:text-gray-200'
                     }`}
                     title="Desktop Preview"
@@ -848,7 +848,7 @@ export default function CandidateCommunicationModal({
                     onClick={() => setViewportMode('MOBILE')}
                     className={`p-1.5 rounded text-xs transition ${
                       viewportMode === 'MOBILE'
-                        ? 'bg-gray-800 text-white'
+                        ? 'bg-gray-800 text-[var(--text-primary)]'
                         : 'text-gray-400 hover:text-gray-200'
                     }`}
                     title="Mobile Viewport Preview"
@@ -896,7 +896,7 @@ export default function CandidateCommunicationModal({
                       <Calendar className="w-6 h-6" />
                     </div>
                     <div>
-                      <h4 className="text-sm font-bold text-white">1-Click Web Calendar Deep-Links</h4>
+                      <h4 className="text-sm font-bold text-[var(--text-primary)]">1-Click Web Calendar Deep-Links</h4>
                       <p className="text-xs text-gray-400">
                         Candidates and interviewers can add this event to their personal calendars with 1-click.
                       </p>
@@ -919,7 +919,7 @@ export default function CandidateCommunicationModal({
                           G
                         </div>
                         <div>
-                          <p className="text-xs font-semibold text-white group-hover:text-indigo-300">
+                          <p className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-indigo-300">
                             Google Calendar
                           </p>
                           <p className="text-[10px] text-gray-400">Open in Web Browser</p>
@@ -943,7 +943,7 @@ export default function CandidateCommunicationModal({
                           O
                         </div>
                         <div>
-                          <p className="text-xs font-semibold text-white group-hover:text-indigo-300">
+                          <p className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-indigo-300">
                             Outlook Live
                           </p>
                           <p className="text-[10px] text-gray-400">Personal MS Account</p>
@@ -967,7 +967,7 @@ export default function CandidateCommunicationModal({
                           365
                         </div>
                         <div>
-                          <p className="text-xs font-semibold text-white group-hover:text-indigo-300">
+                          <p className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-indigo-300">
                             Office 365
                           </p>
                           <p className="text-[10px] text-gray-400">Corporate Microsoft</p>
@@ -991,7 +991,7 @@ export default function CandidateCommunicationModal({
                           Y
                         </div>
                         <div>
-                          <p className="text-xs font-semibold text-white group-hover:text-indigo-300">
+                          <p className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-indigo-300">
                             Yahoo Calendar
                           </p>
                           <p className="text-[10px] text-gray-400">Open in Web Browser</p>
@@ -1003,7 +1003,7 @@ export default function CandidateCommunicationModal({
 
                   <div className="p-4 bg-gray-900/80 border border-gray-800 rounded-xl flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-semibold text-white">Direct .ICS Calendar File</p>
+                      <p className="text-xs font-semibold text-[var(--text-primary)]">Direct .ICS Calendar File</p>
                       <p className="text-[11px] text-gray-400">
                         RFC 5545 compliant calendar payload attached to candidate dispatches
                       </p>
@@ -1018,7 +1018,7 @@ export default function CandidateCommunicationModal({
                 /* AUDIT HISTORY TAB */
                 <div className="w-full max-w-2xl h-[580px] bg-gray-950 rounded-xl border border-gray-800 p-5 overflow-y-auto space-y-3">
                   <div className="flex items-center justify-between pb-3 border-b border-gray-800">
-                    <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                    <h4 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">
                       Communication Audit Log ({candidateFullName})
                     </h4>
                     <button
@@ -1045,7 +1045,7 @@ export default function CandidateCommunicationModal({
                         className="p-3.5 bg-gray-900/70 border border-gray-800/80 rounded-xl space-y-1.5"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-white">{item.subject}</span>
+                          <span className="text-xs font-semibold text-[var(--text-primary)]">{item.subject}</span>
                           <span
                             className={`px-2 py-0.5 text-[10px] font-medium rounded-full ${
                               item.status === 'DELIVERED'
@@ -1092,7 +1092,7 @@ export default function CandidateCommunicationModal({
               type="button"
               onClick={onClose}
               disabled={dispatchLoading}
-              className="px-4 py-2 text-xs font-medium text-gray-300 hover:text-white bg-gray-800/70 hover:bg-gray-800 rounded-xl border border-gray-700/60 transition"
+              className="px-4 py-2 text-xs font-medium text-gray-300 hover:text-[var(--text-primary)] bg-gray-800/70 hover:bg-gray-800 rounded-xl border border-gray-700/60 transition"
             >
               Cancel
             </button>
@@ -1101,17 +1101,17 @@ export default function CandidateCommunicationModal({
               type="button"
               onClick={handleSendEmail}
               disabled={dispatchLoading || dispatchSuccess}
-              className="flex items-center gap-2 px-6 py-2 text-xs font-semibold text-white bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:via-indigo-500 hover:to-blue-500 disabled:opacity-50 rounded-xl shadow-lg shadow-indigo-500/25 border border-white/10 transition transform active:scale-95"
+              className="flex items-center gap-2 px-6 py-2 text-xs font-medium text-[#141415] bg-[#EDEDED] hover:bg-white disabled:opacity-50 rounded-lg transition-colors"
             >
               {dispatchLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Dispatching...
+                  Sending...
                 </>
               ) : (
                 <>
-                  <Send className="w-4 h-4" />
-                  Send Email Communication
+                  <Send className="w-4 h-4" strokeWidth={1.5} />
+                  Send email
                 </>
               )}
             </button>

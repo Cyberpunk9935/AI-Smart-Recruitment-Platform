@@ -11,6 +11,7 @@ interface AuthContextType {
   login: (credentials: {
     email: string;
     password: string;
+    phone?: string;
     rememberMe?: boolean;
     selectedRole?: SelectableRole;
   }) => Promise<User>;
@@ -62,6 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = async (credentials: {
     email: string;
     password: string;
+    phone?: string;
     rememberMe?: boolean;
     selectedRole?: SelectableRole;
   }): Promise<User> => {

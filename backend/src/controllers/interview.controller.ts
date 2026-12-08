@@ -4,18 +4,28 @@ import interviewService from '@services/interview.service';
 import { isInterviewerAssignedToCandidate } from '../utils/accessControl';
 import { z } from 'zod';
 
-const scheduleInterviewSchema = z.object({
-  candidateId: z.string().optional(),
-  applicationId: z.string().min(1, 'Application ID is required'),
-  interviewerId: z.string().optional(),
-  type: z.enum(['PHONE_SCREEN', 'TECHNICAL', 'HR', 'BEHAVIORAL', 'FINAL']).optional(),
-  scheduledDate: z.string().or(z.date()),
-  duration: z.number().positive().optional(),
-  meetingLink: z.string().optional(),
-  sendInviteEmail: z.boolean().optional(),
-  notifyCandidate: z.boolean().optional(),
-  notifyInterviewer: z.boolean().optional(),
-});
+const scheduleInterviewSchema = z
+  .object({
+    candidateId: z.string().optional(),
+    jobId: z.string().optional(),
+    assessmentId: z.string().optional(),
+    applicationId: z.string().optional(),
+    interviewerId: z.string().optional(),
+    type: z.enum(['PHONE_SCREEN', 'TECHNICAL', 'HR', 'BEHAVIORAL', 'FINAL']).optional(),
+    scheduledDate: z.string().or(z.date()),
+    duration: z.number().positive().optional(),
+    meetingLink: z.string().optional(),
+    sendInviteEmail: z.boolean().optional(),
+    notifyCandidate: z.boolean().optional(),
+    notifyInterviewer: z.boolean().optional(),
+  })
+  .refine(
+    (d) => Boolean(d.applicationId || d.assessmentId || (d.candidateId && d.jobId)),
+    {
+      message: 'Either applicationId, assessmentId, or candidateId and jobId is required',
+      path: ['applicationId'],
+    }
+  );
 
 const updateInterviewSchema = z.object({
   interviewerId: z.string().optional(),
@@ -200,14 +210,19 @@ export class InterviewController {
   async submitFeedback(req: AuthRequest, res: Response) {
     try {
       const { id } = req.params;
-      if (req.user?.role === 'INTERVIEWER') {
-        const existing = await interviewService.getInterviewById(id);
-        if (existing.interviewerId !== req.user.id) {
-          return res.status(403).json({
-            success: false,
-            error: 'Forbidden - You can only submit feedback for your assigned interviews',
-          });
-        }
+      if (req.user?.role !== 'INTERVIEWER') {
+        return res.status(403).json({
+          success: false,
+          error: 'Forbidden - Only assigned Interviewers can evaluate candidates.',
+        });
+      }
+
+      const existing = await interviewService.getInterviewById(id);
+      if (existing.interviewerId !== req.user.id) {
+        return res.status(403).json({
+          success: false,
+          error: 'Forbidden - You can only submit feedback for your assigned interviews',
+        });
       }
       const validated = submitFeedbackSchema.parse(req.body);
       const interview = await interviewService.submitFeedback(id, validated);

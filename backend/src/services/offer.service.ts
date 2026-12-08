@@ -525,6 +525,39 @@ export class OfferService {
     };
   }
 
+  private async ensureCandidateEvaluated(candidateId: string, candidateObj?: any) {
+    if (typeof (this.prisma as any)?.interview?.findFirst === 'function') {
+      const evaluated = await (this.prisma as any).interview.findFirst({
+        where: {
+          candidateId,
+          feedbackScore: { not: null },
+        },
+        orderBy: { updatedAt: 'desc' },
+        select: { id: true, feedbackScore: true },
+      });
+      if (!evaluated) {
+        throw new Error(
+          'Candidate has not been evaluated by an Interviewer yet. Only evaluated candidates with an interview score can receive an offer letter.'
+        );
+      }
+      return;
+    }
+
+    const embeddedInterviews = Array.isArray(candidateObj?.interviews)
+      ? candidateObj.interviews
+      : null;
+    if (embeddedInterviews) {
+      const hasEval = embeddedInterviews.some(
+        (i: any) => i?.feedbackScore != null || i?.rating != null || i?.status === 'COMPLETED'
+      );
+      if (!hasEval) {
+        throw new Error(
+          'Candidate has not been evaluated by an Interviewer yet. Only evaluated candidates with an interview score can receive an offer letter.'
+        );
+      }
+    }
+  }
+
   /**
    * Synthesize a formal Offer Letter & Package
    */
@@ -534,6 +567,7 @@ export class OfferService {
       jobId: input.jobId,
       applicationId: input.applicationId,
     });
+    await this.ensureCandidateEvaluated(benchmark.candidate.id, benchmark.candidate);
 
     const tierKey = (input.tier || 'COMPETITIVE').toLowerCase() as 'conservative' | 'competitive' | 'aggressive' | 'custom';
     let selectedTierDetails: CompensationTierDetails;
@@ -755,6 +789,8 @@ _________________________________________ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&n
           : 'Application ID or candidate & job pair is required to extend an offer'
       );
     }
+
+    await this.ensureCandidateEvaluated(application.candidateId, application.candidate);
 
     const applicationId = application.id;
 

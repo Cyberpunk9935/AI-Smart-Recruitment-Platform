@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
+import { MotionRoot } from '@/components/ui/MotionPrimitives';
 
 export const metadata: Metadata = {
   title: 'AI Smart Recruitment | Enterprise HR Automation',
@@ -14,15 +15,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body className="bg-[#090d16] text-slate-100 font-sans min-h-screen">
-        <div className="video-bg-container">
-          <video autoPlay loop muted playsInline>
-            <source src="/background.mp4" type="video/mp4" />
-          </video>
-        </div>
+      <body className="bg-[#050507] text-[#EDEDED] font-sans min-h-screen">
         <div className="video-overlay" />
         <AuthProvider>
-          {children}
+          <MotionRoot>{children}</MotionRoot>
         </AuthProvider>
       </body>
     </html>

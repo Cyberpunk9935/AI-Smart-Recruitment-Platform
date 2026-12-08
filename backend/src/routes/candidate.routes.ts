@@ -13,6 +13,9 @@ router.use(authMiddleware);
 // Candidate self-service profile routes
 router.get('/me', (req, res) => candidateController.getMyCandidateProfile(req, res));
 router.put('/me', (req, res) => candidateController.updateMyCandidateProfile(req, res));
+router.get('/me/skill-status', (req, res) => candidateController.getMySkillStatus(req, res));
+router.post('/me/confirm-skills', (req, res) => candidateController.confirmMySkills(req, res));
+router.post('/me/request-skill-update', (req, res) => candidateController.requestSkillUpdate(req, res));
 router.get('/me/saved-jobs', (req, res) => candidateController.getMySavedJobs(req, res));
 router.post('/me/saved-jobs/:jobId', (req, res) => candidateController.toggleSavedJob(req, res));
 

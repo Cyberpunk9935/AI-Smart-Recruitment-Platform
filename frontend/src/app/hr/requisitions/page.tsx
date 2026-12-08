@@ -6,6 +6,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/layout/AppShell';
 import { api } from '@/lib/api';
 import {
+  ArrowLeft,
   FileText,
   CheckCircle2,
   XCircle,
@@ -138,24 +139,24 @@ export default function JobRequisitionsPage() {
     <ProtectedRoute allowedRoles={['HR', 'HIRING_MANAGER', 'ADMIN']}>
       <AppShell>
         <div className="space-y-6 pb-12 max-w-6xl mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-blue-950/40 via-slate-900/65 to-indigo-950/40 p-6 rounded-2xl border border-blue-900/30">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-subtle)]">
             <div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 uppercase font-semibold">
-                HR Approvals
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)]">
+                HR approvals
               </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white mt-1">
-                Job Requisitions Management
+              <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] mt-1.5">
+                Job requisitions management
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Review draft requisitions, approve headcount requests, and publish openings directly to candidates.
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                Review draft requisitions, approve headcount requests, and publish openings to candidates.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-lg shadow-blue-500/20 transition-all"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white font-medium text-xs transition-colors"
             >
-              <Plus className="w-4 h-4" /> New Requisition
+              <Plus className="w-4 h-4" strokeWidth={1.5} /> New requisition
             </button>
           </div>
 
@@ -166,22 +167,22 @@ export default function JobRequisitionsPage() {
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
-              <p className="text-xs text-slate-400">Total Requisitions</p>
-              <p className="text-2xl font-bold text-white">{requisitions.length}</p>
+            <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] space-y-1">
+              <p className="text-xs text-[var(--text-muted)]">Total Requisitions</p>
+              <p className="text-2xl font-bold text-[var(--text-primary)]">{requisitions.length}</p>
             </div>
-            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
-              <p className="text-xs text-slate-400">Pending HR Approval (Drafts)</p>
+            <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] space-y-1">
+              <p className="text-xs text-[var(--text-muted)]">Pending HR Approval (Drafts)</p>
               <p className="text-2xl font-bold text-amber-400">{pendingCount}</p>
             </div>
-            <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-1">
-              <p className="text-xs text-slate-400">Approved &amp; Published</p>
+            <div className="glass-panel p-5 rounded-2xl border border-[var(--border-subtle)] space-y-1">
+              <p className="text-xs text-[var(--text-muted)]">Approved &amp; Published</p>
               <p className="text-2xl font-bold text-emerald-400">{approvedCount}</p>
             </div>
           </div>
 
-          <div className="glass-panel rounded-2xl border border-slate-800 overflow-hidden text-xs">
-            <div className="p-4 border-b border-slate-800 font-semibold text-white flex items-center justify-between">
+          <div className="glass-panel rounded-2xl border border-[var(--border-subtle)] overflow-hidden text-xs">
+            <div className="p-4 border-b border-[var(--border-subtle)] font-semibold text-[var(--text-primary)] flex items-center justify-between">
               <span className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-blue-400" /> Requisitions Queue
               </span>
@@ -190,27 +191,27 @@ export default function JobRequisitionsPage() {
               </Link>
             </div>
             {loading ? (
-              <p className="p-8 text-center text-slate-400">Loading requisitions...</p>
+              <p className="p-8 text-center text-[var(--text-muted)]">Loading requisitions...</p>
             ) : requisitions.length === 0 ? (
-              <p className="p-8 text-center text-slate-400">No job requisitions found.</p>
+              <p className="p-8 text-center text-[var(--text-muted)]">No job requisitions found.</p>
             ) : (
               <div className="divide-y divide-slate-800/80">
                 {requisitions.map((req) => (
                   <div
                     key={req.id}
-                    className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-slate-900/40 transition-colors"
+                    className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-[var(--bg-surface-elevated)] transition-colors"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-[10px] text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
                           {req.id.slice(0, 10)}
                         </span>
-                        <h3 className="font-bold text-white text-sm">{req.title}</h3>
+                        <h3 className="font-bold text-[var(--text-primary)] text-sm">{req.title}</h3>
                       </div>
-                      <p className="text-slate-400">
-                        Department: <span className="text-slate-200">{req.department}</span> • Creator:{' '}
-                        <span className="text-slate-200">{req.hiringManager}</span> • Vacancies:{' '}
-                        <span className="text-slate-200 font-bold">{req.headcount}</span> • {req.date}
+                      <p className="text-[var(--text-muted)]">
+                        Department: <span className="text-[var(--text-primary)]">{req.department}</span> • Creator:{' '}
+                        <span className="text-[var(--text-primary)]">{req.hiringManager}</span> • Vacancies:{' '}
+                        <span className="text-[var(--text-primary)] font-bold">{req.headcount}</span> • {req.date}
                       </p>
                     </div>
                     <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
@@ -255,71 +256,90 @@ export default function JobRequisitionsPage() {
         </div>
 
         {showModal && (
-          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="glass-panel w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl p-6 relative space-y-4 text-xs">
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <h2 className="text-lg font-bold text-white">New Job Requisition</h2>
-              <form onSubmit={handleCreateRequisition} className="space-y-3">
+          <div
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setShowModal(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg max-h-[88vh] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl flex flex-col overflow-hidden text-xs"
+            >
+              <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(false)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    Back
+                  </button>
+                  <h2 className="text-base font-semibold text-[var(--text-primary)]">New job requisition</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  aria-label="Close modal"
+                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </div>
+              <form onSubmit={handleCreateRequisition} className="p-5 overflow-y-auto flex-1 space-y-3">
                 <div>
-                  <label className="block text-slate-300 mb-1">Role Title *</label>
+                  <label className="block text-[var(--text-secondary)] mb-1">Role title *</label>
                   <input
                     type="text"
                     required
                     value={form.title}
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100"
+                    className="w-full rounded-lg bg-[var(--bg-chrome)] border border-[var(--border-subtle)] px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-border)]"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-300 mb-1">Department</label>
+                    <label className="block text-[var(--text-secondary)] mb-1">Department</label>
                     <input
                       type="text"
                       value={form.department}
                       onChange={(e) => setForm({ ...form, department: e.target.value })}
-                      className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100"
+                      className="w-full rounded-lg bg-[var(--bg-chrome)] border border-[var(--border-subtle)] px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-border)]"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">Headcount</label>
+                    <label className="block text-[var(--text-secondary)] mb-1">Headcount</label>
                     <input
                       type="number"
                       min={1}
                       value={form.headcount}
                       onChange={(e) => setForm({ ...form, headcount: Number(e.target.value) })}
-                      className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100"
+                      className="w-full rounded-lg bg-[var(--bg-chrome)] border border-[var(--border-subtle)] px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-border)]"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1">Justification / Description</label>
+                  <label className="block text-[var(--text-secondary)] mb-1">Justification / description</label>
                   <textarea
                     rows={3}
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    className="w-full rounded-lg bg-slate-950 border border-slate-700 p-2.5 text-slate-100"
+                    className="w-full rounded-lg bg-[var(--bg-chrome)] border border-[var(--border-subtle)] p-2.5 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-border)]"
                   />
                 </div>
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-subtle)]">
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
-                    className="px-4 py-2 rounded-lg bg-slate-800 text-slate-300"
+                    className="px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors"
                   >
-                    Cancel
+                    Back
                   </button>
                   <button
                     type="submit"
                     disabled={creating}
-                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                    className="px-4 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white font-medium transition-colors"
                   >
-                    {creating ? 'Submitting...' : 'Submit Draft Requisition'}
+                    {creating ? 'Submitting...' : 'Submit draft requisition'}
                   </button>
                 </div>
               </form>
