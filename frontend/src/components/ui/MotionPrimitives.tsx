@@ -78,25 +78,16 @@ interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Interactive cursor-tracking studio spotlight border card.
+ * Calm surface wrapper used across dashboard panels and KPIs.
  */
 export function SpotlightCard({
   children,
   className = '',
-  onPointerMove,
   ...rest
 }: SpotlightCardProps) {
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
-    onPointerMove?.(e);
-  };
-
   return (
     <div
-      onPointerMove={handlePointerMove}
-      className={`spotlight-card ${className}`}
+      className={`transition-colors duration-150 ${className}`}
       {...rest}
     >
       {children}

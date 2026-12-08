@@ -7,6 +7,7 @@ import screeningService from '@services/screening.service';
 import applicationService from '@services/application.service';
 import notificationService from '@services/notification.service';
 import auditService from '@services/audit.service';
+import careerExplorerService from '@services/careerExplorer.service';
 import {
   getAssignedCandidateIdsForInterviewer,
   isInterviewerAssignedToCandidate,
@@ -70,6 +71,112 @@ export class CandidateController {
       res.status(404).json({
         success: false,
         error: error.message || 'Candidate profile not found',
+      });
+    }
+  }
+
+  async getMyCareerExplorer(req: AuthRequest, res: Response) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+      }
+      let candidateId = req.user.candidateId;
+      if (!candidateId) {
+        const byEmail = await prisma.candidate.findUnique({
+          where: { email: req.user.email },
+          select: { id: true },
+        });
+        candidateId = byEmail?.id || null;
+      }
+      if (!candidateId) {
+        return res.status(404).json({
+          success: false,
+          error: 'Candidate profile not found for your account',
+        });
+      }
+
+      const employmentType =
+        typeof req.query.employmentType === 'string'
+          ? req.query.employmentType
+          : undefined;
+      const limitParam =
+        typeof req.query.limit === 'string'
+          ? parseInt(req.query.limit, 10)
+          : undefined;
+      const includeJobs =
+        req.query.includeJobs === 'false' ? false : true;
+
+      const data = await careerExplorerService.getRecommendationsForCandidate(
+        candidateId,
+        {
+          employmentType,
+          includeJobs,
+          limit:
+            limitParam && !Number.isNaN(limitParam) && limitParam > 0
+              ? limitParam
+              : undefined,
+        }
+      );
+
+      res.status(200).json({ success: true, data });
+    } catch (error: any) {
+      res.status(400).json({
+        success: false,
+        error: error.message || 'Failed to load Career Explorer suggestions',
+      });
+    }
+  }
+
+  async getMyCareerRoleJobs(req: AuthRequest, res: Response) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+      }
+      let candidateId = req.user.candidateId;
+      if (!candidateId) {
+        const byEmail = await prisma.candidate.findUnique({
+          where: { email: req.user.email },
+          select: { id: true },
+        });
+        candidateId = byEmail?.id || null;
+      }
+      if (!candidateId) {
+        return res.status(404).json({
+          success: false,
+          error: 'Candidate profile not found for your account',
+        });
+      }
+
+      const { roleId } = req.params;
+      const pageNum =
+        typeof req.query.page === 'string' ? parseInt(req.query.page, 10) : undefined;
+      const limitNum =
+        typeof req.query.limit === 'string' ? parseInt(req.query.limit, 10) : undefined;
+
+      const data = await careerExplorerService.getJobsForCareerRole(
+        candidateId,
+        roleId,
+        {
+          search: typeof req.query.search === 'string' ? req.query.search : undefined,
+          employmentType:
+            typeof req.query.employmentType === 'string'
+              ? req.query.employmentType
+              : undefined,
+          workMode:
+            typeof req.query.workMode === 'string' ? req.query.workMode : undefined,
+          location:
+            typeof req.query.location === 'string' ? req.query.location : undefined,
+          page: pageNum && !Number.isNaN(pageNum) ? pageNum : undefined,
+          limit: limitNum && !Number.isNaN(limitNum) ? limitNum : undefined,
+        }
+      );
+
+      res.status(200).json({ success: true, data });
+    } catch (error: any) {
+      const status = error.message === 'Career role not found' ? 404 : 400;
+      res.status(status).json({
+        success: false,
+        error: error.message || 'Failed to load jobs for career role',
       });
     }
   }

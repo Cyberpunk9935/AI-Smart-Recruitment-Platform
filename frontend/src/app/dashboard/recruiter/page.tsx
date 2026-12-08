@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Users,
   Briefcase,
-  Sparkles,
+  SlidersHorizontal,
   CalendarCheck,
   TrendingUp,
   ArrowRight,
@@ -16,6 +17,10 @@ import {
   Target,
   Award,
   CalendarPlus,
+  X,
+  BarChart2,
+  CheckCircle2,
+  ChevronRight,
 } from 'lucide-react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/layout/AppShell';
@@ -25,24 +30,32 @@ import ScheduleFromAssessmentModal, {
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { DashboardSummary } from '@/types';
-import { CountUpNumber, GlassSkeleton, SpotlightCard } from '@/components/ui/MotionPrimitives';
+import { CountUpNumber, GlassSkeleton } from '@/components/ui/MotionPrimitives';
+
+const FUNNEL_STAGES = [
+  { label: 'Applied', key: 'APPLIED', tone: 'text-[var(--text-primary)]' },
+  { label: 'Screening', key: 'SCREENING', tone: 'text-[var(--text-primary)]' },
+  { label: 'Shortlisted', key: 'SHORTLISTED', tone: 'text-[var(--accent-text)]' },
+  { label: 'Interviewing', key: 'INTERVIEWING', tone: 'text-[var(--accent-text)]' },
+  { label: 'Offered', key: 'OFFERED', tone: 'text-[var(--success-text)]' },
+  { label: 'Hired', key: 'HIRED', tone: 'text-[var(--success-text)]' },
+  { label: 'Rejected', key: 'REJECTED', tone: 'text-[var(--text-muted)]' },
+];
 
 export default function RecruiterDashboardPage() {
-  const { user } = useAuth();
+  const { user: _user } = useAuth();
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [eligibleAssessments, setEligibleAssessments] = useState<EligibleAssessmentItem[]>([]);
   const [scheduleTarget, setScheduleTarget] = useState<EligibleAssessmentItem | null>(null);
+  const [inspectTarget, setInspectTarget] = useState<EligibleAssessmentItem | null>(null);
+  const [selectedStage, setSelectedStage] = useState<string>('ALL');
   const [scheduleToast, setScheduleToast] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const [res, assessRes] = await Promise.all([
         api.getDashboardSummary(),
         api.get('/assessments?status=COMPLETED').catch(() => ({ data: { data: [] } })),
@@ -57,11 +70,36 @@ export default function RecruiterDashboardPage() {
       setError(null);
     } catch (err: any) {
       console.error('Failed to load recruiter dashboard:', err);
-      setError(err.message || 'Failed to connect to backend server');
+      if (!silent) {
+        setError(err.message || 'Failed to connect to backend server');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+  // Auto-refresh when backend Socket.IO emits workspace updates
+  useEffect(() => {
+    const onMetricsUpdate = () => {
+      fetchDashboardData(true);
+    };
+    window.addEventListener('workspace-metrics-update', onMetricsUpdate);
+    return () => window.removeEventListener('workspace-metrics-update', onMetricsUpdate);
+  }, [fetchDashboardData]);
+
+  // Close dossier drawer on Escape
+  useEffect(() => {
+    if (!inspectTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setInspectTarget(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [inspectTarget]);
 
   const metrics = data?.metrics || {
     totalCandidates: 0,
@@ -76,37 +114,40 @@ export default function RecruiterDashboardPage() {
 
   const pipeline = data?.pipeline?.applications || {};
 
+  const filteredApplications = useMemo(() => {
+    const apps = data?.recentApplications || [];
+    if (selectedStage === 'ALL') return apps;
+    return apps.filter((app) => (app.status || '').toUpperCase() === selectedStage);
+  }, [data?.recentApplications, selectedStage]);
+
   return (
     <ProtectedRoute allowedRoles={['RECRUITER', 'HR', 'HIRING_MANAGER', 'ADMIN']}>
       <AppShell>
-        <div className="space-y-8 pb-12">
-          {/* Header & Quick Action Banner */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-subtle)]">
+        <div className="space-y-6 pb-12">
+          {/* Header & Primary Actions */}
+          <div className="glass-welcome flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-xl">
             <div>
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)]">
-                  Recruiter console
-                </span>
-                <span className="text-xs text-[var(--text-muted)]">Active talent pipeline</span>
-              </div>
+              <span className="inline-block text-xs font-medium text-[var(--accent-text)] mb-1">
+                Recruiter console
+              </span>
               <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
                 Recruitment overview
               </h1>
               <p className="text-sm text-[var(--text-secondary)] mt-1">
-                Candidate pipeline, resume match scoring, and interview scheduling.
+                Pipeline stage distribution, assessment qualification, and interview scheduling.
               </p>
             </div>
             <div className="flex items-center gap-2.5 flex-wrap">
               <Link
                 href="/jobs?action=create"
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs font-medium border border-[var(--border-subtle)] transition-colors"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] text-[var(--text-primary)] text-xs font-medium border border-[var(--border-subtle)] transition-colors"
               >
                 <Plus className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />
                 Post job
               </Link>
               <Link
                 href="/candidates?action=add"
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] text-xs font-medium border border-[var(--border-subtle)] transition-colors"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] text-[var(--text-primary)] text-xs font-medium border border-[var(--border-subtle)] transition-colors"
               >
                 <Plus className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />
                 Add candidate
@@ -115,16 +156,16 @@ export default function RecruiterDashboardPage() {
                 href="/screening"
                 className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors"
               >
-                <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
                 Screen candidates
               </Link>
             </div>
           </div>
 
           {error && (
-            <div className="p-4 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-text)] text-xs flex items-center gap-2">
+            <div className="p-4 rounded-xl bg-[var(--error-bg)] border border-[var(--error-border)] text-[var(--error-text)] text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              <span>Note: {error}</span>
+              <span>{error}</span>
             </div>
           )}
 
@@ -137,7 +178,7 @@ export default function RecruiterDashboardPage() {
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              <SpotlightCard className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors">
+              <div className="glass-panel p-4 rounded-xl">
                 <div className="flex items-center justify-between text-[var(--text-muted)] mb-2">
                   <span className="text-xs font-medium">Candidates</span>
                   <Users className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
@@ -145,10 +186,10 @@ export default function RecruiterDashboardPage() {
                 <p className="text-2xl font-semibold font-mono tabular-nums text-[var(--text-primary)]">
                   <CountUpNumber value={metrics.totalCandidates} />
                 </p>
-                <p className="text-[11px] text-[var(--text-muted)] mt-1">All-time talent pool</p>
-              </SpotlightCard>
+                <p className="text-[11px] text-[var(--text-muted)] mt-1">Active talent pool</p>
+              </div>
 
-              <SpotlightCard className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors">
+              <div className="glass-panel p-4 rounded-xl">
                 <div className="flex items-center justify-between text-[var(--text-muted)] mb-2">
                   <span className="text-xs font-medium">Active jobs</span>
                   <Briefcase className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
@@ -157,9 +198,9 @@ export default function RecruiterDashboardPage() {
                   <CountUpNumber value={metrics.activeJobs} />
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)] mt-1">{metrics.totalJobs} total postings</p>
-              </SpotlightCard>
+              </div>
 
-              <SpotlightCard className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors">
+              <div className="glass-panel p-4 rounded-xl">
                 <div className="flex items-center justify-between text-[var(--text-muted)] mb-2">
                   <span className="text-xs font-medium">Applications</span>
                   <Target className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
@@ -168,9 +209,9 @@ export default function RecruiterDashboardPage() {
                   <CountUpNumber value={metrics.totalApplications} />
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)] mt-1">Past 365 days</p>
-              </SpotlightCard>
+              </div>
 
-              <SpotlightCard className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors">
+              <div className="glass-panel p-4 rounded-xl">
                 <div className="flex items-center justify-between text-[var(--text-muted)] mb-2">
                   <span className="text-xs font-medium">Interviews</span>
                   <CalendarCheck className="w-4 h-4 text-[var(--success-text)]" strokeWidth={1.5} />
@@ -179,93 +220,115 @@ export default function RecruiterDashboardPage() {
                   <CountUpNumber value={metrics.totalInterviews} />
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)] mt-1">Scheduled / held</p>
-              </SpotlightCard>
+              </div>
 
-              <SpotlightCard className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors">
+              <div className="glass-panel p-4 rounded-xl">
                 <div className="flex items-center justify-between text-[var(--text-muted)] mb-2">
                   <span className="text-xs font-medium">Match rate</span>
-                  <Sparkles className="w-4 h-4 text-[var(--accent-text)]" strokeWidth={1.5} />
+                  <BarChart2 className="w-4 h-4 text-[var(--accent-text)]" strokeWidth={1.5} />
                 </div>
                 <p className="text-2xl font-semibold font-mono tabular-nums text-[var(--accent-text)]">
                   <CountUpNumber value={metrics.avgMatchRate} suffix="%" />
                 </p>
-                <p className="text-[11px] text-[var(--text-muted)] mt-1">Avg candidate match</p>
-              </SpotlightCard>
+                <p className="text-[11px] text-[var(--text-muted)] mt-1">Avg candidate fit</p>
+              </div>
 
-              <SpotlightCard className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors">
+              <div className="glass-panel p-4 rounded-xl">
                 <div className="flex items-center justify-between text-[var(--text-muted)] mb-2">
-                  <span className="text-xs font-medium">Avg fit score</span>
-                  <TrendingUp className="w-4 h-4 text-[var(--accent-text)]" strokeWidth={1.5} />
+                  <span className="text-xs font-medium">Avg score</span>
+                  <TrendingUp className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                 </div>
                 <p className="text-2xl font-semibold font-mono tabular-nums text-[var(--text-primary)]">
                   <CountUpNumber value={metrics.avgScore} suffix="/100" />
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)] mt-1">Screening quality</p>
-              </SpotlightCard>
+              </div>
             </div>
           )}
 
-          {/* Application Funnel Stages */}
-          <div className="bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-subtle)]">
+          {/* Interactive Application Funnel Stages (Click to cross-filter Recent Applications) */}
+          <div className="glass-panel p-6 rounded-xl">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
-                <h2 className="text-base font-medium text-[var(--text-primary)]">Application status breakdown</h2>
+                <h2 className="text-base font-medium text-[var(--text-primary)]">
+                  Application status breakdown
+                </h2>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Exclusive current stage across {metrics.totalApplications} applications (past 365 days)
+                  Click a stage to filter recent applications below ({metrics.totalApplications} past 365 days
                   {typeof data?.funnel?.screened === 'number'
-                    ? ` · ${data.funnel.screened} screened across all stages`
+                    ? ` · ${data.funnel.screened} screened`
                     : ''}
+                  )
                 </p>
               </div>
-              <Link href="/candidates" className="text-xs text-[var(--accent-text)] hover:text-[var(--accent-text-hover)] flex items-center gap-1 transition-colors">
-                View all candidates <ArrowRight className="w-3 h-3" strokeWidth={1.5} />
-              </Link>
+              <div className="flex items-center gap-3">
+                {selectedStage !== 'ALL' && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedStage('ALL')}
+                    className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)]"
+                  >
+                    <X className="w-3 h-3" />
+                    Clear stage filter
+                  </button>
+                )}
+                <Link
+                  href="/candidates"
+                  className="text-xs text-[var(--accent-text)] hover:underline flex items-center gap-1 transition-colors"
+                >
+                  View all candidates <ArrowRight className="w-3 h-3" strokeWidth={1.5} />
+                </Link>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-              {[
-                { label: 'Applied', key: 'APPLIED', tone: 'text-[var(--text-primary)]' },
-                { label: 'Screening', key: 'SCREENING', tone: 'text-[var(--text-primary)]' },
-                { label: 'Shortlisted', key: 'SHORTLISTED', tone: 'text-[var(--accent-text)]' },
-                { label: 'Interviewing', key: 'INTERVIEWING', tone: 'text-[var(--accent-text)]' },
-                { label: 'Offered', key: 'OFFERED', tone: 'text-[var(--success-text)]' },
-                { label: 'Hired', key: 'HIRED', tone: 'text-[var(--success-text)]' },
-                { label: 'Rejected', key: 'REJECTED', tone: 'text-[var(--text-muted)]' },
-              ].map((stage) => {
+              {FUNNEL_STAGES.map((stage) => {
                 const count = pipeline[stage.key] || 0;
+                const isSelected = selectedStage === stage.key;
                 return (
-                  <div
+                  <button
                     key={stage.key}
-                    className="p-3.5 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex flex-col items-center justify-center text-center"
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() =>
+                      setSelectedStage((prev) => (prev === stage.key ? 'ALL' : stage.key))
+                    }
+                    className={`p-3.5 rounded-lg border flex flex-col items-center justify-center text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-bg)] ${
+                      isSelected
+                        ? 'bg-[var(--accent-soft)] border-[var(--accent-border)]'
+                        : 'bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)] hover:border-[var(--accent-border)]'
+                    }`}
                   >
-                    <span className={`text-2xl font-semibold font-mono tabular-nums tracking-tight ${stage.tone}`}>{count}</span>
+                    <span className={`text-2xl font-semibold font-mono tabular-nums tracking-tight ${stage.tone}`}>
+                      {count}
+                    </span>
                     <span className="text-xs font-medium text-[var(--text-secondary)] mt-1">
                       {stage.label}
                     </span>
-                  </div>
+                  </button>
                 );
               })}
             </div>
           </div>
 
           {scheduleToast && (
-            <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs flex items-center gap-2">
+            <div className="p-3.5 rounded-xl bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success-text)] text-xs flex items-center gap-2">
               <CalendarCheck className="w-4 h-4 shrink-0" />
               <span>{scheduleToast}</span>
             </div>
           )}
 
-          {/* Eligible Pre-Interview Assessment Candidates Ready for Interviewer Assignment */}
+          {/* Eligible Pre-Interview Assessment Candidates with Slide-Over Dossier */}
           {eligibleAssessments.length > 0 && (
-            <div className="glass-panel p-6 rounded-xl border border-emerald-500/30 space-y-4">
+            <div className="glass-panel p-6 rounded-xl space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-medium text-[var(--text-primary)] flex items-center gap-2">
-                    <Award className="w-4 h-4 text-[#4CC38A]" />
-                    Eligible for Interview (Pre-Interview Assessments Passed)
+                    <Award className="w-4 h-4 text-[var(--success-text)]" />
+                    Eligible for Interview (Score &ge; 60%)
                   </h2>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    Candidates scoring &ge;60% on their job-role assessment — assign an Interviewer for their assessed role.
+                    Inspect an assessment dossier or assign an interviewer for the assessed role.
                   </p>
                 </div>
                 <Link
@@ -277,56 +340,83 @@ export default function RecruiterDashboardPage() {
               </div>
 
               <div className="divide-y divide-[var(--border-subtle)] text-xs">
-                {eligibleAssessments.slice(0, 6).map((item) => (
-                  <div
-                    key={item.id}
-                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-sm text-[var(--text-primary)]">
-                          {item.candidate
-                            ? `${item.candidate.firstName} ${item.candidate.lastName}`
-                            : 'Candidate'}
-                        </span>
-                        <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-mono text-[10px]">
-                          Eligible · {Math.round(item.scorePercentage ?? 0)}% ({item.correctCount ?? 0}/{item.totalQuestions})
-                        </span>
-                      </div>
-                      <p className="text-[var(--text-muted)] mt-0.5 truncate">
-                        Assessed Role: <strong className="text-[var(--text-secondary)]">{item.job?.title || item.title}</strong>
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setScheduleTarget(item)}
-                      className="px-3.5 py-2 rounded-lg bg-[#4CC38A] hover:bg-[#3DB37B] text-[#09120D] font-semibold inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
+                {eligibleAssessments.slice(0, 6).map((item) => {
+                  const pct = Math.round(item.scorePercentage ?? 0);
+                  return (
+                    <div
+                      key={item.id}
+                      className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
-                      <CalendarPlus className="w-3.5 h-3.5" strokeWidth={2} />
-                      Schedule Interview
-                    </button>
-                  </div>
-                ))}
+                      <button
+                        type="button"
+                        onClick={() => setInspectTarget(item)}
+                        className="min-w-0 flex-1 text-left group flex items-center justify-between gap-3 pr-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-sm text-[var(--text-primary)] group-hover:text-[var(--accent-text)] transition-colors">
+                              {item.candidate
+                                ? `${item.candidate.firstName} ${item.candidate.lastName}`
+                                : 'Candidate'}
+                            </span>
+                            <span className="px-2 py-0.5 rounded bg-[var(--success-bg)] text-[var(--success-text)] border border-[var(--success-border)] font-mono text-[10px]">
+                              {pct}% ({item.correctCount ?? 0}/{item.totalQuestions})
+                            </span>
+                          </div>
+                          <p className="text-[var(--text-muted)] mt-0.5 truncate">
+                            Assessed role: <span className="text-[var(--text-secondary)] font-medium">{item.job?.title || item.title}</span>
+                          </p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] shrink-0 hidden sm:block" />
+                      </button>
+
+                      <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+                        <button
+                          type="button"
+                          onClick={() => setInspectTarget(item)}
+                          className="px-3 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium"
+                        >
+                          Inspect
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setScheduleTarget(item)}
+                          className="px-3.5 py-1.5 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white font-medium inline-flex items-center gap-1.5"
+                        >
+                          <CalendarPlus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          Schedule Interview
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
 
           {/* Grid: Recent Applications & Upcoming Interviews */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-subtle)] flex flex-col">
+            <div className="glass-panel p-6 rounded-xl flex flex-col">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-medium text-[var(--text-primary)] flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
-                  Recent applications
-                </h2>
-                <Link href="/candidates" className="text-xs text-[var(--accent-text)] hover:text-[var(--accent-text-hover)] transition-colors">
+                <div>
+                  <h2 className="text-base font-medium text-[var(--text-primary)] flex items-center gap-2">
+                    <Users className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+                    Recent applications
+                    {selectedStage !== 'ALL' && (
+                      <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)]">
+                        {selectedStage}
+                      </span>
+                    )}
+                  </h2>
+                </div>
+                <Link href="/candidates" className="text-xs text-[var(--accent-text)] hover:underline transition-colors">
                   Manage
                 </Link>
               </div>
 
-              {data?.recentApplications && data.recentApplications.length > 0 ? (
+              {filteredApplications.length > 0 ? (
                 <div className="divide-y divide-[var(--border-subtle)] flex-1">
-                  {data.recentApplications.map((app) => (
+                  {filteredApplications.map((app) => (
                     <div key={app.id} className="py-3.5 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-[var(--text-primary)] truncate">
@@ -337,35 +427,49 @@ export default function RecruiterDashboardPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[11px] px-2 py-0.5 rounded font-medium bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                           {app.status}
                         </span>
                         <Link
                           href={`/screening?applicationId=${encodeURIComponent(app.id)}&candidateId=${encodeURIComponent(app.candidateId || app.candidate?.id || '')}&jobId=${encodeURIComponent(app.jobId || app.job?.id || '')}`}
-                          className="p-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors"
-                          title="Run screening"
+                          className="p-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors"
+                          title="Review screening"
+                          aria-label="Review screening"
                         >
-                          <Sparkles className="w-3.5 h-3.5 text-[var(--accent-text)]" strokeWidth={1.5} />
+                          <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </Link>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-[var(--text-muted)] text-xs">
-                  <Users className="w-7 h-7 text-[var(--text-muted)] mb-2" strokeWidth={1.5} />
-                  No applications submitted yet.
+                <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-[var(--text-muted)] text-xs gap-2">
+                  <Users className="w-7 h-7 text-[var(--text-muted)]" strokeWidth={1.5} />
+                  <span>
+                    {selectedStage !== 'ALL'
+                      ? `No recent applications in ${selectedStage} stage.`
+                      : 'No applications submitted yet.'}
+                  </span>
+                  {selectedStage !== 'ALL' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedStage('ALL')}
+                      className="text-[var(--accent-text)] hover:underline font-medium"
+                    >
+                      Show all stages
+                    </button>
+                  )}
                 </div>
               )}
             </div>
 
-            <div className="bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-subtle)] flex flex-col">
+            <div className="glass-panel p-6 rounded-xl flex flex-col">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-base font-medium text-[var(--text-primary)] flex items-center gap-2">
                   <CalendarCheck className="w-4 h-4 text-[var(--success-text)]" strokeWidth={1.5} />
                   Upcoming interviews
                 </h2>
-                <Link href="/interviews?action=schedule" className="text-xs text-[var(--accent-text)] hover:text-[var(--accent-text-hover)] transition-colors">
+                <Link href="/interviews?action=schedule" className="text-xs text-[var(--accent-text)] hover:underline transition-colors">
                   Schedule
                 </Link>
               </div>
@@ -393,7 +497,7 @@ export default function RecruiterDashboardPage() {
                           href={interview.meetingLink}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--success-bg)] hover:bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success-text)] text-xs font-medium transition-colors shrink-0"
+                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success-text)] text-xs font-medium transition-colors shrink-0"
                         >
                           <Video className="w-3 h-3" strokeWidth={1.5} />
                           Join
@@ -411,6 +515,119 @@ export default function RecruiterDashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Slide-Over Assessment Dossier Drawer */}
+        <AnimatePresence>
+          {inspectTarget && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              onClick={() => setInspectTarget(null)}
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex justify-end"
+            >
+              <motion.aside
+                role="dialog"
+                aria-modal="true"
+                aria-label="Candidate assessment dossier"
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-md h-full bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] p-6 flex flex-col justify-between overflow-y-auto shadow-2xl"
+              >
+                <div className="space-y-5">
+                  <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+                    <div>
+                      <span className="text-[11px] font-mono text-[var(--success-text)] flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Assessment Qualified (&ge;60%)
+                      </span>
+                      <h3 className="text-lg font-semibold text-[var(--text-primary)] mt-1">
+                        {inspectTarget.candidate
+                          ? `${inspectTarget.candidate.firstName} ${inspectTarget.candidate.lastName}`
+                          : 'Candidate'}
+                      </h3>
+                      <p className="text-xs text-[var(--text-muted)]">
+                        {inspectTarget.candidate?.email}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setInspectTarget(null)}
+                      aria-label="Close dossier"
+                      className="p-1.5 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* Visual Score & 60% Qualification Threshold Meter */}
+                  <div className="p-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] space-y-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-[var(--text-secondary)] font-medium">Auto-score</span>
+                      <span className="font-mono font-semibold text-[var(--success-text)]">
+                        {Math.round(inspectTarget.scorePercentage ?? 0)}% ({inspectTarget.correctCount ?? 0}/{inspectTarget.totalQuestions})
+                      </span>
+                    </div>
+                    <div className="relative h-2.5 w-full rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--success-text)]"
+                        style={{ width: `${Math.min(100, Math.max(0, inspectTarget.scorePercentage ?? 0))}%` }}
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute top-0 bottom-0 left-[60%] w-0.5 bg-[var(--text-primary)]"
+                        title="60% qualification threshold"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)]">
+                      <span>0%</span>
+                      <span>60% threshold</span>
+                      <span>100%</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
+                      <span className="text-[var(--text-muted)]">Assessed job role</span>
+                      <span className="text-[var(--text-primary)] font-medium">
+                        {inspectTarget.job?.title || inspectTarget.title}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
+                      <span className="text-[var(--text-muted)]">Status</span>
+                      <span className="font-mono text-[var(--success-text)]">Eligible for Interview</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center gap-2.5">
+                  <Link
+                    href="/assessments"
+                    className="flex-1 text-center px-3.5 py-2.5 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)]"
+                  >
+                    View all results
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = inspectTarget;
+                      setInspectTarget(null);
+                      setScheduleTarget(target);
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium"
+                  >
+                    <CalendarPlus className="w-3.5 h-3.5" />
+                    Schedule Interview
+                  </button>
+                </div>
+              </motion.aside>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <ScheduleFromAssessmentModal
           assessment={scheduleTarget}

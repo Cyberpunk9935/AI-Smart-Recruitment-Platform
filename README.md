@@ -42,11 +42,19 @@ It streamlines the complete hiring lifecycle—from public job discovery, resume
 
 ## Core Capabilities
 
-### Candidate Experience & Self-Verification
+### Candidate Experience, Career Explorer & Self-Verification
 - **4-Step Candidate Journey Progress Flow (`/dashboard/candidate`):** Guides candidates sequentially through **Profile Completion → Skill Selection & Lock → Resume Upload → AI Skill Verification Test** with animated progress feedback.
-- **Skill Locking & Admin Retake Requests:** Candidates confirm skills once before taking the 15–20 AI-generated MCQ self-test (60-minute limit) and earn a quality verification badge (**Tier A**, **Tier B**, **Tier C**, or **Tier D**). Skill updates and test retakes require an approved request reviewed by an Administrator.
+- **Skill Locking & Highlighted Tier Badges (`SkillTierBadge`):** Candidates confirm skills once before taking the 15–20 AI-generated MCQ self-test (60-minute limit) and earn an icon-highlighted quality verification badge (**Tier A**, **Tier B**, **Tier C**, or **Tier D** with `Crown`, `Award`, `Medal`, and `BadgeCheck` medallions). Skill updates and test retakes require an approved request reviewed by an Administrator.
+- **Interactive Career Explorer (`/candidate/career-explorer` & Dashboard Widget):**
+  - Ranks career paths using transparent skill-overlap scoring (`coreSkills` weighted higher than `preferredSkills`) with alias normalization (`JS` → `JavaScript`, `py` → `Python`, etc.), experience-level guidance, matching skills vs. skill gaps (`Why this role?`), and separate job-level requirements.
+  - Two-pane interactive visual dashboard on `/candidate/career-explorer` featuring a clickable & keyboard-navigable **Skill Match Horizontal Bar Chart** (`0–100%` scale, top 5 + searchable `All career paths` selector) and a Recharts **Open Jobs by Employment Type Donut Chart** (`Full-time`, `Part-time`, `Contract`, `Internship`, plus custom types) with one-click filtering, pre-pagination counts, and URL query preservation (`returnTo`).
 - **Public Careers Portal (`/careers`):** Open job listings with department, work mode, experience level, and keyword filters plus Quick Apply resume upload.
-- **Self-Service Onboarding & Offer Portal (`/offers/[token]`, `/candidate/offers`):** Formal offer review, canvas digital signature acceptance, and dark-themed onboarding document upload.
+- **Self-Service Onboarding & Offer Portal (`/offers/[token]`, `/candidate/offers`):** Formal offer review, canvas digital signature acceptance, and theme-aware onboarding document upload.
+
+### Workspace Shell, Navigation & Visual Craft
+- **Persistent Shared Video & Frosted Glassmorphism (`VideoBackground` + `BackgroundContext`):** Single root-mounted decorative background loop (`object-fit: cover`, `pointer-events-none`) persisting seamlessly across client navigation behind frosted outer glass cards (`.glass-welcome` / `.glass-panel`) and opaque chrome surfaces (`Sidebar`, `Navbar`). Automatically holds still on the extracted poster during active assessments (`/assessment/[token]` and `/candidate/skill-test`) and honors `prefers-reduced-motion`, while excluding `/login` and `/register` so authentication retains its original split-screen experience (streamlined without optional phone input on sign-in).
+- **Dark & Light Theme Persistence (`ThemeContext`) & Global Play/Pause:** Defaults to Dark mode (`recruitai_theme` persisted in `localStorage`) with a warm-white Light mode overlay and header-mounted controls (`VideoBackgroundToggle` persisted via `recruitai_bg_paused`).
+- **Global Command Palette (`Ctrl+K`) & Live Socket.IO Sync:** Role-scoped quick navigation plus live debounced lookup across open jobs and candidates (`CommandPalette.tsx`), alongside Socket.IO (`metrics-update`) listeners refreshing notifications and dashboard counts in real time.
 
 ### Proctored Pre-Interview Skill Assessments (`/assessments` & `/assessment/[token]`)
 - **Email Assessment Keys:** Recruiters and HR dispatch role-specific assessments via email containing an assessment access key.
@@ -62,6 +70,7 @@ It streamlines the complete hiring lifecycle—from public job discovery, resume
 - **Strict Interviewer-Only Evaluation & Offer Gating (`/interviews`):** Only `INTERVIEWER` accounts assigned to a session can submit evaluation scores; HR, Recruiters, Hiring Managers, and Admins are blocked (`403`) from scoring interviews, and offer generation/extension requires an evaluated interview score.
 
 ### Recruitment Pipeline, Analytics & Administration
+- **Recruiter Cross-Filtering & Dossier Drawer (`/dashboard/recruiter`):** Clickable funnel stage tiles cross-filter recent applications in place, alongside a slide-over assessment dossier drawer displaying candidates against the 60% qualification gate before scheduling interviews.
 - **Interactive Kanban Pipeline (`/pipeline`):** Drag-and-drop stage transitions across `Applied → AI Screening → Interviewing → Offer Stage → Hired → Archived` with SLA bottleneck & overdue scorecard scanning.
 - **Real-Time Analytics (`/analytics`):** Role-scoped Prisma analytics with Recharts visualizations plus CSV, PDF, and JSON exports.
 - **HR & Admin Governance (`/dashboard/hr`, `/dashboard/admin`, `/hr/compliance`, `/hr/onboarding`):** Role approval queues, staff invitation codes, audit logs, compliance exports, and automated 9-step onboarding checklists.
@@ -103,19 +112,20 @@ AI Smart Recruitment/
 │   └── src/
 │       ├── config/                  # Environment config & Prisma client
 │       ├── controllers/             # Express controllers & RBAC/regression tests
+│       ├── data/                    # Editable role catalog (`careerRolesCatalog.ts`)
 │       ├── middleware/              # JWT auth, role authorization, rate limiting, Multer upload, Zod validation
 │       ├── routes/                  # REST API route modules mounted under /api/*
-│       ├── services/                # Business logic, AI screening/assessment engines, email, SLA scheduler & tests
+│       ├── services/                # Business logic, Career Explorer, screening/assessment engines, email & tests
 │       ├── scripts/                 # Seeding & E2E helper scripts (seed.ts, verify-flow.ts)
 │       ├── validators/              # Shared Zod request schemas
 │       └── websocket/               # Socket.IO real-time analytics manager
 ├── frontend/
-│   ├── public/videos/               # Studio backdrop poster & web-optimized loop
+│   ├── public/videos/               # Studio backdrop posters & web-optimized loops
 │   └── src/
-│       ├── app/                     # Next.js App Router pages (dashboards, careers, pipeline, screening, assessments, interviews, analytics)
-│       ├── components/              # Auth forms, AppShell/Sidebar/Navbar, Modals, VoiceAnswerRecorder, SkillTierBadge, MotionPrimitives
+│       ├── app/                     # Next.js App Router pages (dashboards, career-explorer, careers, pipeline, screening, assessments, interviews, analytics)
+│       ├── components/              # Auth forms, AppShell/Sidebar/Navbar/CommandPalette, CareerExplorerCharts/CareerRoleCard, SkillTierBadge, Modals
 │       ├── config/                  # Role-specific sidebar navigation config
-│       ├── context/                 # AuthContext session state
+│       ├── context/                 # AuthContext, ThemeContext, and BackgroundContext state
 │       └── lib/                     # Typed API client, formatters, skills catalog, RFC/phone validators
 ├── docs/screenshots/                # Captured 1440x900 workspace screenshots
 ├── docker-compose.yml               # PostgreSQL, Redis, and MinIO local services
@@ -131,7 +141,7 @@ AI Smart Recruitment/
 | :--- | :--- |
 | `GET /api/health` | Service health check |
 | `/api/auth` | Registration, email verification codes, login, logout, current user, password reset |
-| `/api/candidates` | Candidate directory (scoped for interviewers), profile updates, resume parsing/upload, skill lock & retake requests |
+| `/api/candidates` | Candidate directory (scoped for interviewers), profile updates, resume parsing/upload, skill lock & retake requests, Career Explorer (`/me/career-explorer`) |
 | `/api/jobs` | Job requisition CRUD, status transitions, search |
 | `/api/applications` | Job applications, pipeline stage updates, pre-interview eligibility mapping |
 | `/api/assessments` | Candidate self skill test, AI job-role pre-interview assessment dispatch, key lookup, proctored submission |

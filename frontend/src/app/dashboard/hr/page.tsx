@@ -77,7 +77,7 @@ export default function HrDashboardPage() {
       <AppShell>
         <div className="space-y-8 pb-12">
           {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)]">
+          <div className="glass-welcome flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl">
             <div>
               <span className="text-xs font-mono text-[var(--text-muted)]">
                 HR operations &amp; compliance

@@ -184,7 +184,7 @@ function AnalyticsPageContent() {
     const statusDist = data?.statusDistribution || [];
     return (
       <div className="space-y-6 pb-12">
-        <div className="flex items-center justify-between bg-gradient-to-r from-blue-950/40 via-slate-900/70 to-indigo-950/40 p-6 rounded-2xl border border-blue-900/30">
+        <div className="glass-welcome flex items-center justify-between p-6 rounded-2xl border border-[var(--border-subtle)]">
           <div>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 uppercase">
               Personal Candidate Metrics

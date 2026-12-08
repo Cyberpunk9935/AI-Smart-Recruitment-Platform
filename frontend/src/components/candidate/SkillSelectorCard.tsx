@@ -13,8 +13,12 @@ export const SKILL_CATEGORIES: { category: string; skills: string[] }[] = [
     skills: ['Node.js', 'Python', 'Java', 'REST APIs', 'GraphQL', 'System Design'],
   },
   {
+    category: 'Data & Analytics',
+    skills: ['Excel', 'SQL', 'Python', 'Tableau', 'Power BI', 'Pandas'],
+  },
+  {
     category: 'Databases & Cloud',
-    skills: ['SQL', 'PostgreSQL', 'MongoDB', 'Docker', 'Kubernetes', 'AWS'],
+    skills: ['PostgreSQL', 'MongoDB', 'Docker', 'Kubernetes', 'AWS'],
   },
   {
     category: 'AI & Engineering',

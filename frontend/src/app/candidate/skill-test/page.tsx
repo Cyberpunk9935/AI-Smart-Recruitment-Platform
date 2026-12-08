@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/layout/AppShell';
+import { useAssessmentPosterLock } from '@/context/BackgroundContext';
 import SkillSelectorCard from '@/components/candidate/SkillSelectorCard';
 import SkillTierBadge from '@/components/candidate/SkillTierBadge';
 import SkillUpdateRequestPanel from '@/components/candidate/SkillUpdateRequestPanel';
@@ -61,6 +62,7 @@ const MAX_WARNINGS = 3;
 
 export default function CandidateSkillTestPage() {
   const [phase, setPhase] = useState<'setup' | 'active' | 'completed'>('setup');
+  useAssessmentPosterLock(phase === 'active');
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [skillStatus, setSkillStatus] = useState<CandidateSkillStatus | null>(null);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);

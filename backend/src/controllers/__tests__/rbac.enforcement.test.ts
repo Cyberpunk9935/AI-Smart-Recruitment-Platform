@@ -4,6 +4,7 @@ import { InterviewController } from '@controllers/interview.controller';
 import { ScreeningController } from '@controllers/screening.controller';
 import interviewService from '@services/interview.service';
 import screeningService from '@services/screening.service';
+import careerExplorerService from '@services/careerExplorer.service';
 import {
   getAssignedCandidateIdsForInterviewer,
   isInterviewerAssignedToCandidate,
@@ -31,6 +32,14 @@ jest.mock('@services/screening.service', () => ({
     screenCandidate: jest.fn(),
     compareCandidates: jest.fn(),
     getScreeningsByJob: jest.fn(),
+  },
+}));
+
+jest.mock('@services/careerExplorer.service', () => ({
+  __esModule: true,
+  default: {
+    getRecommendationsForCandidate: jest.fn(),
+    getJobsForCareerRole: jest.fn(),
   },
 }));
 
@@ -113,6 +122,55 @@ describe('RBAC & Record-Level Ownership Enforcement', () => {
         mockRes
       );
       expect(mockRes.status).toHaveBeenCalledWith(403);
+    });
+
+    it('should scope getMyCareerExplorer strictly to req.user.candidateId', async () => {
+      (careerExplorerService.getRecommendationsForCandidate as jest.Mock).mockResolvedValueOnce({
+        hasSavedSkills: true,
+        roles: [],
+      });
+
+      await controller.getMyCareerExplorer(
+        {
+          user: { id: 'u-cand', role: 'CANDIDATE', candidateId: 'cand-own-1', email: 'own@example.com' },
+          query: { employmentType: 'INTERNSHIP', limit: '3' },
+        } as any,
+        mockRes
+      );
+
+      expect(careerExplorerService.getRecommendationsForCandidate).toHaveBeenCalledWith(
+        'cand-own-1',
+        { employmentType: 'INTERNSHIP', includeJobs: true, limit: 3 }
+      );
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+    });
+
+    it('should scope getMyCareerRoleJobs strictly to req.user.candidateId', async () => {
+      (careerExplorerService.getJobsForCareerRole as jest.Mock).mockResolvedValueOnce({
+        roleId: 'full-stack-engineer',
+        jobs: [],
+      });
+
+      await controller.getMyCareerRoleJobs(
+        {
+          user: { id: 'u-cand', role: 'CANDIDATE', candidateId: 'cand-own-1', email: 'own@example.com' },
+          params: { roleId: 'full-stack-engineer' },
+          query: { employmentType: 'FULL_TIME', workMode: 'REMOTE', page: '2', limit: '6' },
+        } as any,
+        mockRes
+      );
+
+      expect(careerExplorerService.getJobsForCareerRole).toHaveBeenCalledWith(
+        'cand-own-1',
+        'full-stack-engineer',
+        expect.objectContaining({
+          employmentType: 'FULL_TIME',
+          workMode: 'REMOTE',
+          page: 2,
+          limit: 6,
+        })
+      );
+      expect(mockRes.status).toHaveBeenCalledWith(200);
     });
   });
 

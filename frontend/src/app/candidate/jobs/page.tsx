@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/layout/AppShell';
 import { useAuth } from '@/context/AuthContext';
@@ -21,6 +23,32 @@ import {
 } from 'lucide-react';
 
 export default function CandidateJobsPage() {
+  return (
+    <ProtectedRoute allowedRoles={['CANDIDATE', 'ADMIN']}>
+      <AppShell>
+        <Suspense
+          fallback={
+            <p className="py-12 text-center text-xs text-[var(--text-muted)]">
+              Loading published jobs...
+            </p>
+          }
+        >
+          <CandidateJobsContent />
+        </Suspense>
+      </AppShell>
+    </ProtectedRoute>
+  );
+}
+
+function CandidateJobsContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedJobId = searchParams.get('jobId');
+  const rawReturnTo = searchParams.get('returnTo');
+  const safeReturnTo =
+    rawReturnTo && rawReturnTo.startsWith('/candidate/career-explorer')
+      ? rawReturnTo
+      : null;
   const { user } = useAuth();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [appliedJobIds, setAppliedJobIds] = useState<Set<string>>(new Set());
@@ -46,6 +74,13 @@ export default function CandidateJobsPage() {
       setJobs(jobList);
       setAppliedJobIds(new Set(appList.map((a: any) => a.jobId)));
       setSavedJobIds(new Set(savedList.map((j: any) => j.id)));
+
+      if (requestedJobId) {
+        const match = jobList.find((j: Job) => j.id === requestedJobId);
+        if (match) {
+          setSelectedJob(match);
+        }
+      }
     } catch (err: any) {
       setMessage({ type: 'error', text: err.message || 'Failed to load published jobs' });
     } finally {
@@ -103,9 +138,19 @@ export default function CandidateJobsPage() {
   });
 
   return (
-    <ProtectedRoute allowedRoles={['CANDIDATE', 'ADMIN']}>
-      <AppShell>
+    <>
         <div className="space-y-6 pb-12">
+          {safeReturnTo && (
+            <div>
+              <Link
+                href={safeReturnTo}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-text)] hover:underline"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Back to Career Explorer
+              </Link>
+            </div>
+          )}
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-gradient-to-r from-blue-950/40 via-slate-900/60 to-cyan-950/40 p-6 rounded-2xl border border-blue-900/30">
             <div>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 uppercase font-semibold">
@@ -267,11 +312,17 @@ export default function CandidateJobsPage() {
               <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-between gap-3 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setSelectedJob(null)}
+                  onClick={() => {
+                    if (safeReturnTo) {
+                      router.push(safeReturnTo);
+                    } else {
+                      setSelectedJob(null);
+                    }
+                  }}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  <span>Back</span>
+                  <span>{safeReturnTo ? 'Back to Career Explorer' : 'Back'}</span>
                 </button>
                 <button
                   type="button"
@@ -305,20 +356,45 @@ export default function CandidateJobsPage() {
                   </div>
                 )}
               </div>
-              <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-end shrink-0">
+              <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-between gap-3 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setSelectedJob(null)}
+                  onClick={() => {
+                    if (safeReturnTo) {
+                      router.push(safeReturnTo);
+                    } else {
+                      setSelectedJob(null);
+                    }
+                  }}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  Back to jobs
+                  {safeReturnTo ? 'Back to Career Explorer' : 'Back to jobs'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleApply(selectedJob)}
+                  disabled={appliedJobIds.has(selectedJob.id) || applyingId === selectedJob.id}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-1.5 ${
+                    appliedJobIds.has(selectedJob.id)
+                      ? 'bg-[var(--success-bg)] text-[var(--success-text)] border border-[var(--success-border)] cursor-default'
+                      : 'bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white'
+                  }`}
+                >
+                  {appliedJobIds.has(selectedJob.id) ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" /> Applied
+                    </>
+                  ) : applyingId === selectedJob.id ? (
+                    'Submitting...'
+                  ) : (
+                    'Apply Now'
+                  )}
                 </button>
               </div>
             </div>
           </div>
         )}
-      </AppShell>
-    </ProtectedRoute>
+    </>
   );
 }

@@ -21,7 +21,7 @@ import {
   VideoOff,
   XCircle,
 } from 'lucide-react';
-import VideoBackground from '@/components/VideoBackground';
+import { useAssessmentPosterLock } from '@/context/BackgroundContext';
 import VoiceAnswerRecorder, { VoiceAnswerValue } from '@/components/candidate/VoiceAnswerRecorder';
 import { AnimatePresence, motion } from 'motion/react';
 
@@ -69,6 +69,7 @@ export default function AssessmentPortalPage() {
   const token = String(params?.token || '');
 
   const [phase, setPhase] = useState<'gate' | 'active' | 'completed'>('gate');
+  useAssessmentPosterLock(phase === 'active');
   const [session, setSession] = useState<PortalSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -411,10 +412,10 @@ export default function AssessmentPortalPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#050507] text-[#EDEDED] flex items-center justify-center p-6">
-        <div className="text-center space-y-3">
+      <div className="min-h-screen bg-transparent text-[var(--text-primary)] flex items-center justify-center p-6">
+        <div className="glass-panel rounded-2xl px-8 py-6 text-center space-y-3">
           <div className="w-8 h-8 border-2 border-[#C89B3C] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-[#B4B4BE]">Loading proctored job assessment...</p>
+          <p className="text-xs text-[var(--text-muted)]">Loading proctored job assessment...</p>
         </div>
       </div>
     );
@@ -422,14 +423,14 @@ export default function AssessmentPortalPage() {
 
   if (error && !session) {
     return (
-      <div className="min-h-screen bg-[#050507] text-[#EDEDED] flex items-center justify-center p-6">
-        <div className="max-w-md w-full rounded-2xl bg-[#0F0F13]/85 backdrop-blur-xl border border-white/[0.08] p-8 text-center space-y-4">
+      <div className="min-h-screen bg-transparent text-[var(--text-primary)] flex items-center justify-center p-6">
+        <div className="glass-panel max-w-md w-full rounded-2xl p-8 text-center space-y-4">
           <AlertCircle className="w-10 h-10 text-rose-400 mx-auto" />
-          <h1 className="text-lg font-bold text-white">Assessment Unavailable</h1>
-          <p className="text-sm text-[#B4B4BE]">{error}</p>
+          <h1 className="text-lg font-bold text-[var(--text-primary)]">Assessment Unavailable</h1>
+          <p className="text-sm text-[var(--text-secondary)]">{error}</p>
           <Link
             href="/dashboard/candidate"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#EDEDED] hover:bg-white text-xs font-semibold text-[#141415]"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-xs font-semibold text-white"
           >
             Back to Dashboard <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -455,12 +456,10 @@ export default function AssessmentPortalPage() {
     session.voiceCount ?? session.questions.filter((q) => q.type === 'VOICE').length;
 
   return (
-    <div className="relative min-h-screen bg-[#050507] text-[#EDEDED] pb-16">
-      <VideoBackground />
-
+    <div className="relative min-h-screen bg-transparent text-[var(--text-primary)] pb-16">
       {/* Top Header (Shown in Gate & Completed Phases) */}
       {phase !== 'active' && (
-        <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#060608]/80 backdrop-blur-xl">
+        <header className="sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-[var(--chrome-surface)]">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5 min-w-0">
               <button

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { motion } from 'motion/react';
+import { VideoBackgroundToggle } from '@/components/VideoBackground';
 
 interface OfferPortalData {
   applicationId: string;
@@ -216,10 +217,10 @@ export default function OfferAcceptancePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
-        <div className="text-center">
-          <Loader2 className="w-12 h-12 animate-spin text-blue-600 mx-auto mb-4" />
-          <p className="text-gray-600 font-medium">Loading your offer...</p>
+      <div className="min-h-screen flex items-center justify-center bg-transparent p-4">
+        <div className="glass-panel rounded-2xl px-8 py-6 text-center">
+          <Loader2 className="w-12 h-12 animate-spin text-blue-500 mx-auto mb-4" />
+          <p className="text-[var(--text-secondary)] font-medium">Loading your offer...</p>
         </div>
       </div>
     );
@@ -227,13 +228,13 @@ export default function OfferAcceptancePage() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
-        <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full">
+      <div className="min-h-screen flex items-center justify-center bg-transparent p-4">
+        <div className="glass-panel rounded-2xl p-8 max-w-md w-full">
           <div className="flex items-center gap-3 mb-4">
-            <AlertCircle className="w-6 h-6 text-red-600" />
-            <h1 className="text-xl font-bold text-gray-900">Offer Not Found</h1>
+            <AlertCircle className="w-6 h-6 text-red-500" />
+            <h1 className="text-xl font-bold text-[var(--text-primary)]">Offer Not Found</h1>
           </div>
-          <p className="text-gray-600">{error}</p>
+          <p className="text-[var(--text-secondary)]">{error}</p>
         </div>
       </div>
     );
@@ -246,12 +247,12 @@ export default function OfferAcceptancePage() {
   if (submitted) {
     const accepted = action === 'ACCEPT';
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-transparent p-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.94, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full text-center border border-slate-200/80"
+          className="bg-white/90 backdrop-blur-xl rounded-2xl shadow-xl p-8 max-w-md w-full text-center border border-slate-200/80"
         >
           <div className="relative w-20 h-20 mx-auto mb-4 flex items-center justify-center">
             {accepted ? (
@@ -318,10 +319,13 @@ export default function OfferAcceptancePage() {
   const isExpired = new Date(offer.expirationDate) < new Date();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4 md:p-8">
+    <div className="min-h-screen bg-transparent p-4 md:p-8">
       <div className="max-w-4xl mx-auto">
+        <div className="flex justify-end mb-3">
+          <VideoBackgroundToggle />
+        </div>
         {/* Header */}
-        <div className="bg-white rounded-t-2xl shadow-lg p-6 md:p-8 border-b border-slate-200">
+        <div className="bg-white/88 backdrop-blur-xl rounded-t-2xl shadow-lg p-6 md:p-8 border-b border-slate-200">
           <div className="mb-6">
             <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
               Offer of Employment

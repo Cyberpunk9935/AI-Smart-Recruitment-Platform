@@ -11,13 +11,13 @@ import { normalizeSkills } from '@/lib/formatters';
 import SkillSelectorCard from '@/components/candidate/SkillSelectorCard';
 import SkillTierBadge from '@/components/candidate/SkillTierBadge';
 import SkillUpdateRequestPanel from '@/components/candidate/SkillUpdateRequestPanel';
+import CareerRoleCard from '@/components/candidate/CareerRoleCard';
 import {
-  BrainCircuit,
   Briefcase,
   FileText,
   CalendarCheck,
   CheckCircle2,
-  Sparkles,
+  SlidersHorizontal,
   ArrowRight,
   Upload,
   AlertCircle,
@@ -28,10 +28,21 @@ import {
   Check,
   X,
   KeyRound,
+  Compass,
 } from 'lucide-react';
-import { Application, CandidateSkillStatus, Interview, Job } from '@/types';
+import {
+  Application,
+  CandidateSkillStatus,
+  CareerExplorerData,
+  Interview,
+  Job,
+} from '@/types';
 import { motion } from 'motion/react';
-import { CountUpNumber, SpotlightCard } from '@/components/ui/MotionPrimitives';
+import {
+  CountUpNumber,
+  GlassSkeleton,
+  SpotlightCard,
+} from '@/components/ui/MotionPrimitives';
 
 const ONBOARDING_DOC_TYPES = [
   { value: 'ID_PROOF', label: 'Government ID Proof', hint: 'Passport, Aadhaar, or Driver’s License' },
@@ -61,6 +72,12 @@ export default function CandidateDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [careerExplorer, setCareerExplorer] = useState<CareerExplorerData | null>(null);
+  const [careerLoading, setCareerLoading] = useState(true);
+  const [careerError, setCareerError] = useState<string | null>(null);
+  const [careerEmploymentType, setCareerEmploymentType] = useState<string>('ALL');
+  const [applyingCareerJobId, setApplyingCareerJobId] = useState<string | null>(null);
+
   const [docType, setDocType] = useState('ID_PROOF');
   const [docMenuOpen, setDocMenuOpen] = useState(false);
   const docDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -70,6 +87,37 @@ export default function CandidateDashboardPage() {
   const [docError, setDocError] = useState<string | null>(null);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [docSuccess, setDocSuccess] = useState<string | null>(null);
+
+  const fetchCareerExplorer = async (empType: string = careerEmploymentType) => {
+    try {
+      setCareerLoading(true);
+      setCareerError(null);
+      const res = await api.getMyCareerExplorer({
+        employmentType: empType,
+        limit: 3,
+      });
+      setCareerExplorer(res);
+    } catch (err: any) {
+      setCareerError(err?.message || 'Unable to load career suggestions right now.');
+    } finally {
+      setCareerLoading(false);
+    }
+  };
+
+  const handleCareerQuickApply = async (jobId: string, jobTitle: string) => {
+    if (!user?.candidateId) return;
+    try {
+      setApplyingCareerJobId(jobId);
+      await api.createApplication({ candidateId: user.candidateId, jobId });
+      setSkillSavedMsg(`Applied to "${jobTitle}".`);
+      setTimeout(() => setSkillSavedMsg(null), 4000);
+      await loadData();
+    } catch (err: any) {
+      setCareerError(err?.message || 'Unable to submit application.');
+    } finally {
+      setApplyingCareerJobId(null);
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -100,6 +148,7 @@ export default function CandidateDashboardPage() {
       );
       setAssessments(assessList);
       setError(null);
+      await fetchCareerExplorer(careerEmploymentType);
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data');
     } finally {
@@ -139,6 +188,11 @@ export default function CandidateDashboardPage() {
 
   useEffect(() => {
     loadData();
+    const onWorkspaceUpdate = () => {
+      loadData();
+    };
+    window.addEventListener('workspace-metrics-update', onWorkspaceUpdate);
+    return () => window.removeEventListener('workspace-metrics-update', onWorkspaceUpdate);
   }, []);
 
   useEffect(() => {
@@ -261,7 +315,7 @@ export default function CandidateDashboardPage() {
           : skillsDone
             ? 'Confirm / edit skills'
             : 'Select skills',
-      icon: Sparkles,
+      icon: SlidersHorizontal,
     },
     {
       id: 'resume',
@@ -303,13 +357,13 @@ export default function CandidateDashboardPage() {
     <ProtectedRoute allowedRoles={['CANDIDATE', 'ADMIN']}>
       <AppShell>
         <div className="space-y-6 pb-12">
-          {/* Header */}
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-[var(--bg-surface)] p-6 rounded-2xl border border-[var(--border-subtle)]">
+          {/* Welcome Header (Lighter Glass Surface) */}
+          <div className="glass-welcome flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 p-6 rounded-2xl">
             <div>
               <span className="text-xs font-mono text-[var(--text-muted)]">
                 Candidate workspace
               </span>
-              <h1 className="text-2xl font-medium tracking-tight text-[var(--text-primary)] mt-1">
+              <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] mt-1">
                 {user?.firstName ? `${user.firstName}'s applications` : 'Candidate overview'}
               </h1>
               <p className="text-sm text-[var(--text-secondary)] mt-1">
@@ -319,15 +373,15 @@ export default function CandidateDashboardPage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href="/candidate/resumes"
-                className="flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[#2B2B2E] text-[var(--text-primary)] text-xs font-medium border border-[var(--border-subtle)] transition-colors"
+                className="flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] text-[var(--text-primary)] text-xs font-medium border border-[var(--border-subtle)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
               >
                 <Upload className="w-4 h-4 text-[var(--text-secondary)]" strokeWidth={1.5} /> Upload resume
               </Link>
               <Link
                 href="/candidate/jobs"
-                className="flex items-center gap-2 h-9 px-4 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors"
+                className="flex items-center gap-2 h-9 px-4 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
               >
-                <Sparkles className="w-4 h-4" strokeWidth={1.5} /> Browse open jobs
+                <Briefcase className="w-4 h-4" strokeWidth={1.5} /> Browse open jobs
               </Link>
             </div>
           </div>
@@ -339,15 +393,15 @@ export default function CandidateDashboardPage() {
             </div>
           )}
 
-          {/* Candidate Onboarding & Skill Verification Progress Flow */}
+          {/* Candidate Onboarding & Skill Verification Progress Flow (Denser Glass) */}
           <section className="glass-panel p-6 rounded-xl space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[#C89B3C]/10 text-[#C89B3C] border border-[#C89B3C]/25">
+                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)]">
                     Candidate journey
                   </span>
-                  <span className="text-xs font-mono tabular-nums text-[#D4D4D8]">
+                  <span className="text-xs font-mono tabular-nums text-[var(--text-secondary)]">
                     {completedStepsCount}/{journeySteps.length} steps completed (
                     <CountUpNumber value={progressPercent} suffix="%" duration={0.6} />)
                   </span>
@@ -359,13 +413,13 @@ export default function CandidateDashboardPage() {
                     />
                   )}
                 </div>
-                <h2 className="text-base font-semibold text-[#EDEDED] mt-1.5">
-                  Complete your profile, confirm skills, upload resume, and pass the 60-min AI MCQ test
+                <h2 className="text-base font-semibold text-[var(--text-primary)] mt-1.5">
+                  Complete your profile, confirm skills, upload resume, and pass the 60-min MCQ test
                 </h2>
               </div>
               <Link
                 href="/candidate/skill-test"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#EDEDED] hover:bg-white text-[#141415] text-xs font-medium transition-colors shrink-0 self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white text-xs font-medium transition-colors shrink-0 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
               >
                 <Code2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                 {testDone && !canRetakeFlag ? 'View verification badge' : 'Open skill test section'}
@@ -373,24 +427,17 @@ export default function CandidateDashboardPage() {
             </div>
 
             {/* Linear Progress Bar */}
-            <div className="w-full h-3 rounded-full bg-[#090B0E] border border-white/[0.08] overflow-hidden relative">
+            <div className="w-full h-3 rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] overflow-hidden relative">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${progressPercent}%` }}
                 transition={{ type: 'spring', stiffness: 95, damping: 18 }}
                 className={`h-full rounded-full relative overflow-hidden ${
                   progressPercent === 100
-                    ? 'bg-[#4CC38A] shadow-[0_0_16px_rgba(76,195,138,0.55)]'
-                    : 'bg-[#C89B3C] shadow-[0_0_16px_rgba(200,155,60,0.55)]'
+                    ? 'bg-[#4CC38A]'
+                    : 'bg-[#C89B3C]'
                 }`}
-              >
-                {progressPercent > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="auth-shimmer-bar absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent"
-                  />
-                )}
-              </motion.div>
+              />
             </div>
 
             {/* 4 Step Cards */}
@@ -409,53 +456,50 @@ export default function CandidateDashboardPage() {
                     <SpotlightCard
                       className={`w-full p-4 rounded-xl border flex flex-col justify-between gap-3 transition-colors ${
                         step.done
-                          ? 'bg-[#0C1C15]/75 border-[#4CC38A]/35'
+                          ? 'bg-[var(--success-bg)] border-[var(--success-border)]'
                           : isCurrent
-                            ? 'bg-[#171510]/85 border-[#C89B3C]/65 shadow-[0_0_24px_rgba(200,155,60,0.14)]'
-                            : 'bg-[#090B0E]/80 border-white/[0.08]'
+                            ? 'bg-[var(--accent-soft)] border-[var(--accent-border)]'
+                            : 'bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)]'
                       }`}
                     >
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono tabular-nums text-[#B4B4BE]">
+                        <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
                           Step {step.stepNum}
                         </span>
                         {step.done ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4CC38A]">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--success-text)]">
                             <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                             Done
                           </span>
                         ) : isCurrent ? (
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#C89B3C]">
-                            <span className="relative flex h-2 w-2">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#C89B3C] opacity-70" />
-                              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#C89B3C]" />
-                            </span>
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--accent-text)]">
+                            <span className="inline-flex rounded-full h-2 w-2 bg-[var(--accent-text)]" />
                             Next
                           </span>
                         ) : (
-                          <span className="text-[11px] text-[#B4B4BE]">Pending</span>
+                          <span className="text-[11px] text-[var(--text-muted)]">Pending</span>
                         )}
                       </div>
-                      <h3 className="text-sm font-semibold text-[#EDEDED] flex items-center gap-1.5">
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                         <Icon
                           className={`w-4 h-4 shrink-0 ${
-                            step.done ? 'text-[#4CC38A]' : 'text-[#C89B3C]'
+                            step.done ? 'text-[var(--success-text)]' : 'text-[var(--accent-text)]'
                           }`}
                           strokeWidth={1.5}
                         />
                         {step.title}
                       </h3>
-                      <p className="text-[11px] text-[#B4B4BE] leading-snug">{step.description}</p>
+                      <p className="text-[11px] text-[var(--text-secondary)] leading-snug">{step.description}</p>
                     </div>
 
                     {step.href ? (
                       <Link
                         href={step.href}
-                        className={`inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-lg font-medium transition-colors ${
+                        className={`inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)] ${
                           isCurrent
-                            ? 'bg-[#EDEDED] hover:bg-white text-[#141415]'
-                            : 'bg-[#191920]/85 hover:bg-[#23232B] text-[#EDEDED] border border-white/10'
+                            ? 'bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white'
+                            : 'bg-[var(--bg-surface)] hover:border-[var(--accent-border)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
                         }`}
                       >
                         <span>{step.ctaLabel}</span>
@@ -465,10 +509,10 @@ export default function CandidateDashboardPage() {
                       <button
                         type="button"
                         onClick={step.onClick}
-                        className={`inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-lg font-medium transition-colors ${
+                        className={`inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)] ${
                           isCurrent
-                            ? 'bg-[#EDEDED] hover:bg-white text-[#141415]'
-                            : 'bg-[#191920]/85 hover:bg-[#23232B] text-[#EDEDED] border border-white/10'
+                            ? 'bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white'
+                            : 'bg-[var(--bg-surface)] hover:border-[var(--accent-border)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
                         }`}
                       >
                         <span>{step.ctaLabel}</span>
@@ -483,13 +527,13 @@ export default function CandidateDashboardPage() {
 
             {/* Interactive Step 2 Skill Selection + Custom Skill Writer */}
             {(showSkillEditor || (!skillsDone && firstIncompleteId === 'skills')) && (
-              <div className="pt-4 border-t border-white/[0.08] space-y-3">
+              <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-[#EDEDED]">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                       Step 2 · Select &amp; write your skills
                     </h3>
-                    <p className="text-[11px] text-[#B4B4BE]">
+                    <p className="text-[11px] text-[var(--text-muted)]">
                       Choose skills from multiple categories or type custom skills below. Your Skill Test questions will be generated from these skills.
                     </p>
                   </div>
@@ -537,7 +581,7 @@ export default function CandidateDashboardPage() {
             <div className="glass-panel p-5 rounded-xl space-y-2">
               <div className="flex items-center justify-between text-[var(--text-secondary)]">
                 <span>Published openings</span>
-                <BrainCircuit className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+                <Briefcase className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
               </div>
               <p className="text-2xl font-medium font-mono tabular-nums text-[var(--text-primary)]">{openJobs.length}</p>
               <p className="text-[11px] text-[var(--text-muted)]">Open for immediate apply</p>
@@ -562,22 +606,166 @@ export default function CandidateDashboardPage() {
             </div>
           </div>
 
+          {/* Career Explorer Section (Up to 3 Suggested Roles) */}
+          <section
+            aria-label="Career Explorer"
+            className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)] space-y-5"
+          >
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)]">
+                    Career Explorer
+                  </span>
+                  {careerExplorer?.experienceGuidance && (
+                    <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                      {careerExplorer.experienceGuidance.levelLabel}
+                    </span>
+                  )}
+                </div>
+                <h2 className="text-base font-semibold text-[var(--text-primary)] mt-1 flex items-center gap-2">
+                  <Compass className="w-4 h-4 text-[var(--accent-text)]" strokeWidth={1.75} />
+                  Suggested Career Paths Based on Your Skills
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  Transparent role guidance from your saved profile skills. You can still browse and apply to all roles on the job board.
+                </p>
+              </div>
+              <Link
+                href="/candidate/career-explorer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-text)] hover:underline shrink-0 self-start md:self-auto"
+              >
+                <span>View all career options</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {/* Employment Type Filter (Separate from Career Role & Experience Level) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span className="text-[11px] text-[var(--text-muted)]">
+                Filter related openings by employment type:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { value: 'ALL', label: 'All types' },
+                  { value: 'FULL_TIME', label: 'Full-time' },
+                  { value: 'PART_TIME', label: 'Part-time' },
+                  { value: 'CONTRACT', label: 'Contract' },
+                  { value: 'INTERNSHIP', label: 'Internship' },
+                ].map((opt) => {
+                  const isActive = careerEmploymentType === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        setCareerEmploymentType(opt.value);
+                        fetchCareerExplorer(opt.value);
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                        isActive
+                          ? 'bg-[var(--accent-bg)] text-white border-[var(--accent-border)]'
+                          : 'bg-[var(--bg-chrome)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {careerLoading ? (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <GlassSkeleton className="h-64 rounded-2xl" />
+                <GlassSkeleton className="h-64 rounded-2xl" />
+                <GlassSkeleton className="h-64 rounded-2xl" />
+              </div>
+            ) : careerError ? (
+              <div className="p-5 rounded-xl bg-[var(--error-bg)] border border-[var(--error-border)] text-[var(--error-text)] text-xs flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{careerError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fetchCareerExplorer(careerEmploymentType)}
+                  className="px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : !careerExplorer?.hasSavedSkills ? (
+              <div className="p-6 rounded-xl bg-[var(--bg-chrome)] border border-dashed border-[var(--border-subtle)] text-center space-y-2.5 text-xs">
+                <Compass className="w-7 h-7 text-[var(--accent-text)] mx-auto" />
+                <p className="font-semibold text-[var(--text-primary)]">
+                  Add skills to get career suggestions
+                </p>
+                <p className="text-[var(--text-secondary)] max-w-md mx-auto">
+                  Save skills in your profile (or parse your resume) so Career Explorer can match roles, highlight skill gaps, and surface relevant open jobs.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                  <Link
+                    href="/candidate/profile"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white font-medium"
+                  >
+                    Open Profile Editor <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/candidate/jobs"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium"
+                  >
+                    Browse All Jobs
+                  </Link>
+                </div>
+              </div>
+            ) : careerExplorer.roles.length === 0 ? (
+              <div className="p-6 rounded-xl bg-[var(--bg-chrome)] border border-[var(--border-subtle)] text-center space-y-2 text-xs">
+                <p className="font-medium text-[var(--text-primary)]">
+                  No catalog roles matched your saved skills yet.
+                </p>
+                <p className="text-[var(--text-muted)]">
+                  Update your skills in Profile Editor or browse all openings directly.
+                </p>
+                <Link
+                  href="/candidate/jobs"
+                  className="inline-flex items-center gap-1 text-[var(--accent-text)] hover:underline font-medium"
+                >
+                  Browse Published Jobs <ArrowRight className="w-3 h-3" />
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {careerExplorer.roles.slice(0, 3).map((role) => (
+                  <CareerRoleCard
+                    key={role.id}
+                    role={role}
+                    appliedJobIds={new Set(applications.map((a) => a.jobId))}
+                    employmentFilter={careerEmploymentType}
+                    onQuickApply={handleCareerQuickApply}
+                    applyingJobId={applyingCareerJobId}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Pre-Interview Job Assessments & Assessment Key Access */}
             <div className="lg:col-span-3 glass-panel p-6 rounded-2xl border border-[var(--border-subtle)] space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#F8FAFC] flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-[#C89B3C]" />
                     Pre-Interview Job Assessments (Assessment Key)
                   </h2>
-                  <p className="text-xs text-[#D4D4D8] mt-0.5">
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                     Enter the Assessment Key sent in your invitation email to start your 18–20 MCQ job skill test. Scoring &ge;60% qualifies you for the interview round.
                   </p>
                 </div>
                 <Link
                   href="/candidate/assessments"
-                  className="text-xs text-[#C89B3C] hover:underline flex items-center gap-1 font-medium shrink-0"
+                  className="text-xs text-[var(--accent-text)] hover:underline flex items-center gap-1 font-medium shrink-0"
                 >
                   All assessments <ArrowRight className="w-3 h-3" />
                 </Link>
@@ -597,12 +785,12 @@ export default function CandidateDashboardPage() {
                   value={assessmentKeyInput}
                   onChange={(e) => setAssessmentKeyInput(e.target.value)}
                   placeholder="Enter emailed Assessment Key (e.g. ASSESS-A1B2C3D4...)"
-                  className="flex-1 bg-[#090B0E] border border-white/15 rounded-xl px-3.5 py-2.5 font-mono text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#C89B3C]"
+                  className="flex-1 bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-border)]"
                 />
                 <button
                   type="submit"
                   disabled={!assessmentKeyInput.trim()}
-                  className="px-5 py-2.5 rounded-xl bg-[#C89B3C] hover:bg-[#D6AA4C] text-[#111318] font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+                  className="px-5 py-2.5 rounded-xl bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
                 >
                   Open Assessment <ArrowRight className="w-3.5 h-3.5" />
                 </button>
@@ -613,31 +801,31 @@ export default function CandidateDashboardPage() {
                   {assessments.slice(0, 4).map((a) => (
                     <div
                       key={a.id}
-                      className="p-3.5 rounded-xl bg-[#090B0E] border border-white/10 flex items-center justify-between gap-3"
+                      className="p-3.5 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <p className="font-semibold text-[#F8FAFC] truncate">{a.title}</p>
-                        <p className="text-[11px] text-[#B4B4BE] mt-0.5">
+                        <p className="font-semibold text-[var(--text-primary)] truncate">{a.title}</p>
+                        <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
                           {a.job?.title || 'Role Assessment'} · {a.totalQuestions} Qs · {a.durationMinutes} mins
                         </p>
                       </div>
                       {a.status === 'COMPLETED' ? (
                         <div className="text-right shrink-0 space-y-0.5">
-                          <span className="font-mono font-bold text-[#4CC38A] block">
+                          <span className="font-mono font-bold text-[var(--success-text)] block">
                             {Math.round(a.scorePercentage ?? 0)}%
                           </span>
                           <span
                             className={`text-[10px] px-2 py-0.5 rounded border inline-block ${
                               (a.scorePercentage ?? 0) >= 60
-                                ? 'bg-[#0C1C15] text-[#6EE7B7] border-[#4CC38A]/35'
-                                : 'bg-[#2A1014] text-[#FCA5A5] border-[#F87171]/35'
+                                ? 'bg-[var(--success-bg)] text-[var(--success-text)] border-[var(--success-border)]'
+                                : 'bg-[var(--error-bg)] text-[var(--error-text)] border-[var(--error-border)]'
                             }`}
                           >
                             {(a.scorePercentage ?? 0) >= 60 ? 'Eligible' : 'Below 60%'}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30 shrink-0">
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] shrink-0">
                           {a.status}
                         </span>
                       )}
@@ -687,7 +875,7 @@ export default function CandidateDashboardPage() {
                           {new Date(app.appliedAt).toLocaleDateString()}
                         </p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 border border-blue-500/30 font-mono text-[10px]">
+                      <span className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent-border)] font-mono text-[10px]">
                         {app.status}
                       </span>
                     </div>
@@ -698,22 +886,22 @@ export default function CandidateDashboardPage() {
 
             {/* Onboarding Documents Submission */}
             <div className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)] space-y-4 text-xs">
-              <h2 className="text-sm font-semibold text-[#F8FAFC] flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#4CC38A]" /> Onboarding Documents
+              <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[var(--success-text)]" /> Onboarding Documents
               </h2>
-              <p className="text-[#D4D4D8]">
+              <p className="text-[var(--text-secondary)]">
                 Select a verification document type and upload your file for HR review.
               </p>
 
               {docError && (
-                <div className="p-2.5 rounded-lg bg-[#2A1014]/90 border border-[#F87171]/40 text-[#FECACA] flex items-center gap-2">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0 text-[#F87171]" />
+                <div className="p-2.5 rounded-lg bg-[var(--error-bg)] border border-[var(--error-border)] text-[var(--error-text)] flex items-center gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{docError}</span>
                 </div>
               )}
 
               {docSuccess && (
-                <div className="p-2.5 rounded-lg bg-[#0C1C15]/90 border border-[#4CC38A]/40 text-[#6EE7B7]">
+                <div className="p-2.5 rounded-lg bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success-text)]">
                   {docSuccess}
                 </div>
               )}
@@ -721,7 +909,7 @@ export default function CandidateDashboardPage() {
               <form onSubmit={handleUploadDoc} className="space-y-3">
                 {/* Accessible High-Contrast Custom Dropdown */}
                 <div ref={docDropdownRef} className="relative">
-                  <label className="block text-[11px] font-medium text-[#D4D4D8] mb-1">
+                  <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                     Document Type
                   </label>
                   <button
@@ -729,14 +917,14 @@ export default function CandidateDashboardPage() {
                     aria-haspopup="listbox"
                     aria-expanded={docMenuOpen}
                     onClick={() => setDocMenuOpen((prev) => !prev)}
-                    className="w-full rounded-xl bg-[#090B0E] border border-white/15 hover:border-white/30 focus:border-[#C89B3C] px-3 py-2.5 text-left text-[#F8FAFC] flex items-center justify-between gap-2 transition-colors focus:outline-none"
+                    className="w-full rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] focus-visible:border-[var(--accent-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)] px-3 py-2.5 text-left text-[var(--text-primary)] flex items-center justify-between gap-2 transition-colors"
                   >
                     <span className="truncate font-medium">
                       {ONBOARDING_DOC_TYPES.find((d) => d.value === docType)?.label || docType}
                     </span>
                     <ChevronDown
-                      className={`w-4 h-4 text-[#B4B4BE] shrink-0 transition-transform ${
-                        docMenuOpen ? 'rotate-180 text-[#C89B3C]' : ''
+                      className={`w-4 h-4 text-[var(--text-muted)] shrink-0 transition-transform ${
+                        docMenuOpen ? 'rotate-180 text-[var(--accent-text)]' : ''
                       }`}
                     />
                   </button>
@@ -745,7 +933,7 @@ export default function CandidateDashboardPage() {
                     <div
                       role="listbox"
                       aria-label="Select onboarding document type"
-                      className="absolute left-0 right-0 mt-1.5 z-40 rounded-xl bg-[#0C0F15] border border-white/15 shadow-[0_18px_42px_rgba(0,0,0,0.85)] py-1.5 max-h-64 overflow-y-auto"
+                      className="absolute left-0 right-0 mt-1.5 z-40 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-2xl py-1.5 max-h-64 overflow-y-auto"
                     >
                       {ONBOARDING_DOC_TYPES.map((option) => {
                         const isSelected = option.value === docType;
@@ -761,16 +949,16 @@ export default function CandidateDashboardPage() {
                             }}
                             className={`w-full px-3 py-2 text-left flex items-start justify-between gap-2 transition-colors ${
                               isSelected
-                                ? 'bg-[#C89B3C]/20 text-[#F3D792]'
-                                : 'text-[#F8FAFC] hover:bg-white/[0.08]'
+                                ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                                : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)]'
                             }`}
                           >
                             <div className="min-w-0">
                               <p className="font-medium leading-tight">{option.label}</p>
-                              <p className="text-[10px] text-[#B4B4BE] mt-0.5">{option.hint}</p>
+                              <p className="text-[10px] text-[var(--text-muted)] mt-0.5">{option.hint}</p>
                             </div>
                             {isSelected && (
-                              <Check className="w-3.5 h-3.5 text-[#C89B3C] shrink-0 mt-0.5" />
+                              <Check className="w-3.5 h-3.5 text-[var(--accent-text)] shrink-0 mt-0.5" />
                             )}
                           </button>
                         );
@@ -781,7 +969,7 @@ export default function CandidateDashboardPage() {
 
                 {/* Actual File Upload Control */}
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-medium text-[#D4D4D8]">
+                  <label className="block text-[11px] font-medium text-[var(--text-secondary)]">
                     Upload {ONBOARDING_DOC_TYPES.find((d) => d.value === docType)?.label || 'Document'} File
                   </label>
                   <input
@@ -795,24 +983,24 @@ export default function CandidateDashboardPage() {
 
                   <label
                     htmlFor="onboarding-doc-file-input"
-                    className="flex flex-col items-center justify-center gap-1.5 p-4 rounded-xl bg-[#090B0E]/90 hover:bg-[#12161E] border border-dashed border-white/20 hover:border-[#C89B3C]/60 cursor-pointer text-center transition-colors"
+                    className="flex flex-col items-center justify-center gap-1.5 p-4 rounded-xl bg-[var(--bg-input)] hover:bg-[var(--bg-surface-elevated)] border border-dashed border-[var(--border-subtle)] hover:border-[var(--accent-border)] cursor-pointer text-center transition-colors"
                   >
-                    <Upload className="w-4 h-4 text-[#C89B3C]" strokeWidth={1.75} />
+                    <Upload className="w-4 h-4 text-[var(--accent-text)]" strokeWidth={1.75} />
                     {docFile ? (
                       <div className="space-y-0.5 max-w-full">
-                        <p className="font-medium text-[#EDEDED] truncate max-w-[230px]">
+                        <p className="font-medium text-[var(--text-primary)] truncate max-w-[230px]">
                           {docFile.name}
                         </p>
-                        <p className="text-[10px] text-[#4CC38A] font-mono">
+                        <p className="text-[10px] text-[var(--success-text)] font-mono">
                           {(docFile.size / 1024).toFixed(1)} KB · Ready to upload (click to replace)
                         </p>
                       </div>
                     ) : (
                       <div className="space-y-0.5">
-                        <p className="font-medium text-[#F8FAFC]">
+                        <p className="font-medium text-[var(--text-primary)]">
                           Click to upload selected document
                         </p>
-                        <p className="text-[10px] text-[#B4B4BE]">
+                        <p className="text-[10px] text-[var(--text-muted)]">
                           PDF, DOCX, PNG, JPG or WEBP (max 10 MB)
                         </p>
                       </div>
@@ -820,8 +1008,8 @@ export default function CandidateDashboardPage() {
                   </label>
 
                   {docFile && (
-                    <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#080A0E] border border-white/10 text-[11px]">
-                      <span className="text-[#D4D4D8] truncate">{docName}</span>
+                    <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[11px]">
+                      <span className="text-[var(--text-secondary)] truncate">{docName}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -829,7 +1017,7 @@ export default function CandidateDashboardPage() {
                           setDocName('');
                           if (docFileInputRef.current) docFileInputRef.current.value = '';
                         }}
-                        className="text-[#B4B4BE] hover:text-[#F8FAFC] ml-2 shrink-0 inline-flex items-center gap-1"
+                        className="text-[var(--text-muted)] hover:text-[var(--text-primary)] ml-2 shrink-0 inline-flex items-center gap-1"
                       >
                         <X className="w-3 h-3" /> Clear
                       </button>
@@ -840,7 +1028,7 @@ export default function CandidateDashboardPage() {
                 <button
                   type="submit"
                   disabled={uploadingDoc || (!docFile && !docName.trim())}
-                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                 >
                   <Upload className="w-3.5 h-3.5" strokeWidth={1.75} />
                   {uploadingDoc ? 'Uploading Document...' : 'Upload & Submit Document'}
@@ -854,21 +1042,21 @@ export default function CandidateDashboardPage() {
                     return (
                       <div
                         key={d.id}
-                        className="p-2.5 rounded-xl bg-[#090B0E] border border-white/10 flex items-center justify-between gap-2"
+                        className="p-2.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
-                          <p className="text-[10px] font-medium text-[#C89B3C]">
+                          <p className="text-[10px] font-medium text-[var(--accent-text)]">
                             {typeMeta?.label || d.docType}
                           </p>
-                          <p className="truncate text-[#F8FAFC] font-medium">{d.fileName}</p>
+                          <p className="truncate text-[var(--text-primary)] font-medium">{d.fileName}</p>
                         </div>
                         <span
                           className={`text-[10px] font-mono px-2 py-0.5 rounded border shrink-0 ${
                             d.status === 'APPROVED'
-                              ? 'bg-[#0C1C15] text-[#6EE7B7] border-[#4CC38A]/35'
+                              ? 'bg-[var(--success-bg)] text-[var(--success-text)] border-[var(--success-border)]'
                               : d.status === 'REJECTED'
-                                ? 'bg-[#2A1014] text-[#FCA5A5] border-[#F87171]/35'
-                                : 'bg-[#171510] text-[#F3D792] border-[#C89B3C]/35'
+                                ? 'bg-[var(--error-bg)] text-[var(--error-text)] border-[var(--error-border)]'
+                                : 'bg-[var(--accent-soft)] text-[var(--accent-text)] border-[var(--accent-border)]'
                           }`}
                         >
                           {d.status}

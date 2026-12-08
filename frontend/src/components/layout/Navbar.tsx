@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { io } from 'socket.io-client';
 import {
   AlertCircle,
   ArrowLeft,
@@ -13,15 +14,22 @@ import {
   KeyRound,
   Loader2,
   LogOut,
+  Menu,
+  Moon,
   RefreshCw,
+  Search,
   Settings,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
+  Sun,
   User as UserIcon,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
+import { VideoBackgroundToggle } from '@/components/VideoBackground';
 import { api } from '@/lib/api';
 import { getDashboardRouteForRole } from '@/components/auth/authUtils';
+import { triggerCommandPalette } from './CommandPalette';
 
 interface NotificationItem {
   id: string;
@@ -36,6 +44,7 @@ interface NotificationItem {
 
 export default function Navbar() {
   const { user, logout, refreshUser } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -45,6 +54,7 @@ export default function Navbar() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifLoading, setNotifLoading] = useState(false);
   const [notifError, setNotifError] = useState<string | null>(null);
+  const [socketConnected, setSocketConnected] = useState(false);
 
   const canUseAiScreening =
     user?.role === 'HR' ||
@@ -74,6 +84,46 @@ export default function Navbar() {
       setNotifications([]);
       setUnreadCount(0);
     }
+  }, [user, loadNotifications]);
+
+  // Real-time Socket.IO connection for live workspace & notification sync
+  useEffect(() => {
+    if (!user) {
+      setSocketConnected(false);
+      return;
+    }
+    const rawApi = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+    const socketBase = rawApi.replace(/\/api\/?$/, '');
+    const socket = io(socketBase, {
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
+      reconnectionAttempts: 3,
+      timeout: 5000,
+    });
+
+    socket.on('connect', () => {
+      setSocketConnected(true);
+      socket.emit('subscribe', {
+        userId: user.id,
+        metrics: ['funnel', 'quality'],
+      });
+    });
+
+    socket.on('metrics-update', (payload) => {
+      loadNotifications();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('workspace-metrics-update', { detail: payload })
+        );
+      }
+    });
+
+    socket.on('disconnect', () => setSocketConnected(false));
+    socket.on('connect_error', () => setSocketConnected(false));
+
+    return () => {
+      socket.disconnect();
+    };
   }, [user, loadNotifications]);
 
   const handleToggleNotifications = () => {
@@ -141,21 +191,30 @@ export default function Navbar() {
   };
 
   return (
-    <header className="h-16 border-b border-white/[0.08] bg-[#070709]/75 backdrop-blur-xl shadow-[inset_0_-1px_0_rgba(255,255,255,0.03)] px-6 flex items-center justify-between sticky top-0 z-20">
+    <header className="h-16 border-b border-[var(--border-subtle)] bg-[var(--chrome-surface,#090B0F)] px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20 transition-colors duration-200">
       <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent('toggle-mobile-sidebar'))}
+          title="Open navigation"
+          aria-label="Open navigation"
+          className="md:hidden p-2 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
+        >
+          <Menu className="w-4 h-4" strokeWidth={1.5} />
+        </button>
         <button
           type="button"
           onClick={handleBack}
           title="Go back"
           aria-label="Go back"
-          className="h-8 px-2.5 rounded-lg bg-[#141418]/75 hover:bg-[#1E1E24]/85 backdrop-blur-md border border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] text-xs font-medium text-[#A1A1A6] hover:text-[#EDEDED] flex items-center gap-1.5 transition-colors duration-150"
+          className="h-8 px-2.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
         >
           <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
           <span>Back</span>
         </button>
         <Link
           href={getDashboardRouteForRole(user?.role)}
-          className="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[#121216]/75 backdrop-blur-md border border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] text-[#A1A1A6] flex items-center gap-2 hover:text-[#EDEDED] hover:border-white/[0.16] transition-colors duration-150"
+          className="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] flex items-center gap-2 hover:text-[var(--text-primary)] hover:border-[var(--accent-border)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-[#C89B3C]" />
           RecruitAI workspace
@@ -163,22 +222,64 @@ export default function Navbar() {
       </div>
 
       <div className="flex items-center gap-2 relative">
+        <button
+          type="button"
+          onClick={triggerCommandPalette}
+          aria-label="Open quick search"
+          data-testid="navbar-command-trigger"
+          className="hidden md:flex items-center gap-2 h-9 px-3 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
+        >
+          <Search className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
+          <span>Search</span>
+          <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-muted)]">
+            Ctrl K
+          </kbd>
+        </button>
+
+        {socketConnected && (
+          <span
+            title="Real-time WebSocket stream active"
+            className="hidden lg:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[var(--success-bg)] border border-[var(--success-border)] text-[11px] font-mono text-[var(--success-text)]"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--success-text)]" />
+            Live
+          </span>
+        )}
+
         {canUseAiScreening && (
           <Link
             href="/screening"
-            className="hidden sm:flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[#141418]/75 hover:bg-[#1E1E24]/85 backdrop-blur-md border border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] text-xs font-medium text-[#EDEDED] transition-colors duration-150"
+            className="hidden sm:flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] transition-colors duration-150"
           >
-            <Sparkles className="w-4 h-4 text-[#C89B3C]" strokeWidth={1.5} />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#C89B3C]" strokeWidth={1.5} />
             <span>Screen candidates</span>
           </Link>
         )}
+
+        <VideoBackgroundToggle />
+
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title={isDark ? 'Switch to Light mode' : 'Switch to Dark mode'}
+          aria-label={isDark ? 'Switch to Light mode' : 'Switch to Dark mode'}
+          aria-pressed={!isDark}
+          data-testid="navbar-theme-toggle"
+          className="p-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
+        >
+          {isDark ? (
+            <Sun className="w-4 h-4 text-[#FBBF24]" strokeWidth={1.5} />
+          ) : (
+            <Moon className="w-4 h-4 text-[#2563EB]" strokeWidth={1.5} />
+          )}
+        </button>
 
         <button
           type="button"
           onClick={handleRefresh}
           title="Refresh workspace"
           aria-label="Refresh workspace"
-          className="p-2 rounded-lg bg-[#141418]/75 hover:bg-[#1E1E24]/85 backdrop-blur-md border border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] text-[#A1A1A6] hover:text-[#EDEDED] transition-colors duration-150"
+          className="p-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
         >
           <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.5} />
         </button>
@@ -191,7 +292,7 @@ export default function Navbar() {
               title="Notifications"
               aria-label="Notifications"
               aria-expanded={notifOpen}
-              className="p-2 rounded-lg bg-[#141418]/75 hover:bg-[#1E1E24]/85 backdrop-blur-md border border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] text-[#A1A1A6] hover:text-[#EDEDED] transition-colors duration-150 relative"
+              className="p-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
             >
               <Bell className="w-4 h-4" strokeWidth={1.5} />
               {unreadCount > 0 && (
@@ -208,11 +309,11 @@ export default function Navbar() {
               <div
                 role="dialog"
                 aria-label="Notifications panel"
-                className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl bg-[#0D0D10]/90 backdrop-blur-2xl border border-white/[0.12] shadow-[0_18px_48px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.08)] p-3 text-xs z-50 space-y-2.5"
+                className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-2xl p-3 text-xs z-50 space-y-2.5"
               >
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
+                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-[#EDEDED]">Notifications</span>
+                    <span className="font-medium text-[var(--text-primary)]">Notifications</span>
                     {unreadCount > 0 && (
                       <span className="text-[11px] text-[#C89B3C] font-mono tabular-nums">
                         {unreadCount} unread
@@ -224,7 +325,7 @@ export default function Navbar() {
                       <button
                         type="button"
                         onClick={handleMarkAllRead}
-                        className="inline-flex items-center gap-1 text-[11px] text-[#A1A1A6] hover:text-[#EDEDED]"
+                        className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                       >
                         <CheckCheck className="w-3.5 h-3.5 text-[#4CC38A]" strokeWidth={1.5} />
                         Mark all read
@@ -314,31 +415,31 @@ export default function Navbar() {
         )}
 
         {user ? (
-          <div className="relative pl-2 border-l border-white/[0.08]">
+          <div className="relative pl-2 border-l border-[var(--border-subtle)]">
             <button
               type="button"
               onClick={() => {
                 setMenuOpen((o) => !o);
                 setNotifOpen(false);
               }}
-              className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-[#141418]/75 transition-colors duration-150"
+              className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-[var(--bg-surface-elevated)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
             >
-              <span className="text-xs text-[#B4B4BE] hidden md:inline">
-                Role: <strong className="font-medium text-[#EDEDED]">{user.role}</strong>
+              <span className="text-xs text-[var(--text-secondary)] hidden md:inline">
+                Role: <strong className="font-medium text-[var(--text-primary)]">{user.role}</strong>
               </span>
-              <div className="w-8 h-8 rounded-lg bg-[#1A1A20]/85 border border-white/[0.10] flex items-center justify-center text-xs font-medium text-[#EDEDED]">
+              <div className="w-8 h-8 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-xs font-medium text-[var(--text-primary)]">
                 {(user.firstName?.[0] || user.email[0]).toUpperCase()}
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-[#B4B4BE]" strokeWidth={1.5} />
+              <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 mt-2 w-60 rounded-xl bg-[#0D0D10]/90 backdrop-blur-2xl border border-white/[0.12] shadow-[0_18px_48px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.08)] p-2 text-xs z-50 space-y-1">
-                <div className="px-3 py-2 border-b border-white/[0.08]">
-                  <p className="font-medium text-[#EDEDED] truncate">
+              <div className="absolute right-0 mt-2 w-60 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-2xl p-2 text-xs z-50 space-y-1">
+                <div className="px-3 py-2 border-b border-[var(--border-subtle)]">
+                  <p className="font-medium text-[var(--text-primary)] truncate">
                     {user.firstName} {user.lastName}
                   </p>
-                  <p className="text-[11px] text-[#B4B4BE] truncate font-mono">{user.email}</p>
+                  <p className="text-[11px] text-[var(--text-muted)] truncate font-mono">{user.email}</p>
                   <span className="inline-block mt-1 text-[11px] font-mono text-[#C89B3C]">
                     {user.role}
                   </span>
@@ -348,9 +449,9 @@ export default function Navbar() {
                   <Link
                     href="/candidate/profile"
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-[#EDEDED] hover:bg-[#1B1B22]/85 transition-colors duration-150"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors duration-150"
                   >
-                    <UserIcon className="w-4 h-4 text-[#B4B4BE]" strokeWidth={1.5} />
+                    <UserIcon className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                     My Profile
                   </Link>
                 )}
@@ -358,9 +459,9 @@ export default function Navbar() {
                 <Link
                   href={settingsHref}
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-[#EDEDED] hover:bg-[#1B1B22]/85 transition-colors duration-150"
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors duration-150"
                 >
-                  <Settings className="w-4 h-4 text-[#B4B4BE]" strokeWidth={1.5} />
+                  <Settings className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                   Account Settings
                 </Link>
 
@@ -368,9 +469,9 @@ export default function Navbar() {
                   <Link
                     href="/dashboard/admin?tab=settings"
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-[#EDEDED] hover:bg-[#1B1B22]/85 transition-colors duration-150"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors duration-150"
                   >
-                    <ShieldCheck className="w-4 h-4 text-[#B4B4BE]" strokeWidth={1.5} />
+                    <ShieldCheck className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                     System Settings
                   </Link>
                 )}
@@ -378,27 +479,27 @@ export default function Navbar() {
                 <Link
                   href="/settings#security"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-[#EDEDED] hover:bg-[#232325] transition-colors duration-150"
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors duration-150"
                 >
-                  <KeyRound className="w-4 h-4 text-[#B4B4BE]" strokeWidth={1.5} />
+                  <KeyRound className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                   Change Password
                 </Link>
                 <Link
                   href="/support"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-[#EDEDED] hover:bg-[#232325] transition-colors duration-150"
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors duration-150"
                 >
-                  <HelpCircle className="w-4 h-4 text-[#B4B4BE]" strokeWidth={1.5} />
+                  <HelpCircle className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                   Help &amp; Support
                 </Link>
-                <div className="pt-1 border-t border-white/[0.08]">
+                <div className="pt-1 border-t border-[var(--border-subtle)]">
                   <button
                     type="button"
                     onClick={() => {
                       setMenuOpen(false);
                       logout();
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[#E5484D] hover:bg-[#232325] transition-colors duration-150"
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[#E5484D] hover:bg-[var(--bg-surface-elevated)] transition-colors duration-150"
                   >
                     <LogOut className="w-4 h-4" strokeWidth={1.5} />
                     Sign Out
@@ -410,7 +511,7 @@ export default function Navbar() {
         ) : (
           <Link
             href="/login"
-            className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[#EDEDED] hover:bg-white text-[#141415] transition-colors duration-150"
+            className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-white transition-colors duration-150"
           >
             Sign in
           </Link>

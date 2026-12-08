@@ -31,8 +31,8 @@ export interface ParsedResumeData {
   ocrConfidence?: number;
 }
 
-// 120+ Modern Tech Skills Taxonomy
-const SKILLS_TAXONOMY: { name: string; aliases: string[]; pattern?: RegExp }[] = [
+// 120+ Modern Tech & Functional Skills Taxonomy
+export const SKILLS_TAXONOMY: { name: string; aliases: string[]; pattern?: RegExp }[] = [
   // Programming Languages
   { name: 'JavaScript', aliases: ['javascript', 'js', 'es6', 'es2020'] },
   { name: 'TypeScript', aliases: ['typescript', 'ts'] },
@@ -133,7 +133,18 @@ const SKILLS_TAXONOMY: { name: string; aliases: string[]; pattern?: RegExp }[] =
   { name: 'Object-Oriented Programming', aliases: ['oop', 'oops', 'object oriented', 'object-oriented'] },
   { name: 'Power BI', aliases: ['power bi', 'powerbi'] },
   { name: 'Tableau', aliases: ['tableau'] },
+  { name: 'Excel', aliases: ['excel', 'microsoft excel', 'ms excel', 'spreadsheets', 'vlookup', 'pivot tables'] },
+  { name: 'Statistics', aliases: ['statistics', 'statistical analysis', 'probability', 'hypothesis testing'] },
+  { name: 'Data Analysis', aliases: ['data analysis', 'data analytics', 'eda', 'exploratory data analysis'] },
   { name: 'Figma', aliases: ['figma'] },
+  { name: 'UX Design', aliases: ['ux', 'ux design', 'user experience', 'wireframing', 'usability testing'] },
+  { name: 'UI Design', aliases: ['ui', 'ui design', 'user interface', 'design systems'] },
+  { name: 'Product Strategy', aliases: ['product strategy', 'product management', 'roadmapping', 'product sense'] },
+  { name: 'Recruitment', aliases: ['recruitment', 'recruiting', 'talent acquisition', 'sourcing', 'interviewing'] },
+  { name: 'Communication', aliases: ['communication', 'stakeholder management', 'presentations'] },
+  { name: 'Leadership', aliases: ['leadership', 'team management', 'mentoring'] },
+  { name: 'Sales', aliases: ['sales', 'b2b sales', 'account management', 'crm'] },
+  { name: 'Operations', aliases: ['operations', 'process improvement', 'supply chain', 'logistics'] },
   { name: 'Flutter', aliases: ['flutter', 'dart'] },
   { name: 'React Native', aliases: ['react native'] },
   { name: 'Apache Spark', aliases: ['pyspark', 'apache spark', 'spark'] },
@@ -146,6 +157,68 @@ const SKILLS_TAXONOMY: { name: string; aliases: string[]; pattern?: RegExp }[] =
   { name: 'Git & Version Control', aliases: ['git', 'github', 'gitlab', 'bitbucket'] },
   { name: 'Security & Auth', aliases: ['oauth', 'oauth2', 'jwt', 'sso', 'saml', 'owasp', 'cybersecurity'] },
 ];
+
+const SKILL_ALIAS_MAP: Map<string, string> = (() => {
+  const map = new Map<string, string>();
+  for (const item of SKILLS_TAXONOMY) {
+    map.set(item.name.toLowerCase(), item.name);
+    for (const alias of item.aliases) {
+      map.set(alias.toLowerCase(), item.name);
+    }
+  }
+  // Extra common shorthand aliases
+  map.set('html/css', 'HTML5');
+  map.set('rest api', 'REST APIs');
+  map.set('openai', 'OpenAI API');
+  map.set('g-cp', 'Google Cloud (GCP)');
+  return map;
+})();
+
+/**
+ * Normalize any skill string or alias (e.g. "JS" -> "JavaScript", "py" -> "Python", "ms excel" -> "Excel").
+ */
+export function normalizeSkillName(rawSkill: string): string {
+  const trimmed = String(rawSkill || '').trim();
+  if (!trimmed) return '';
+  const canonical = SKILL_ALIAS_MAP.get(trimmed.toLowerCase());
+  return canonical || trimmed;
+}
+
+/**
+ * Parse and deduplicate skills into canonical display labels using SKILLS_TAXONOMY aliases.
+ */
+export function normalizeSkillList(rawSkills: unknown): string[] {
+  let items: string[] = [];
+  if (Array.isArray(rawSkills)) {
+    items = rawSkills.map((s) => String(s || '').trim()).filter(Boolean);
+  } else if (typeof rawSkills === 'string') {
+    const trimmed = rawSkills.trim();
+    if (trimmed) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          items = parsed.map((s) => String(s || '').trim()).filter(Boolean);
+        } else {
+          items = trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+        }
+      } catch {
+        items = trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+      }
+    }
+  }
+
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const item of items) {
+    const canonical = normalizeSkillName(item);
+    const key = canonical.toLowerCase();
+    if (canonical && !seen.has(key)) {
+      seen.add(key);
+      normalized.push(canonical);
+    }
+  }
+  return normalized;
+}
 
 export class ParserService {
   /**

@@ -776,5 +776,90 @@ export interface OnboardingListResponse {
   };
 }
 
+export interface ExperienceGuidance {
+  years: number | null;
+  levelCode: string | null;
+  levelLabel: string;
+}
+
+export interface CareerRelatedJob {
+  id: string;
+  title: string;
+  company?: string | null;
+  department: string;
+  level: string;
+  employmentType: string;
+  workMode: string;
+  location: string;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  currency: string;
+  requirements: string[];
+  requiredSkills: string[];
+  preferredSkills: string[];
+  description: string;
+  postedDate?: string;
+}
+
+export interface CareerRoleSuggestion {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  matchPercentage: number;
+  coreSkills: string[];
+  preferredSkills: string[];
+  matchedSkills: string[];
+  matchedCoreSkills: string[];
+  matchedPreferredSkills: string[];
+  missingCoreSkills: string[];
+  missingPreferredSkills: string[];
+  missingSkills: string[];
+  explanation: string;
+  suggestedLevel: ExperienceGuidance;
+  totalOpenJobsCount: number;
+  filteredOpenJobsCount: number;
+  availableEmploymentTypes: string[];
+  relatedJobs: CareerRelatedJob[];
+}
+
+export interface CareerExplorerData {
+  hasSavedSkills: boolean;
+  candidateSkills: string[];
+  skillsLocked: boolean;
+  experienceGuidance: ExperienceGuidance;
+  appliedEmploymentType: string;
+  supportedEmploymentTypes: Array<{ value: string; label: string }>;
+  totalOpenJobsAvailable: number;
+  suggestedDefaultRoleId: string | null;
+  roles: CareerRoleSuggestion[];
+}
+
+export interface CareerEmploymentTypeCount {
+  type: string;
+  label: string;
+  count: number;
+}
+
+export interface CareerRoleJobsData {
+  roleId: string;
+  roleTitle: string;
+  totalMatchedForRole: number;
+  totalFilteredCount: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  appliedFilters: {
+    search: string;
+    employmentType: string;
+    workMode: string;
+    location: string;
+  };
+  employmentTypeCounts: CareerEmploymentTypeCount[];
+  availableEmploymentTypes: string[];
+  availableWorkModes: string[];
+  jobs: CareerRelatedJob[];
+}
+
 
 

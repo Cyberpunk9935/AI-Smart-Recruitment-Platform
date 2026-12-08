@@ -361,7 +361,7 @@ function CandidatesPageContent() {
           <p className="text-xs text-[var(--text-muted)]">Loading candidates...</p>
         </div>
       ) : filteredCandidates.length === 0 ? (
-        <div className="bg-[var(--bg-surface)] p-12 rounded-xl border border-[var(--border-subtle)] text-center flex flex-col items-center justify-center">
+        <div className="glass-panel p-12 rounded-xl border border-[var(--border-subtle)] text-center flex flex-col items-center justify-center">
           <Users className="w-10 h-10 text-[var(--text-muted)] mb-3" strokeWidth={1.5} />
           <h3 className="text-base font-medium text-[var(--text-primary)]">No candidates found</h3>
           <p className="text-xs text-[var(--text-muted)] mt-1 max-w-sm">

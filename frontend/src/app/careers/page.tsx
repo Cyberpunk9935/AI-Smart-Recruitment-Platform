@@ -26,7 +26,7 @@ import {
   sanitizeEmailInput,
   sanitizeInternationalPhone,
 } from '@/lib/validation';
-import VideoBackground from '@/components/VideoBackground';
+import { VideoBackgroundToggle } from '@/components/VideoBackground';
 import { motion } from 'motion/react';
 import { GlassSkeleton, SpotlightCard } from '@/components/ui/MotionPrimitives';
 
@@ -227,43 +227,43 @@ export default function PublicCareersPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#050507] text-[#EDEDED]">
-      <VideoBackground />
-      {/* Top Public Header */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#060608]/80 backdrop-blur-xl">
+    <div className="relative min-h-screen bg-transparent text-[var(--text-primary)]">
+      {/* Top Public Header (Opaque Stable Chrome) */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--chrome-surface)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/login"
-              className="px-2.5 py-1.5 rounded-lg border border-white/[0.08] bg-[#191920]/75 backdrop-blur-md hover:bg-[#23232B]/85 text-xs font-medium text-[#A1A1A6] hover:text-[#EDEDED] inline-flex items-center gap-1.5 transition-colors shrink-0"
+              className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
               Back
             </Link>
             <Link href="/careers" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#191920]/75 backdrop-blur-md border border-white/[0.08] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
               <BrainCircuit className="w-4 h-4 text-[#C89B3C]" strokeWidth={1.5} />
             </div>
             <div className="min-w-0">
-              <span className="font-semibold text-base text-[#EDEDED] tracking-tight block truncate">
+              <span className="font-semibold text-base text-[var(--text-primary)] tracking-tight block truncate">
                 AI Smart Recruitment
               </span>
-              <span className="text-[11px] text-[#B4B4BE] font-medium block">Public careers portal</span>
+              <span className="text-[11px] text-[var(--text-muted)] font-medium block">Public careers portal</span>
             </div>
             </Link>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            <VideoBackgroundToggle />
             <Link
               href="/login"
-              className="px-3.5 py-2 rounded-lg border border-white/[0.08] bg-[#191920]/75 backdrop-blur-md hover:bg-[#23232B]/85 text-xs font-medium text-[#EDEDED] inline-flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
             >
-              <LogIn className="w-3.5 h-3.5 text-[#A1A1A6]" strokeWidth={1.5} />
+              <LogIn className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
               Sign in
             </Link>
             <Link
               href="/register?role=CANDIDATE"
-              className="px-3.5 py-2 rounded-lg bg-[#EDEDED] hover:bg-white text-xs font-medium text-[#141415] inline-flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2 rounded-lg bg-[var(--accent-bg)] hover:bg-[var(--accent-bg-hover)] text-xs font-medium text-white inline-flex items-center gap-1.5 transition-colors"
             >
               Candidate sign up
               <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />

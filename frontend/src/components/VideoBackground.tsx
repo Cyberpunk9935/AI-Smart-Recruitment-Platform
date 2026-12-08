@@ -1,48 +1,118 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Pause, Play } from 'lucide-react';
+import { useTheme } from '@/context/ThemeContext';
+import { useBackground } from '@/context/BackgroundContext';
 
 interface VideoBackgroundProps {
-  /** Optional custom video path; defaults to the 1080p web-optimized loop */
   src?: string;
-  /** Optional custom poster path extracted from the source video */
   poster?: string;
-  /** Overlay darkness tuning; 0.80 keeps bright geometric peaks AA-compliant */
-  overlayOpacity?: number;
+  darkOverlayOpacity?: number;
+  lightOverlayOpacity?: number;
+}
+
+export interface VideoBackgroundToggleProps {
+  isPaused?: boolean;
+  available?: boolean;
+  onToggle?: () => void;
+  className?: string;
+}
+
+/**
+ * Accessible Play/Pause control synchronized across all client navigations via BackgroundContext.
+ */
+export function VideoBackgroundToggle({
+  isPaused: controlledPaused,
+  available: controlledAvailable,
+  onToggle: controlledToggle,
+  className = '',
+}: VideoBackgroundToggleProps) {
+  const {
+    isEffectivelyPaused,
+    videoAvailable,
+    forcePosterMode,
+    togglePlayback,
+  } = useBackground();
+
+  const available = controlledAvailable !== undefined ? controlledAvailable : videoAvailable;
+  const isPaused = controlledPaused !== undefined ? controlledPaused : isEffectivelyPaused;
+  const handleToggle = controlledToggle || togglePlayback;
+
+  if (!available) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={handleToggle}
+      disabled={forcePosterMode}
+      aria-pressed={isPaused}
+      aria-label={
+        forcePosterMode
+          ? 'Background held still during active assessment'
+          : isPaused
+            ? 'Play background video'
+            : 'Pause background video'
+      }
+      title={
+        forcePosterMode
+          ? 'Paused automatically while answering assessment'
+          : isPaused
+            ? 'Play background video'
+            : 'Pause background video'
+      }
+      data-testid="video-bg-toggle"
+      className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--app-bg)] ${className}`}
+    >
+      {isPaused ? (
+        <>
+          <Play className="h-3.5 w-3.5 text-[#C89B3C]" strokeWidth={1.75} aria-hidden="true" />
+          <span className="hidden sm:inline">Play background</span>
+        </>
+      ) : (
+        <>
+          <Pause className="h-3.5 w-3.5 text-[#C89B3C]" strokeWidth={1.75} aria-hidden="true" />
+          <span className="hidden sm:inline">Pause background</span>
+        </>
+      )}
+    </button>
+  );
 }
 
 export default function VideoBackground({
-  src = '/videos/recruitment-bg-web.mp4',
-  poster = '/videos/recruitment-bg-poster.jpg',
-  overlayOpacity = 0.82,
+  src = '/videos/candidate-dashboard-bg.mp4',
+  poster = '/videos/candidate-dashboard-poster.jpg',
+  darkOverlayOpacity = 0.54,
+  lightOverlayOpacity = 0.58,
 }: VideoBackgroundProps) {
+  const pathname = usePathname() || '';
+  const isExcludedAuthRoute =
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname.startsWith('/login/') ||
+    pathname.startsWith('/register/');
+
+  const { isDark } = useTheme();
+  const {
+    isEffectivelyPaused,
+    forcePosterMode,
+    autoplayBlocked,
+    videoAvailable,
+    setAutoplayBlocked,
+    setVideoAvailable,
+  } = useBackground();
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
-  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
-  const [videoUnavailable, setVideoUnavailable] = useState(false);
+  const [posterUnavailable, setPosterUnavailable] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
 
-  // Respect system reduced-motion setting dynamically
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const syncPreference = () => {
-      setPrefersReducedMotion(mq.matches);
-    };
-    syncPreference();
-    mq.addEventListener('change', syncPreference);
-    return () => mq.removeEventListener('change', syncPreference);
-  }, []);
-
-  const isPaused = prefersReducedMotion || userPaused || autoplayBlocked || videoUnavailable;
-
-  useEffect(() => {
+    if (isExcludedAuthRoute) return;
     const video = videoRef.current;
-    if (!video || videoUnavailable) return;
+    if (!video || !videoAvailable) return;
 
-    if (prefersReducedMotion || userPaused) {
+    if (isEffectivelyPaused) {
       video.pause();
       return;
     }
@@ -53,58 +123,41 @@ export default function VideoBackground({
         setAutoplayBlocked(true);
       });
     }
-  }, [prefersReducedMotion, userPaused, videoUnavailable]);
+  }, [isExcludedAuthRoute, isEffectivelyPaused, videoAvailable, setAutoplayBlocked]);
 
-  const handleTogglePlayback = () => {
-    if (videoUnavailable) return;
-
-    const video = videoRef.current;
-    if (isPaused) {
-      setPrefersReducedMotion(false);
-      setAutoplayBlocked(false);
-      setUserPaused(false);
-      if (video) {
-        const playAttempt = video.play();
-        if (playAttempt && typeof playAttempt.catch === 'function') {
-          playAttempt.catch(() => {
-            setAutoplayBlocked(true);
-          });
-        }
-      }
-    } else {
-      setUserPaused(true);
-      if (video) {
-        video.pause();
-      }
-    }
-  };
+  if (isExcludedAuthRoute) {
+    return null;
+  }
 
   const showStaticPoster =
-    !videoReady || prefersReducedMotion || autoplayBlocked || videoUnavailable;
+    (!videoReady || forcePosterMode || isEffectivelyPaused) && !posterUnavailable;
 
   return (
-    <>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050507]"
-      >
-        {/* Static poster frame shown on load, reduced motion, autoplay block, or video error */}
-        <img
-          src={poster}
-          alt=""
-          aria-hidden="true"
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
-            showStaticPoster ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[var(--app-bg)]"
+    >
+      <div className="relative h-full w-full overflow-hidden">
+        {/* Static poster shown on load, reduced motion, unavailable playback, or active assessments */}
+        {!posterUnavailable && (
+          <img
+            src={poster}
+            alt=""
+            aria-hidden="true"
+            onError={() => setPosterUnavailable(true)}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+              showStaticPoster ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        )}
 
-        {/* Decorative ambient video loop */}
-        {!videoUnavailable && (
+        {/* Single shared decorative muted video loop — persists across client navigation */}
+        {videoAvailable && (
           <video
             ref={videoRef}
             src={src}
-            poster={poster}
-            autoPlay={!prefersReducedMotion}
+            poster={posterUnavailable ? undefined : poster}
+            autoPlay={!isEffectivelyPaused}
             muted
             loop
             playsInline
@@ -113,47 +166,27 @@ export default function VideoBackground({
             aria-hidden="true"
             onLoadedData={() => setVideoReady(true)}
             onCanPlay={() => setVideoReady(true)}
-            onError={() => setVideoUnavailable(true)}
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
-              prefersReducedMotion ? 'opacity-0' : 'opacity-100'
+            onError={() => setVideoAvailable(false)}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+              forcePosterMode || autoplayBlocked ? 'opacity-0' : 'opacity-100'
             }`}
           />
         )}
 
-        {/* Calibrated dark overlay for WCAG AA contrast across bright geometric frames */}
+        {/* Calibrated overlay: ~54% dark scrim in Dark mode and ~58% warm-white wash in Light mode */}
         <div
-          className="absolute inset-0"
-          style={{
-            backgroundColor: `rgba(6, 7, 10, ${overlayOpacity})`,
-            backgroundImage:
-              'radial-gradient(ellipse 85% 65% at 20% 10%, rgba(16, 18, 24, 0.35) 0%, rgba(4, 5, 8, 0.55) 100%)',
-          }}
+          className="absolute inset-0 transition-colors duration-200"
+          style={
+            isDark
+              ? {
+                  backgroundColor: `rgba(5, 6, 10, ${darkOverlayOpacity})`,
+                }
+              : {
+                  backgroundColor: `rgba(247, 245, 239, ${lightOverlayOpacity})`,
+                }
+          }
         />
       </div>
-
-      {/* Visible keyboard-accessible pause/play control */}
-      {!videoUnavailable && (
-        <button
-          type="button"
-          onClick={handleTogglePlayback}
-          aria-pressed={isPaused}
-          aria-label={isPaused ? 'Play background video' : 'Pause background video'}
-          title={isPaused ? 'Play background video' : 'Pause background video'}
-          className="fixed bottom-4 right-4 z-20 inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B0D11]/90 px-3 py-1.5 text-xs font-medium text-[#F4F4F5] shadow-[0_6px_20px_rgba(0,0,0,0.55)] backdrop-blur-md transition-colors hover:bg-[#171A21] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C89B3C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050507]"
-        >
-          {isPaused ? (
-            <>
-              <Play className="h-3.5 w-3.5 text-[#C89B3C]" strokeWidth={1.75} aria-hidden="true" />
-              <span>Play background</span>
-            </>
-          ) : (
-            <>
-              <Pause className="h-3.5 w-3.5 text-[#C89B3C]" strokeWidth={1.75} aria-hidden="true" />
-              <span>Pause background</span>
-            </>
-          )}
-        </button>
-      )}
-    </>
+    </div>
   );
 }

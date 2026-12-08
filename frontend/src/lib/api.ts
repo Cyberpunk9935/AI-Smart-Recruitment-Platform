@@ -256,6 +256,57 @@ class ApiClient {
     return this.request<Candidate>('/candidates/me');
   }
 
+  async getMyCareerExplorer(params?: {
+    employmentType?: string;
+    limit?: number;
+    includeJobs?: boolean;
+  }): Promise<import('@/types').CareerExplorerData> {
+    const query = new URLSearchParams();
+    if (params?.employmentType && params.employmentType !== 'ALL') {
+      query.append('employmentType', params.employmentType);
+    }
+    if (params?.limit) {
+      query.append('limit', String(params.limit));
+    }
+    if (params?.includeJobs === false) {
+      query.append('includeJobs', 'false');
+    }
+    const qs = query.toString();
+    return this.request<import('@/types').CareerExplorerData>(
+      `/candidates/me/career-explorer${qs ? `?${qs}` : ''}`
+    );
+  }
+
+  async getCareerRoleJobs(
+    roleId: string,
+    params?: {
+      search?: string;
+      employmentType?: string;
+      workMode?: string;
+      location?: string;
+      page?: number;
+      limit?: number;
+      signal?: AbortSignal;
+    }
+  ): Promise<import('@/types').CareerRoleJobsData> {
+    const query = new URLSearchParams();
+    if (params?.search?.trim()) query.append('search', params.search.trim());
+    if (params?.employmentType && params.employmentType !== 'ALL') {
+      query.append('employmentType', params.employmentType);
+    }
+    if (params?.workMode && params.workMode !== 'ALL') {
+      query.append('workMode', params.workMode);
+    }
+    if (params?.location?.trim()) query.append('location', params.location.trim());
+    if (params?.page && params.page > 0) query.append('page', String(params.page));
+    if (params?.limit && params.limit > 0) query.append('limit', String(params.limit));
+    const qs = query.toString();
+    return this.request<import('@/types').CareerRoleJobsData>(
+      `/candidates/me/career-explorer/roles/${encodeURIComponent(roleId)}/jobs${qs ? `?${qs}` : ''}`,
+      params?.signal ? { signal: params.signal } : {}
+    );
+  }
+
   async updateMyCandidateProfile(data: Record<string, any>): Promise<Candidate> {
     return this.request<Candidate>('/candidates/me', {
       method: 'PUT',
