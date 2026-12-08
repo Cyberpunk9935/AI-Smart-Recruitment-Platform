@@ -32,6 +32,7 @@ import {
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/layout/AppShell';
 import SkillTierBadge from '@/components/candidate/SkillTierBadge';
+import UserAvatar from '@/components/ui/UserAvatar';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { normalizeSkills } from '@/lib/formatters';
@@ -971,9 +972,7 @@ function AdminDashboardContent() {
                     <tr key={usr.id} className="hover:bg-[var(--bg-surface-elevated)]/30 transition-colors">
                       <td className="py-3 px-4 font-medium text-[var(--text-primary)]">
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-300 font-bold text-[10px]">
-                            {(usr.firstName?.[0] || usr.email[0]).toUpperCase()}
-                          </div>
+                          <UserAvatar user={usr} size="xs" shape="circle" />
                           <span>
                             {usr.firstName} {usr.lastName}
                           </span>

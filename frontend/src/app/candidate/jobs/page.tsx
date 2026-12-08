@@ -8,7 +8,7 @@ import AppShell from '@/components/layout/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { formatSalaryRange } from '@/lib/formatters';
-import { Job } from '@/types';
+import { CandidateAtsFitResult, Job } from '@/types';
 import {
   ArrowLeft,
   Briefcase,
@@ -20,6 +20,12 @@ import {
   Eye,
   X,
   AlertCircle,
+  Sparkles,
+  Copy,
+  Check,
+  Loader2,
+  Target,
+  TrendingUp,
 } from 'lucide-react';
 
 export default function CandidateJobsPage() {
@@ -57,7 +63,48 @@ function CandidateJobsContent() {
   const [loading, setLoading] = useState(true);
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [modalTab, setModalTab] = useState<'overview' | 'ats'>('overview');
+  const [atsReport, setAtsReport] = useState<CandidateAtsFitResult | null>(null);
+  const [atsLoading, setAtsLoading] = useState(false);
+  const [atsError, setAtsError] = useState<string | null>(null);
+  const [copiedBullet, setCopiedBullet] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const openJobModal = async (job: Job, tab: 'overview' | 'ats' = 'overview') => {
+    setSelectedJob(job);
+    setModalTab(tab);
+    setAtsError(null);
+    setCopiedBullet(false);
+    if (atsReport?.job?.id !== job.id) {
+      setAtsReport(null);
+    }
+    if (tab === 'ats') {
+      await runAtsCheck(job.id);
+    }
+  };
+
+  const runAtsCheck = async (jobId: string) => {
+    try {
+      setAtsLoading(true);
+      setAtsError(null);
+      const report = await api.getMyAtsFitCheck(jobId);
+      setAtsReport(report);
+    } catch (err: any) {
+      setAtsError(err?.message || 'Unable to run ATS Fit Check.');
+    } finally {
+      setAtsLoading(false);
+    }
+  };
+
+  const handleCopyBullet = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedBullet(true);
+      setTimeout(() => setCopiedBullet(false), 2500);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -264,11 +311,19 @@ function CandidateJobsContent() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setSelectedJob(job)}
+                          onClick={() => openJobModal(job, 'overview')}
                           className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1"
                         >
                           <Eye className="w-4 h-4" />
                           Details
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openJobModal(job, 'ats')}
+                          className="text-indigo-300 hover:text-indigo-200 flex items-center gap-1 font-medium"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          ATS Fit Check
                         </button>
                       </div>
 
@@ -324,37 +379,207 @@ function CandidateJobsContent() {
                   <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>{safeReturnTo ? 'Back to Career Explorer' : 'Back'}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedJob(null)}
-                  aria-label="Close job details"
-                  className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
-                >
-                  <X className="w-4 h-4" strokeWidth={1.5} />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalTab('overview')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                      modalTab === 'overview'
+                        ? 'bg-[var(--accent-bg)] text-white'
+                        : 'bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                    }`}
+                  >
+                    Job Overview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalTab('ats');
+                      if (!atsReport || atsReport.job.id !== selectedJob.id) {
+                        runAtsCheck(selectedJob.id);
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                      modalTab === 'ats'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-indigo-500/15 text-indigo-300 hover:bg-indigo-500/25 border border-indigo-500/30'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    ATS Fit &amp; Resume Coach
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedJob(null)}
+                    aria-label="Close job details"
+                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+                  >
+                    <X className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                </div>
               </div>
               <div className="p-6 overflow-y-auto flex-1 space-y-4">
-                <h2 className="text-xl font-semibold text-[var(--text-primary)]">{selectedJob.title}</h2>
-                <p className="text-[var(--text-muted)]">
-                  {selectedJob.company || 'AI Smart Recruitment'} · {selectedJob.department} · {selectedJob.location}
-                </p>
-                <p className="text-[var(--text-primary)] leading-relaxed">{selectedJob.description}</p>
-                {selectedJob.responsibilities && (
-                  <div>
-                    <h4 className="font-medium text-[var(--text-primary)] mb-1">Responsibilities</h4>
-                    <p className="text-[var(--text-secondary)] whitespace-pre-line">{selectedJob.responsibilities}</p>
+                {modalTab === 'overview' ? (
+                  <>
+                    <h2 className="text-xl font-semibold text-[var(--text-primary)]">{selectedJob.title}</h2>
+                    <p className="text-[var(--text-muted)]">
+                      {selectedJob.company || 'AI Smart Recruitment'} · {selectedJob.department} · {selectedJob.location}
+                    </p>
+                    <p className="text-[var(--text-primary)] leading-relaxed">{selectedJob.description}</p>
+                    {selectedJob.responsibilities && (
+                      <div>
+                        <h4 className="font-medium text-[var(--text-primary)] mb-1">Responsibilities</h4>
+                        <p className="text-[var(--text-secondary)] whitespace-pre-line">{selectedJob.responsibilities}</p>
+                      </div>
+                    )}
+                    {selectedJob.requirements?.length > 0 && (
+                      <div>
+                        <h4 className="font-medium text-[var(--text-primary)] mb-1">Requirements</h4>
+                        <ul className="list-disc pl-5 space-y-1 text-[var(--text-secondary)]">
+                          {selectedJob.requirements.map((r, i) => (
+                            <li key={i}>{r}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                ) : atsLoading ? (
+                  <div className="py-14 flex flex-col items-center justify-center gap-3 text-[var(--text-muted)]">
+                    <Loader2 className="w-7 h-7 animate-spin text-indigo-400" />
+                    <p>Comparing your profile, verified skills, and resume against {selectedJob.title}...</p>
                   </div>
-                )}
-                {selectedJob.requirements?.length > 0 && (
-                  <div>
-                    <h4 className="font-medium text-[var(--text-primary)] mb-1">Requirements</h4>
-                    <ul className="list-disc pl-5 space-y-1 text-[var(--text-secondary)]">
-                      {selectedJob.requirements.map((r, i) => (
-                        <li key={i}>{r}</li>
-                      ))}
-                    </ul>
+                ) : atsError ? (
+                  <div className="p-4 rounded-xl bg-red-500/15 border border-red-500/35 text-red-300 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{atsError}</span>
                   </div>
-                )}
+                ) : atsReport ? (
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <span className="text-[10px] font-mono uppercase text-indigo-300">
+                          ATS Fit &amp; Resume Coach
+                        </span>
+                        <h3 className="text-base font-semibold text-[var(--text-primary)] mt-0.5">
+                          {atsReport.verdictLabel}
+                        </h3>
+                        <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                          {atsReport.experienceAlignment.note}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <div className="text-right">
+                          <span className="text-[10px] text-[var(--text-muted)] block uppercase">ATS Fit</span>
+                          <span
+                            className={`text-2xl font-bold font-mono ${
+                              atsReport.fitScore >= 75
+                                ? 'text-emerald-400'
+                                : atsReport.fitScore >= 55
+                                  ? 'text-amber-300'
+                                  : 'text-rose-300'
+                            }`}
+                          >
+                            {atsReport.fitScore}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="p-3.5 rounded-xl bg-emerald-950/15 border border-emerald-500/25 space-y-2">
+                        <p className="font-semibold text-emerald-300 flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Matched Skills ({atsReport.matchedRequiredSkills.length})
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {atsReport.matchedRequiredSkills.length > 0 ? (
+                            atsReport.matchedRequiredSkills.map((sk) => (
+                              <span
+                                key={sk}
+                                className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[11px] font-mono"
+                              >
+                                {sk}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-[11px] text-[var(--text-muted)]">No direct keyword overlap yet</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-amber-950/15 border border-amber-500/25 space-y-2">
+                        <p className="font-semibold text-amber-300 flex items-center gap-1.5">
+                          <Target className="w-3.5 h-3.5" />
+                          Missing Keywords ({atsReport.missingRequiredSkills.length})
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {atsReport.missingRequiredSkills.length > 0 ? (
+                            atsReport.missingRequiredSkills.map((sk) => (
+                              <span
+                                key={sk}
+                                className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25 text-[11px] font-mono"
+                              >
+                                {sk}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-[11px] text-emerald-300">All listed requirements covered!</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {atsReport.gapBridgingTips.length > 0 && (
+                      <div className="p-3.5 rounded-xl bg-[var(--bg-chrome)] border border-[var(--border-subtle)] space-y-2">
+                        <p className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                          <TrendingUp className="w-3.5 h-3.5 text-indigo-400" />
+                          Tailoring Recommendations Before You Apply
+                        </p>
+                        <ul className="space-y-1.5">
+                          {atsReport.gapBridgingTips.map((item, idx) => (
+                            <li key={idx} className="text-[11px] text-[var(--text-secondary)] flex items-start gap-2">
+                              <span
+                                className={`px-1.5 py-0.2 rounded text-[10px] font-mono shrink-0 mt-0.5 ${
+                                  item.priority === 'HIGH'
+                                    ? 'bg-rose-500/15 text-rose-300 border border-rose-500/25'
+                                    : 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/25'
+                                }`}
+                              >
+                                {item.skill}
+                              </span>
+                              <span>{item.tip}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="p-3.5 rounded-xl bg-indigo-950/20 border border-indigo-500/30 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-semibold text-indigo-300">
+                          Suggested Resume Summary Bullet
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyBullet(atsReport.suggestedSummaryBullet)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-500/35 text-[11px]"
+                        >
+                          {copiedBullet ? <Check className="w-3 h-3 text-emerald-300" /> : <Copy className="w-3 h-3" />}
+                          {copiedBullet ? 'Copied' : 'Copy Bullet'}
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-[var(--text-primary)] leading-relaxed bg-black/25 p-2.5 rounded-lg border border-white/10">
+                        {atsReport.suggestedSummaryBullet}
+                      </p>
+                      <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] pt-1">
+                        <span>{atsReport.educationAlignment.note}</span>
+                        <Link href="/candidate/profile" className="text-[var(--accent-text)] hover:underline shrink-0 ml-2">
+                          Update Profile
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
               </div>
               <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex items-center justify-between gap-3 shrink-0">
                 <button

@@ -31,7 +31,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/layout/AppShell';
 import { api, ApiError } from '@/lib/api';
 import { formatSalaryRange, SUPPORTED_CURRENCIES } from '@/lib/formatters';
-import { Application, Job, JobStatus } from '@/types';
+import { Application, GeneratedJobDraftResult, Job, JobStatus } from '@/types';
 
 interface JobFormState {
   title: string;
@@ -125,6 +125,9 @@ function JobsPageContent() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submittingMode, setSubmittingMode] = useState<'DRAFT' | 'OPEN' | null>(null);
   const submitting = submittingMode !== null;
+  const [draftingAi, setDraftingAi] = useState(false);
+  const [checkingSalary, setCheckingSalary] = useState(false);
+  const [salaryCheckResult, setSalaryCheckResult] = useState<GeneratedJobDraftResult['salaryBand'] | null>(null);
   const [busyJobId, setBusyJobId] = useState<string | null>(null);
 
   const [viewJob, setViewJob] = useState<Job | null>(null);
@@ -178,6 +181,81 @@ function JobsPageContent() {
       delete next[key];
       return next;
     });
+  };
+
+  const handleAutoDraftJob = async () => {
+    if (!formData.title.trim() || formData.title.trim().length < 2) {
+      setFormError('Enter a Job Title first (at least 2 characters) to Auto-Draft JD.');
+      return;
+    }
+    try {
+      setDraftingAi(true);
+      setFormError(null);
+      const draft = await api.generateJobAiDraft({
+        title: formData.title.trim(),
+        department: formData.department || 'Engineering',
+        level: formData.experienceLevel || 'MID',
+        workMode: formData.workMode,
+        employmentType: formData.employmentType,
+        location: formData.location.trim() || 'Remote',
+        currency: formData.currency || 'USD',
+        skills: formData.skills
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        currentMinSalary: formData.minSalary.trim() ? Number(formData.minSalary) : null,
+        currentMaxSalary: formData.maxSalary.trim() ? Number(formData.maxSalary) : null,
+      });
+
+      setFormData((prev) => ({
+        ...prev,
+        department: prev.department || 'Engineering',
+        location: prev.location || 'Remote',
+        description: draft.description,
+        responsibilities: draft.responsibilities,
+        requirements: draft.requirements.join('\n'),
+        skills: draft.skills.join(', '),
+        preferredSkills: draft.preferredSkills.join(', '),
+        experienceRequired: draft.experienceRequired,
+        education: draft.education,
+        eligibility: draft.eligibility,
+        recruitmentProcess: draft.recruitmentProcess,
+        minSalary: prev.minSalary.trim() ? prev.minSalary : String(draft.salaryBand.salary_min),
+        maxSalary: prev.maxSalary.trim() ? prev.maxSalary : String(draft.salaryBand.salary_max),
+      }));
+      setSalaryCheckResult(draft.salaryBand);
+    } catch (err: any) {
+      setFormError(err?.message || 'Failed to generate AI job draft.');
+    } finally {
+      setDraftingAi(false);
+    }
+  };
+
+  const handleCheckSalaryBand = async () => {
+    if (!formData.title.trim() || formData.title.trim().length < 2) {
+      setFormError('Enter a Job Title first to check market salary bands.');
+      return;
+    }
+    try {
+      setCheckingSalary(true);
+      setFormError(null);
+      const draft = await api.generateJobAiDraft({
+        title: formData.title.trim(),
+        department: formData.department || 'Engineering',
+        level: formData.experienceLevel || 'MID',
+        workMode: formData.workMode,
+        employmentType: formData.employmentType,
+        location: formData.location.trim() || 'Remote',
+        currency: formData.currency || 'USD',
+        currentMinSalary: formData.minSalary.trim() ? Number(formData.minSalary) : null,
+        currentMaxSalary: formData.maxSalary.trim() ? Number(formData.maxSalary) : null,
+      });
+      setSalaryCheckResult(draft.salaryBand);
+    } catch (err: any) {
+      setFormError(err?.message || 'Unable to check market salary band.');
+    } finally {
+      setCheckingSalary(false);
+    }
   };
 
   const closeModal = () => {
@@ -787,14 +865,25 @@ function JobsPageContent() {
                   Complete all job requirements to save as draft or publish directly to candidates.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setPreviewInModal((p) => !p)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-xs text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors"
-              >
-                <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
-                {previewInModal ? 'Back to editor' : 'Preview posting'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleAutoDraftJob}
+                  disabled={draftingAi}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/35 text-xs font-medium text-indigo-200 transition-colors disabled:opacity-50"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-300" strokeWidth={1.5} />
+                  {draftingAi ? 'Drafting JD...' : 'Auto-Draft JD'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewInModal((p) => !p)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-elevated)] text-xs text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors"
+                >
+                  <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  {previewInModal ? 'Back to editor' : 'Preview posting'}
+                </button>
+              </div>
             </div>
 
             {formError && (
@@ -1048,6 +1137,61 @@ function JobsPageContent() {
                     />
                     {fieldErrors.closingDate && (
                       <p className="text-[11px] text-red-400 mt-1">{fieldErrors.closingDate}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Salary Band Checker */}
+                <div className="p-3 rounded-xl bg-[var(--bg-chrome)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-[var(--text-primary)] inline-flex items-center gap-1">
+                        <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
+                        Market Salary Band Checker
+                      </span>
+                      {salaryCheckResult && (
+                        <span
+                          className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                            salaryCheckResult.currentStatus === 'COMPETITIVE'
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                              : salaryCheckResult.currentStatus === 'BELOW_MARKET'
+                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
+                          }`}
+                        >
+                          {salaryCheckResult.currentStatus.replace('_', ' ')}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                      {salaryCheckResult
+                        ? salaryCheckResult.recommendation
+                        : `Check ${formData.currency} compensation benchmark for ${formData.experienceLevel} roles before publishing.`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleCheckSalaryBand}
+                      disabled={checkingSalary}
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:border-[var(--accent-border)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)] disabled:opacity-50"
+                    >
+                      {checkingSalary ? 'Checking...' : 'Check Band'}
+                    </button>
+                    {salaryCheckResult && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            minSalary: String(salaryCheckResult.salary_min),
+                            maxSalary: String(salaryCheckResult.salary_max),
+                          }))
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/35 text-[11px] font-medium text-emerald-300"
+                      >
+                        Apply Band
+                      </button>
                     )}
                   </div>
                 </div>

@@ -320,9 +320,13 @@ describe('AssessmentService (Pre-Interview Skill Challenges)', () => {
     const parsedQs = JSON.parse(storedQuestionsJson);
     const mcqQs = parsedQs.filter((q: any) => (q.type || 'MCQ') === 'MCQ');
     const voiceQs = parsedQs.filter((q: any) => q.type === 'VOICE');
+    const codingQs = parsedQs.filter((q: any) => q.type === 'CODING');
     expect(mcqQs.length).toBeGreaterThanOrEqual(18);
     expect(mcqQs.length).toBeLessThanOrEqual(20);
     expect(voiceQs.length).toBe(2);
+    expect(codingQs.length).toBe(2);
+    expect(codingQs.some((q: any) => q.language === 'javascript' && Array.isArray(q.testCases) && q.testCases.length >= 2)).toBe(true);
+    expect(codingQs.some((q: any) => q.language === 'system_design' && Array.isArray(q.rubricCriteria) && q.rubricCriteria.length >= 2)).toBe(true);
     expect(assigned.assessmentKey).toMatch(/^ASSESS-[A-F0-9]{24}$/);
     expect(emailService.sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -331,7 +335,7 @@ describe('AssessmentService (Pre-Interview Skill Challenges)', () => {
       })
     );
 
-    // Submitting >= 60% with Voice answers & Proctoring returns eligibleForInterview = true
+    // Submitting >= 60% with Voice + Coding Sandbox answers & Proctoring returns eligibleForInterview = true
     const passAnswers: Record<string, number> = {};
     mcqQs.forEach((q: any, idx: number) => {
       passAnswers[q.id] = idx < Math.ceil(mcqQs.length * 0.75) ? q.correctIndex : (q.correctIndex + 1) % 4;
@@ -343,6 +347,24 @@ describe('AssessmentService (Pre-Interview Skill Challenges)', () => {
         durationSeconds: 14,
         audioCaptured: true,
       };
+    });
+    const codingAnswers: Record<string, any> = {};
+    codingQs.forEach((cq: any) => {
+      if (cq.language === 'system_design') {
+        codingAnswers[cq.id] = {
+          language: 'system_design',
+          code: `${cq.starterCode}\nUse API gateway, PostgreSQL read replicas with composite indexes, Redis write-through cache, and queue-based retry workers with latency SLO monitoring.`,
+          notes: 'Handles high concurrency with horizontal worker scaling.',
+        };
+      } else {
+        codingAnswers[cq.id] = {
+          language: 'javascript',
+          code: `function ${cq.functionName}(a, b, c) {\n  const out = [];\n  return out;\n}`,
+          notes: 'O(n) linear pass',
+          clientPassedCount: cq.testCases?.length || 3,
+          clientTotalCount: cq.testCases?.length || 3,
+        };
+      }
     });
 
     (prisma.skillAssessment.findUnique as jest.Mock).mockResolvedValue({
@@ -361,12 +383,14 @@ describe('AssessmentService (Pre-Interview Skill Challenges)', () => {
       assigned.assessmentKey,
       passAnswers,
       voiceAnswers,
-      { cameraGranted: true, microphoneGranted: true, fullscreenUsed: true, tabSwitchCount: 0 }
+      { cameraGranted: true, microphoneGranted: true, fullscreenUsed: true, tabSwitchCount: 0 },
+      codingAnswers
     );
     expect(submitted.scorePercentage).toBeGreaterThanOrEqual(60);
     expect(submitted.eligibleForInterview).toBe(true);
     expect(submitted.proctoring?.cameraGranted).toBe(true);
     expect(submitted.proctoring?.microphoneGranted).toBe(true);
     expect(submitted.breakdown.some((b: any) => b.type === 'VOICE' && b.isCorrect)).toBe(true);
+    expect(submitted.breakdown.some((b: any) => b.type === 'CODING' && b.isCorrect)).toBe(true);
   });
 });

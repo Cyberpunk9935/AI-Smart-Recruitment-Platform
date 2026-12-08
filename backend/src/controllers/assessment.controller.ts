@@ -25,6 +25,18 @@ const submitAssessmentSchema = z.object({
       })
     )
     .optional(),
+  codingResponses: z
+    .record(
+      z.string(),
+      z.object({
+        code: z.string().max(25000).optional(),
+        notes: z.string().max(8000).optional(),
+        language: z.string().max(40).optional(),
+        clientPassedCount: z.number().int().min(0).max(50).optional(),
+        clientTotalCount: z.number().int().min(0).max(50).optional(),
+      })
+    )
+    .optional(),
   proctoring: z
     .object({
       cameraGranted: z.boolean().optional(),
@@ -177,12 +189,14 @@ export class AssessmentController {
   async submitPortalAssessment(req: Request, res: Response) {
     try {
       const { token } = req.params;
-      const { answers, voiceResponses, proctoring } = submitAssessmentSchema.parse(req.body || {});
+      const { answers, voiceResponses, codingResponses, proctoring } =
+        submitAssessmentSchema.parse(req.body || {});
       const result = await assessmentService.submitPortalAssessment(
         token,
         answers,
         voiceResponses,
-        proctoring
+        proctoring,
+        codingResponses
       );
       res.status(200).json({ success: true, data: result });
     } catch (error: any) {

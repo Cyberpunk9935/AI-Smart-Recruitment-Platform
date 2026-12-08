@@ -23,6 +23,11 @@ router.get(
   requireRole('CANDIDATE', 'ADMIN'),
   (req, res) => candidateController.getMyCareerRoleJobs(req, res)
 );
+router.get(
+  '/me/ats-fit/:jobId',
+  requireRole('CANDIDATE', 'ADMIN'),
+  (req, res) => candidateController.getMyAtsFitCheck(req, res)
+);
 router.get('/me/skill-status', (req, res) => candidateController.getMySkillStatus(req, res));
 router.post('/me/confirm-skills', (req, res) => candidateController.confirmMySkills(req, res));
 router.post('/me/request-skill-update', (req, res) => candidateController.requestSkillUpdate(req, res));

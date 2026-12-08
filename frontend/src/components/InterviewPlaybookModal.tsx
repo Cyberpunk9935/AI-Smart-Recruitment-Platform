@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   X,
@@ -64,7 +65,21 @@ export default function InterviewPlaybookModal({
   onFeedbackSubmitted,
 }: InterviewPlaybookModalProps) {
   const effectiveInitialJobId = jobId || initialJobId || '';
+  const [mounted, setMounted] = useState(false);
   const [selectedJobId, setSelectedJobId] = useState<string>(effectiveInitialJobId);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [playbook, setPlaybook] = useState<InterviewPlaybook | null>(null);
@@ -168,7 +183,7 @@ export default function InterviewPlaybookModal({
     return { avg5: Math.round(avg5 * 10) / 10, score10, count: scores.length };
   }, [questionScores]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
   const toggleExpand = (id: string) => {
     setExpandedQuestionIds((prev) => {
@@ -328,8 +343,13 @@ export default function InterviewPlaybookModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Interview question playbook"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+    >
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity"
@@ -337,10 +357,10 @@ export default function InterviewPlaybookModal({
       />
 
       {/* Modal Card */}
-      <div className="relative w-full max-w-7xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl z-10 overflow-hidden flex flex-col max-h-[94vh] my-auto">
+      <div className="relative w-full max-w-6xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl z-10 overflow-hidden flex flex-col max-h-[92vh] my-auto shadow-2xl">
 
         {/* Top Header Bar */}
-        <div className="px-6 py-4.5 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="px-4 sm:px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -1048,7 +1068,7 @@ export default function InterviewPlaybookModal({
         </div>
 
         {/* Footer Bar */}
-        <div className="px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
             <Sparkles className="w-4 h-4 text-cyan-400" />
             <span>AI Smart Recruitment Playbook Engine</span>
@@ -1064,6 +1084,7 @@ export default function InterviewPlaybookModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

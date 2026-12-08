@@ -1,6 +1,9 @@
 import { PrismaClient } from '@prisma/client';
+import config from '@config/index';
+import { normalizeSkillName } from './parser.service';
 
-const prisma = new PrismaClient();
+const defaultPrisma = new PrismaClient();
+const prisma = defaultPrisma;
 
 export interface ScreenCandidateInput {
   candidateId: string;
@@ -63,7 +66,51 @@ function formatScreeningResult(result: any) {
   };
 }
 
+export interface CandidateAtsFitTip {
+  skill: string;
+  priority: 'HIGH' | 'MEDIUM';
+  tip: string;
+}
+
+export interface CandidateAtsFitResult {
+  job: {
+    id: string;
+    title: string;
+    company?: string | null;
+    department: string;
+    level: string;
+    experienceRequired?: string | null;
+    education?: string | null;
+  };
+  fitScore: number;
+  verdict: 'STRONG_FIT' | 'GOOD_FIT' | 'PARTIAL_FIT' | 'GAP_HEAVY';
+  verdictLabel: string;
+  matchedRequiredSkills: string[];
+  missingRequiredSkills: string[];
+  matchedPreferredSkills: string[];
+  missingPreferredSkills: string[];
+  experienceAlignment: {
+    candidateYears: number;
+    expectedYears: number;
+    expectedLabel: string;
+    status: 'EXCEEDS' | 'MEETS' | 'BELOW';
+    note: string;
+  };
+  educationAlignment: {
+    candidateEducation: string | null;
+    jobEducation: string | null;
+    matched: boolean;
+    note: string;
+  };
+  resumeStrengths: string[];
+  gapBridgingTips: CandidateAtsFitTip[];
+  suggestedSummaryBullet: string;
+  hasResumeText: boolean;
+  verifiedTier?: string | null;
+}
+
 export class ScreeningService {
+  constructor(private readonly db: PrismaClient = defaultPrisma) {}
   /**
    * AI-powered candidate screening and resume-to-job matching engine
    */
@@ -539,6 +586,291 @@ export class ScreeningService {
       candidates: rankedCandidates,
       topCandidateId: topCandidate.candidate.id,
       aiSummary,
+    };
+  }
+
+  /**
+   * Candidate-facing ATS Fit Check & Resume Tailoring Coach against a specific OPEN job.
+   */
+  async analyzeCandidateAtsFit(
+    candidateId: string,
+    jobId: string
+  ): Promise<CandidateAtsFitResult> {
+    const [candidate, job] = await Promise.all([
+      this.db.candidate.findUnique({ where: { id: candidateId } }),
+      this.db.job.findUnique({ where: { id: jobId } }),
+    ]);
+
+    if (!candidate) {
+      throw new Error('Candidate profile not found');
+    }
+    if (!job || job.status !== 'OPEN') {
+      throw new Error('Open job posting not found');
+    }
+
+    const candidateSkillsRaw = parseJSONSafely(candidate.skills);
+    const jobRequiredRaw = Array.from(
+      new Set([...parseJSONSafely(job.skills), ...parseJSONSafely(job.requirements)])
+    );
+    const jobPreferredRaw = parseJSONSafely((job as any).preferredSkills);
+
+    const candidateText = [
+      candidate.bio || '',
+      candidate.resumeText || '',
+      candidate.education || '',
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    const candidateNormSet = new Set(
+      candidateSkillsRaw.map((s) => normalizeSkillName(s).toLowerCase())
+    );
+
+    const matchesSkill = (target: string): boolean => {
+      const normalized = normalizeSkillName(target).toLowerCase();
+      const rawLower = target.toLowerCase().trim();
+      if (!rawLower) return false;
+      for (const cs of candidateNormSet) {
+        if (cs === normalized || cs.includes(normalized) || normalized.includes(cs)) {
+          return true;
+        }
+      }
+      return (
+        (normalized.length >= 2 && candidateText.includes(normalized)) ||
+        (rawLower.length >= 2 && candidateText.includes(rawLower))
+      );
+    };
+
+    const matchedRequiredSkills: string[] = [];
+    const missingRequiredSkills: string[] = [];
+    for (const skill of jobRequiredRaw) {
+      if (matchesSkill(skill)) matchedRequiredSkills.push(skill);
+      else missingRequiredSkills.push(skill);
+    }
+
+    const matchedPreferredSkills: string[] = [];
+    const missingPreferredSkills: string[] = [];
+    for (const skill of jobPreferredRaw) {
+      if (matchesSkill(skill)) matchedPreferredSkills.push(skill);
+      else missingPreferredSkills.push(skill);
+    }
+
+    const reqTotal = jobRequiredRaw.length || 1;
+    const reqRatio =
+      jobRequiredRaw.length > 0
+        ? matchedRequiredSkills.length / reqTotal
+        : candidateSkillsRaw.length > 0
+          ? 0.75
+          : 0.4;
+    const prefRatio =
+      jobPreferredRaw.length > 0 ? matchedPreferredSkills.length / jobPreferredRaw.length : 1;
+
+    const levelNorm = (job.level || 'MID').toUpperCase();
+    let expectedYears = 2;
+    if (levelNorm.includes('EXECUTIVE') || levelNorm.includes('LEAD')) expectedYears = 7;
+    else if (levelNorm.includes('SENIOR')) expectedYears = 5;
+    else if (levelNorm.includes('MID')) expectedYears = 3;
+    else if (levelNorm.includes('ENTRY') || levelNorm.includes('JUNIOR')) expectedYears = 0;
+
+    const expReqMatch = String(job.experienceRequired || '').match(/(\d+)/);
+    if (expReqMatch) {
+      expectedYears = Math.max(0, parseInt(expReqMatch[1], 10));
+    }
+
+    const candidateYears = candidate.experience || 0;
+    const expStatus: 'EXCEEDS' | 'MEETS' | 'BELOW' =
+      candidateYears > expectedYears + 1
+        ? 'EXCEEDS'
+        : candidateYears >= expectedYears
+          ? 'MEETS'
+          : 'BELOW';
+    const expScore =
+      expStatus === 'EXCEEDS'
+        ? 100
+        : expStatus === 'MEETS'
+          ? 90
+          : Math.max(35, 85 - (expectedYears - candidateYears) * 18);
+
+    const hasResumeText = Boolean((candidate.resumeText || '').trim().length >= 40);
+    const resumeBonus = hasResumeText ? 8 : 0;
+    const tierBonus =
+      candidate.skillBadgeTier === 'TIER_A'
+        ? 7
+        : candidate.skillBadgeTier === 'TIER_B'
+          ? 5
+          : candidate.skillBadgeTier === 'TIER_C'
+            ? 2
+            : 0;
+
+    const fitScore = Math.min(
+      99,
+      Math.max(
+        18,
+        Math.round(reqRatio * 62 + prefRatio * 13 + (expScore / 100) * 15 + resumeBonus + tierBonus)
+      )
+    );
+
+    let verdict: CandidateAtsFitResult['verdict'] = 'GAP_HEAVY';
+    let verdictLabel = 'Significant Skill Gaps';
+    if (fitScore >= 80) {
+      verdict = 'STRONG_FIT';
+      verdictLabel = 'Strong ATS Match';
+    } else if (fitScore >= 62) {
+      verdict = 'GOOD_FIT';
+      verdictLabel = 'Good Fit · Minor Tailoring Recommended';
+    } else if (fitScore >= 42) {
+      verdict = 'PARTIAL_FIT';
+      verdictLabel = 'Partial Fit · Highlight Adjacent Experience';
+    }
+
+    const expNote =
+      expStatus === 'EXCEEDS'
+        ? `${candidateYears} yrs experience exceeds the ${expectedYears}+ yrs ${job.level} target.`
+        : expStatus === 'MEETS'
+          ? `${candidateYears} yrs experience aligns with the ${expectedYears}+ yrs target.`
+          : `Role targets ${expectedYears}+ yrs vs. ${candidateYears} yrs on profile — emphasize high-impact project ownership.`;
+
+    const candEdu = (candidate.education || '').trim() || null;
+    const jobEdu = (job.education || '').trim() || null;
+    const eduMatched = !jobEdu || (candEdu ? candEdu.toLowerCase().length >= 3 : false);
+    const eduNote = !jobEdu
+      ? 'No rigid degree barrier specified; practical skills carry the highest ATS weight.'
+      : eduMatched
+        ? `Your background (${candEdu}) aligns with the listed qualification (${jobEdu}).`
+        : `Listing asks for "${jobEdu}". Add relevant degree, coursework, or certifications to your profile.`;
+
+    const resumeStrengths: string[] = [];
+    if (matchedRequiredSkills.length > 0) {
+      resumeStrengths.push(
+        `Covers ${matchedRequiredSkills.length}/${jobRequiredRaw.length || matchedRequiredSkills.length} core role keywords (${matchedRequiredSkills.slice(0, 4).join(', ')}).`
+      );
+    }
+    if (matchedPreferredSkills.length > 0) {
+      resumeStrengths.push(
+        `Bonus alignment on preferred stack: ${matchedPreferredSkills.slice(0, 3).join(', ')}.`
+      );
+    }
+    if (candidate.skillBadgeTier) {
+      resumeStrengths.push(
+        `Verified ${candidate.skillBadgeTier.replace('_', ' ')} credential strengthens recruiter trust.`
+      );
+    }
+    if (expStatus !== 'BELOW') {
+      resumeStrengths.push(expNote);
+    }
+
+    const gapBridgingTips: CandidateAtsFitTip[] = [
+      ...missingRequiredSkills.slice(0, 4).map((skill) => ({
+        skill,
+        priority: 'HIGH' as const,
+        tip: `Add a concrete project bullet demonstrating ${skill} (metrics, architecture, or delivery outcome) so ATS keyword matching catches it.`,
+      })),
+      ...missingPreferredSkills.slice(0, 2).map((skill) => ({
+        skill,
+        priority: 'MEDIUM' as const,
+        tip: `If you have hands-on familiarity with ${skill}, list it under Skills or Tools to boost ranking above baseline applicants.`,
+      })),
+    ];
+
+    if (!hasResumeText) {
+      gapBridgingTips.unshift({
+        skill: 'Resume Upload',
+        priority: 'HIGH',
+        tip: 'Upload an updated PDF/DOCX resume under Resumes & Skills so ATS keyword extraction indexes your project descriptions.',
+      });
+    }
+
+    const topSkillsHighlight =
+      matchedRequiredSkills.length > 0
+        ? matchedRequiredSkills.slice(0, 4).join(', ')
+        : candidateSkillsRaw.slice(0, 4).join(', ') || job.department;
+
+    let suggestedSummaryBullet = `${job.title} candidate with ${candidateYears}+ years of hands-on experience delivering production solutions with ${topSkillsHighlight}; aligned with ${job.department} execution standards${
+      missingRequiredSkills.length > 0
+        ? ` and actively expanding depth in ${missingRequiredSkills.slice(0, 2).join(' & ')}.`
+        : '.'
+    }`;
+
+    // Optional OpenAI polish when configured
+    if (config.OPENAI_API_KEY) {
+      try {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${config.OPENAI_API_KEY}`,
+          },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            temperature: 0.4,
+            response_format: { type: 'json_object' },
+            messages: [
+              {
+                role: 'system',
+                content:
+                  'You are a concise ATS career coach. Return JSON with key "suggestedSummaryBullet" (1 crisp 2-line resume summary tailored to the role without inventing fake experience).',
+              },
+              {
+                role: 'user',
+                content: JSON.stringify({
+                  jobTitle: job.title,
+                  department: job.department,
+                  level: job.level,
+                  matchedSkills: matchedRequiredSkills,
+                  missingSkills: missingRequiredSkills.slice(0, 4),
+                  candidateYears,
+                }),
+              },
+            ],
+          }),
+        });
+        if (res.ok) {
+          const payload: any = await res.json();
+          const parsed = JSON.parse(payload?.choices?.[0]?.message?.content || '{}');
+          if (typeof parsed?.suggestedSummaryBullet === 'string' && parsed.suggestedSummaryBullet.trim().length >= 20) {
+            suggestedSummaryBullet = parsed.suggestedSummaryBullet.trim();
+          }
+        }
+      } catch {
+        // Fallback to deterministic bullet above
+      }
+    }
+
+    return {
+      job: {
+        id: job.id,
+        title: job.title,
+        company: job.company,
+        department: job.department,
+        level: job.level,
+        experienceRequired: job.experienceRequired,
+        education: job.education,
+      },
+      fitScore,
+      verdict,
+      verdictLabel,
+      matchedRequiredSkills,
+      missingRequiredSkills,
+      matchedPreferredSkills,
+      missingPreferredSkills,
+      experienceAlignment: {
+        candidateYears,
+        expectedYears,
+        expectedLabel: job.experienceRequired || `${expectedYears}+ yrs (${job.level})`,
+        status: expStatus,
+        note: expNote,
+      },
+      educationAlignment: {
+        candidateEducation: candEdu,
+        jobEducation: jobEdu,
+        matched: eduMatched,
+        note: eduNote,
+      },
+      resumeStrengths,
+      gapBridgingTips,
+      suggestedSummaryBullet,
+      hasResumeText,
+      verifiedTier: candidate.skillBadgeTier || null,
     };
   }
 }

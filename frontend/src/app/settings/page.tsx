@@ -6,6 +6,7 @@ import AppShell from '@/components/layout/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import PhoneInputWithCountry from '@/components/ui/PhoneInputWithCountry';
+import ProfileAvatarUploader from '@/components/ProfileAvatarUploader';
 import {
   DEFAULT_COUNTRY_ISO,
   formatFullPhone,
@@ -84,6 +85,9 @@ export default function AccountSettingsPage() {
         company: company.trim() || null,
       });
       await refreshUser();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('workspace-metrics-update'));
+      }
       setProfileMsg({ type: 'success', text: 'Account profile saved.' });
     } catch (err: any) {
       setProfileMsg({ type: 'error', text: err.message || 'Failed to update profile.' });
@@ -155,6 +159,8 @@ export default function AccountSettingsPage() {
               </div>
             )}
           </div>
+
+          <ProfileAvatarUploader />
 
           <form
             onSubmit={handleSaveProfile}

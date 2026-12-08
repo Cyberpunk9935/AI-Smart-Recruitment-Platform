@@ -34,6 +34,22 @@ export interface VoiceResponseInput {
   audioCaptured?: boolean;
 }
 
+export interface CodingTestCase {
+  id: string;
+  description: string;
+  inputLabel: string;
+  inputArgs: any[];
+  expected: any;
+}
+
+export interface CodingResponseInput {
+  code?: string;
+  notes?: string;
+  language?: string;
+  clientPassedCount?: number;
+  clientTotalCount?: number;
+}
+
 export interface ProctoringTelemetry {
   cameraGranted?: boolean;
   microphoneGranted?: boolean;
@@ -48,15 +64,138 @@ export interface AssessmentQuestion {
   skill: string;
   difficulty: 'ENTRY' | 'MID' | 'SENIOR' | 'LEAD';
   category: 'CODING_LOGIC' | 'ARCHITECTURE' | 'CORE_CONCEPT' | 'DEBUGGING' | 'VOICE_COMMUNICATION';
-  type?: 'MCQ' | 'VOICE';
+  type?: 'MCQ' | 'VOICE' | 'CODING';
   prompt: string;
   codeSnippet?: string;
+  starterCode?: string;
+  language?: 'javascript' | 'system_design';
+  functionName?: string;
+  testCases?: CodingTestCase[];
+  rubricCriteria?: string[];
   options: string[];
   correctIndex: number;
   explanation: string;
   expectedKeywords?: string[];
   minDurationSeconds?: number;
 }
+
+const CODING_SANDBOX_BANK: Array<{
+  id: string;
+  skill: string;
+  difficulty: 'ENTRY' | 'MID' | 'SENIOR' | 'LEAD';
+  prompt: string;
+  functionName: string;
+  starterCode: string;
+  testCases: CodingTestCase[];
+  expectedKeywords: string[];
+  explanation: string;
+}> = [
+  {
+    id: 'code-rate-limiter',
+    skill: 'JavaScript',
+    difficulty: 'SENIOR',
+    prompt:
+      'Coding Sandbox: Implement a sliding-window rate limiter check `canAllowRequests(timestamps, windowMs, maxRequests)`. Given a sorted array of epoch millisecond timestamps `timestamps`, return an array of booleans indicating whether each request timestamp is allowed without exceeding `maxRequests` accepted requests within the inclusive sliding window `[ts - windowMs, ts]`.',
+    functionName: 'canAllowRequests',
+    starterCode: `function canAllowRequests(timestamps, windowMs, maxRequests) {\n  // Keep track of accepted timestamps inside the active sliding window\n  const result = [];\n  const active = [];\n  // TODO: implement sliding-window filtering\n  return result;\n}`,
+    testCases: [
+      {
+        id: 'tc-1',
+        description: 'Allows up to maxRequests in window, rejects burst overflow',
+        inputLabel: '([100, 200, 300, 400], 500, 2)',
+        inputArgs: [[100, 200, 300, 400], 500, 2],
+        expected: [true, true, false, false],
+      },
+      {
+        id: 'tc-2',
+        description: 'Allows request again once earliest accepted drops outside window',
+        inputLabel: '([100, 200, 650, 700], 500, 2)',
+        inputArgs: [[100, 200, 650, 700], 500, 2],
+        expected: [true, true, true, false],
+      },
+      {
+        id: 'tc-3',
+        description: 'Handles empty request list gracefully',
+        inputLabel: '([], 1000, 3)',
+        inputArgs: [[], 1000, 3],
+        expected: [],
+      },
+    ],
+    expectedKeywords: ['while', 'shift', 'push', 'length', 'return'],
+    explanation:
+      'Maintain a queue of accepted timestamps; evict entries `< ts - windowMs` before checking `active.length < maxRequests`.',
+  },
+  {
+    id: 'code-merge-intervals',
+    skill: 'Algorithms',
+    difficulty: 'MID',
+    prompt:
+      'Coding Sandbox: Implement `mergeTimeSlots(intervals)` to merge overlapping `[start, end]` interview availability windows and return them sorted by start time.',
+    functionName: 'mergeTimeSlots',
+    starterCode: `function mergeTimeSlots(intervals) {\n  if (!Array.isArray(intervals) || intervals.length === 0) return [];\n  // TODO: sort intervals and merge overlapping ranges\n  return [];\n}`,
+    testCases: [
+      {
+        id: 'tc-1',
+        description: 'Merges overlapping and touching windows cleanly',
+        inputLabel: '([[9, 11], [10, 12], [13, 15], [15, 16]])',
+        inputArgs: [[[9, 11], [10, 12], [13, 15], [15, 16]]],
+        expected: [[9, 12], [13, 16]],
+      },
+      {
+        id: 'tc-2',
+        description: 'Handles unsorted input intervals',
+        inputLabel: '([[14, 17], [8, 10], [9, 12]])',
+        inputArgs: [[[14, 17], [8, 10], [9, 12]]],
+        expected: [[8, 12], [14, 17]],
+      },
+      {
+        id: 'tc-3',
+        description: 'Handles empty array',
+        inputLabel: '([])',
+        inputArgs: [[]],
+        expected: [],
+      },
+    ],
+    expectedKeywords: ['sort', 'push', 'max', 'return'],
+    explanation:
+      'Sort intervals by start time, then extend the last merged interval end via Math.max when nextStart <= prevEnd.',
+  },
+  {
+    id: 'code-retry-backoff',
+    skill: 'Node.js',
+    difficulty: 'MID',
+    prompt:
+      'Coding Sandbox: Implement `computeBackoffDelays(retries, baseMs, maxMs)` returning an array of length `retries` where attempt `i` (0-indexed) delay is `Math.min(maxMs, baseMs * (2 ** i))`.',
+    functionName: 'computeBackoffDelays',
+    starterCode: `function computeBackoffDelays(retries, baseMs, maxMs) {\n  const delays = [];\n  // TODO: compute capped exponential backoff delays\n  return delays;\n}`,
+    testCases: [
+      {
+        id: 'tc-1',
+        description: 'Doubles delay each retry and caps at maxMs',
+        inputLabel: '(4, 100, 500)',
+        inputArgs: [4, 100, 500],
+        expected: [100, 200, 400, 500],
+      },
+      {
+        id: 'tc-2',
+        description: 'Returns empty list when retries <= 0',
+        inputLabel: '(0, 100, 500)',
+        inputArgs: [0, 100, 500],
+        expected: [],
+      },
+      {
+        id: 'tc-3',
+        description: 'Respects maxMs smaller than initial baseMs',
+        inputLabel: '(2, 300, 250)',
+        inputArgs: [2, 300, 250],
+        expected: [250, 250],
+      },
+    ],
+    expectedKeywords: ['for', 'min', 'push', 'return'],
+    explanation:
+      'Iterate `i` from `0` to `retries - 1` and push `Math.min(maxMs, baseMs * Math.pow(2, i))` to prevent unbounded retry spikes.',
+  },
+];
 
 const QUESTION_BANK: AssessmentQuestion[] = [
   {
@@ -1743,7 +1882,78 @@ export class AssessmentService {
           })
         : [];
 
-    const questions = [...mcqQuestions, ...voiceQuestions];
+    // Append 1 interactive Coding Sandbox challenge + 1 System Design Architecture sandbox challenge for full assessments
+    const sandboxQuestions: AssessmentQuestion[] = [];
+    if (targetCount >= 10) {
+      const codingPick =
+        CODING_SANDBOX_BANK[crypto.randomInt(0, CODING_SANDBOX_BANK.length)];
+      sandboxQuestions.push({
+        id: `code-${codingPick.id}-${crypto.randomBytes(3).toString('hex')}`,
+        skill: codingPick.skill,
+        difficulty: codingPick.difficulty,
+        category: 'CODING_LOGIC',
+        type: 'CODING',
+        language: 'javascript',
+        functionName: codingPick.functionName,
+        prompt: codingPick.prompt,
+        starterCode: codingPick.starterCode,
+        testCases: codingPick.testCases,
+        expectedKeywords: codingPick.expectedKeywords,
+        options: [],
+        correctIndex: -1,
+        explanation: codingPick.explanation,
+      });
+
+      const primaryArchSkill = effectiveSkills[0] || job.title;
+      const secondaryArchSkill = effectiveSkills[1] || 'Distributed Systems';
+      sandboxQuestions.push({
+        id: `sysdesign-${crypto.randomBytes(4).toString('hex')}`,
+        skill: primaryArchSkill,
+        difficulty: (job.level as any) || 'MID',
+        category: 'ARCHITECTURE',
+        type: 'CODING',
+        language: 'system_design',
+        prompt: `System Design Sandbox: Architect an end-to-end production workflow for a ${job.title} module handling high-throughput ${primaryArchSkill} and ${secondaryArchSkill} workloads. Outline your APIs, storage/indexing strategy, caching/queueing layer, and failure recovery.`,
+        starterCode: [
+          `# System Design Blueprint (${job.title})`,
+          ``,
+          `## 1. Core APIs & Request Flow`,
+          `- Endpoints & auth boundary:`,
+          ``,
+          `## 2. Data Model, Storage & Indexing`,
+          `- Primary database tables/indexes & retention:`,
+          ``,
+          `## 3. Scaling, Caching & Async Queues`,
+          `- Bottlenecks, Redis cache invalidation, worker queues:`,
+          ``,
+          `## 4. Fault Tolerance & Observability`,
+          `- Retries/circuit-breakers, SLO metrics, alerting:`,
+        ].join('\n'),
+        rubricCriteria: [
+          'Clear API contract & tenant/auth isolation',
+          'Database schema + index design for high read/write throughput',
+          'Caching / async queue decoupling strategy',
+          'Graceful degradation, idempotency, and observability metrics',
+        ],
+        expectedKeywords: [
+          'api',
+          'database',
+          'index',
+          'cache',
+          'queue',
+          'retry',
+          'latency',
+          'monitor',
+          primaryArchSkill.toLowerCase(),
+        ],
+        options: [],
+        correctIndex: -1,
+        explanation:
+          'Evaluates structured system architecture reasoning across data modeling, scaling bottlenecks, fault tolerance, and observability.',
+      });
+    }
+
+    const questions = [...mcqQuestions, ...voiceQuestions, ...sandboxQuestions];
 
     const rawToken = `ASSESS-${crypto.randomBytes(12).toString('hex').toUpperCase()}`;
     const tokenHash = this.hashToken(rawToken);
@@ -1861,6 +2071,7 @@ export class AssessmentService {
 
     let proctoring: ProctoringTelemetry | null = null;
     let voiceResponsesCount = 0;
+    let codingResponsesCount = 0;
     if (answersJson) {
       try {
         const parsed = JSON.parse(answersJson);
@@ -1868,6 +2079,9 @@ export class AssessmentService {
           if (parsed.proctoring) proctoring = parsed.proctoring;
           if (parsed.voiceResponses && typeof parsed.voiceResponses === 'object') {
             voiceResponsesCount = Object.keys(parsed.voiceResponses).length;
+          }
+          if (parsed.codingResponses && typeof parsed.codingResponses === 'object') {
+            codingResponsesCount = Object.keys(parsed.codingResponses).length;
           }
         }
       } catch {
@@ -1881,6 +2095,7 @@ export class AssessmentService {
       passThreshold: PRE_INTERVIEW_PASS_THRESHOLD,
       proctoring,
       voiceResponsesCount,
+      codingResponsesCount,
     };
   }
 
@@ -1962,6 +2177,7 @@ export class AssessmentService {
     const isCompleted = current.status === 'COMPLETED';
     let parsedMcqAnswers: Record<string, number> = {};
     let parsedVoiceResponses: Record<string, VoiceResponseInput> = {};
+    let parsedCodingResponses: Record<string, CodingResponseInput> = {};
     let parsedProctoring: ProctoringTelemetry | undefined;
 
     if (current.answersJson) {
@@ -1970,6 +2186,7 @@ export class AssessmentService {
         if (rawAnswers && typeof rawAnswers === 'object' && 'mcqAnswers' in rawAnswers) {
           parsedMcqAnswers = rawAnswers.mcqAnswers || {};
           parsedVoiceResponses = rawAnswers.voiceResponses || {};
+          parsedCodingResponses = rawAnswers.codingResponses || {};
           parsedProctoring = rawAnswers.proctoring;
         } else if (rawAnswers && typeof rawAnswers === 'object') {
           parsedMcqAnswers = rawAnswers;
@@ -1981,6 +2198,7 @@ export class AssessmentService {
 
     const mcqCount = parsedQuestions.filter((q) => (q.type || 'MCQ') === 'MCQ').length;
     const voiceCount = parsedQuestions.filter((q) => q.type === 'VOICE').length;
+    const codingCount = parsedQuestions.filter((q) => q.type === 'CODING').length;
 
     return {
       id: current.id,
@@ -1990,6 +2208,7 @@ export class AssessmentService {
       totalQuestions: current.totalQuestions,
       mcqCount,
       voiceCount,
+      codingCount,
       status: current.status,
       expiresAt: current.expiresAt,
       startedAt: current.startedAt,
@@ -2008,12 +2227,18 @@ export class AssessmentService {
         minDurationSeconds: q.minDurationSeconds,
         prompt: q.prompt,
         codeSnippet: q.codeSnippet,
+        starterCode: q.starterCode,
+        language: q.language,
+        functionName: q.functionName,
+        testCases: q.testCases,
+        rubricCriteria: q.rubricCriteria,
         options: q.options || [],
         ...(isCompleted
           ? {
               correctIndex: q.correctIndex,
               selectedIndex: parsedMcqAnswers[q.id],
               voiceResponse: parsedVoiceResponses[q.id],
+              codingResponse: parsedCodingResponses[q.id],
               explanation: q.explanation,
             }
           : {}),
@@ -2022,13 +2247,14 @@ export class AssessmentService {
   }
 
   /**
-   * Grade and submit tokenized skill assessment (MCQs + Voice-only responses + Proctoring)
+   * Grade and submit tokenized skill assessment (MCQs + Voice-only + Live Coding/System Design Sandbox + Proctoring)
    */
   async submitPortalAssessment(
     rawToken: string,
     answers: Record<string, number>,
     voiceResponses: Record<string, VoiceResponseInput> = {},
-    proctoring: ProctoringTelemetry = {}
+    proctoring: ProctoringTelemetry = {},
+    codingResponses: Record<string, CodingResponseInput> = {}
   ) {
     const tokenHash = this.hashToken(rawToken.trim());
     const assessment = await prisma.skillAssessment.findUnique({
@@ -2095,6 +2321,84 @@ export class AssessmentService {
         };
       }
 
+      if (q.type === 'CODING') {
+        const cr = codingResponses?.[q.id] || {};
+        const submittedCode = (cr.code || '').trim();
+        const submittedNotes = (cr.notes || '').trim();
+        const combinedLower = `${submittedCode}\n${submittedNotes}`.toLowerCase();
+        const starterTrimmed = (q.starterCode || '').trim();
+        const hasModifiedCode =
+          submittedCode.length > 20 &&
+          submittedCode !== starterTrimmed &&
+          !submittedCode.includes('// TODO:');
+        const keywords = q.expectedKeywords || [q.skill.toLowerCase()];
+        const keywordHits = keywords.filter(
+          (kw) => kw && combinedLower.includes(kw.toLowerCase())
+        ).length;
+
+        let codingUnits = 0;
+        let codingPassed = false;
+
+        if (q.language === 'system_design') {
+          const substantiveAdded =
+            submittedCode.length - starterTrimmed.length >= 60 ||
+            submittedNotes.length >= 60;
+          if (substantiveAdded && keywordHits >= 3) {
+            codingUnits = 1;
+            codingPassed = true;
+          } else if (
+            (substantiveAdded || submittedNotes.length >= 30) &&
+            keywordHits >= 1
+          ) {
+            codingUnits = 0.75;
+            codingPassed = true;
+          } else if (submittedCode !== starterTrimmed || submittedNotes.length >= 20) {
+            codingUnits = 0.4;
+          }
+        } else {
+          const totalCases = Array.isArray(q.testCases) ? q.testCases.length : 0;
+          const verifiedClientPassed =
+            hasModifiedCode && totalCases > 0 && typeof cr.clientPassedCount === 'number'
+              ? Math.max(0, Math.min(totalCases, cr.clientPassedCount))
+              : 0;
+          const hasReturnStatement = /\breturn\b/.test(submittedCode);
+          if (hasModifiedCode && totalCases > 0 && verifiedClientPassed === totalCases && hasReturnStatement) {
+            codingUnits = 1;
+            codingPassed = true;
+          } else if (
+            hasModifiedCode &&
+            hasReturnStatement &&
+            (verifiedClientPassed > 0 || keywordHits >= 2)
+          ) {
+            codingUnits = Math.max(0.6, totalCases > 0 ? verifiedClientPassed / totalCases : 0.7);
+            codingPassed = true;
+          } else if (submittedCode !== starterTrimmed && submittedCode.length > starterTrimmed.length * 0.6) {
+            codingUnits = 0.35;
+          }
+        }
+
+        earnedScoreUnits += codingUnits;
+        return {
+          id: q.id,
+          type: 'CODING' as const,
+          language: q.language,
+          skill: q.skill,
+          prompt: q.prompt,
+          selectedIndex: -1,
+          correctIndex: -1,
+          isCorrect: codingPassed,
+          codingResponse: {
+            code: submittedCode,
+            notes: submittedNotes,
+            language: q.language || cr.language || 'javascript',
+            clientPassedCount: cr.clientPassedCount,
+            clientTotalCount: cr.clientTotalCount ?? q.testCases?.length ?? 0,
+            keywordHits,
+          },
+          explanation: q.explanation,
+        };
+      }
+
       const selected = typeof answers?.[q.id] === 'number' ? answers[q.id] : -1;
       const isCorrect = selected === q.correctIndex;
       if (isCorrect) earnedScoreUnits += 1;
@@ -2119,6 +2423,7 @@ export class AssessmentService {
     const storedPayload = {
       mcqAnswers: answers || {},
       voiceResponses: voiceResponses || {},
+      codingResponses: codingResponses || {},
       proctoring: proctoring || {},
     };
 

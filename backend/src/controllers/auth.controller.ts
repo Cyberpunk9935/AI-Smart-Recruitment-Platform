@@ -169,11 +169,26 @@ export class AuthController {
         });
       }
 
+      const avatarSchema = z
+        .string()
+        .trim()
+        .max(350_000, 'Profile picture exceeds maximum allowed size')
+        .refine(
+          (val) =>
+            val === '' ||
+            /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(val) ||
+            /^https?:\/\/.+/i.test(val),
+          'Profile picture must be a valid PNG, JPEG, WEBP, or GIF image'
+        )
+        .nullable()
+        .optional();
+
       const schema = z.object({
         firstName: z.string().trim().min(1, 'First name is required').max(100).optional(),
         lastName: z.string().trim().min(1, 'Last name is required').max(100).optional(),
         phone: optionalPhoneSchema.nullable(),
         company: z.string().trim().max(150).nullable().optional(),
+        avatar: avatarSchema,
       });
 
       const validated = schema.parse(req.body);

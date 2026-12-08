@@ -14,7 +14,10 @@ import {
   Clock,
   X,
   Briefcase,
+  Sparkles,
+  DollarSign,
 } from 'lucide-react';
+import { GeneratedJobDraftResult } from '@/types';
 
 interface RequisitionItem {
   id: string;
@@ -32,6 +35,8 @@ export default function JobRequisitionsPage() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [draftingAi, setDraftingAi] = useState(false);
+  const [salaryHint, setSalaryHint] = useState<GeneratedJobDraftResult['salaryBand'] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
     title: '',
@@ -40,7 +45,43 @@ export default function JobRequisitionsPage() {
     level: 'SENIOR',
     headcount: 1,
     description: '',
+    skills: '',
+    minSalary: '',
+    maxSalary: '',
+    currency: 'USD',
   });
+
+  const handleAutoDraftRequisition = async () => {
+    if (!form.title.trim() || form.title.trim().length < 2) {
+      setError('Enter a Role title first (at least 2 characters) to Auto-Draft.');
+      return;
+    }
+    try {
+      setDraftingAi(true);
+      setError(null);
+      const draft = await api.generateJobAiDraft({
+        title: form.title.trim(),
+        department: form.department,
+        level: form.level,
+        location: form.location,
+        currency: form.currency,
+        currentMinSalary: form.minSalary.trim() ? Number(form.minSalary) : null,
+        currentMaxSalary: form.maxSalary.trim() ? Number(form.maxSalary) : null,
+      });
+      setForm((prev) => ({
+        ...prev,
+        description: draft.description,
+        skills: draft.skills.join(', '),
+        minSalary: prev.minSalary.trim() ? prev.minSalary : String(draft.salaryBand.salary_min),
+        maxSalary: prev.maxSalary.trim() ? prev.maxSalary : String(draft.salaryBand.salary_max),
+      }));
+      setSalaryHint(draft.salaryBand);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to auto-draft requisition.');
+    } finally {
+      setDraftingAi(false);
+    }
+  };
 
   useEffect(() => {
     loadFromJobs();
@@ -112,10 +153,16 @@ export default function JobRequisitionsPage() {
         description:
           form.description.trim() ||
           `Requisition for ${form.title.trim()} in ${form.department}.`,
-        skills: ['Communication', 'Domain Expertise'],
+        skills: form.skills
+          ? form.skills.split(',').map((s) => s.trim()).filter(Boolean)
+          : ['Communication', 'Domain Expertise'],
+        salary_min: form.minSalary ? Number(form.minSalary) : undefined,
+        salary_max: form.maxSalary ? Number(form.maxSalary) : undefined,
+        currency: form.currency || 'USD',
         status: 'DRAFT',
       });
       setShowModal(false);
+      setSalaryHint(null);
       setForm({
         title: '',
         department: 'Engineering',
@@ -123,6 +170,10 @@ export default function JobRequisitionsPage() {
         level: 'SENIOR',
         headcount: 1,
         description: '',
+        skills: '',
+        minSalary: '',
+        maxSalary: '',
+        currency: 'USD',
       });
       await loadFromJobs();
     } catch (err: any) {
@@ -286,17 +337,28 @@ export default function JobRequisitionsPage() {
                 </button>
               </div>
               <form onSubmit={handleCreateRequisition} className="p-5 overflow-y-auto flex-1 space-y-3">
-                <div>
-                  <label className="block text-[var(--text-secondary)] mb-1">Role title *</label>
-                  <input
-                    type="text"
-                    required
-                    value={form.title}
-                    onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    className="w-full rounded-lg bg-[var(--bg-chrome)] border border-[var(--border-subtle)] px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-border)]"
-                  />
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <label className="block text-[var(--text-secondary)] mb-1">Role title *</label>
+                    <input
+                      type="text"
+                      required
+                      value={form.title}
+                      onChange={(e) => setForm({ ...form, title: e.target.value })}
+                      className="w-full rounded-lg bg-[var(--bg-chrome)] border border-[var(--border-subtle)] px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-border)]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAutoDraftRequisition}
+                    disabled={draftingAi}
+                    className="px-3 py-2 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/35 text-indigo-200 font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {draftingAi ? 'Drafting...' : 'Auto-Draft JD'}
+                  </button>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-3 gap-2.5">
                   <div>
                     <label className="block text-[var(--text-secondary)] mb-1">Department</label>
                     <input
@@ -305,6 +367,20 @@ export default function JobRequisitionsPage() {
                       onChange={(e) => setForm({ ...form, department: e.target.value })}
                       className="w-full rounded-lg bg-[var(--bg-chrome)] border border-[var(--border-subtle)] px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-border)]"
                     />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--text-secondary)] mb-1">Level</label>
+                    <select
+                      value={form.level}
+                      onChange={(e) => setForm({ ...form, level: e.target.value })}
+                      className="w-full rounded-lg bg-[var(--bg-chrome)] border border-[var(--border-subtle)] px-2.5 py-2 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-border)]"
+                    >
+                      <option value="ENTRY">ENTRY</option>
+                      <option value="MID">MID</option>
+                      <option value="SENIOR">SENIOR</option>
+                      <option value="LEAD">LEAD</option>
+                      <option value="EXECUTIVE">EXECUTIVE</option>
+                    </select>
                   </div>
                   <div>
                     <label className="block text-[var(--text-secondary)] mb-1">Headcount</label>
@@ -317,6 +393,48 @@ export default function JobRequisitionsPage() {
                     />
                   </div>
                 </div>
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block text-[var(--text-secondary)] mb-1">Currency</label>
+                    <select
+                      value={form.currency}
+                      onChange={(e) => setForm({ ...form, currency: e.target.value })}
+                      className="w-full rounded-lg bg-[var(--bg-chrome)] border border-[var(--border-subtle)] px-2.5 py-2 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-border)]"
+                    >
+                      {['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD', 'SGD', 'AED'].map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[var(--text-secondary)] mb-1">Min Salary</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={form.minSalary}
+                      onChange={(e) => setForm({ ...form, minSalary: e.target.value })}
+                      placeholder="Optional"
+                      className="w-full rounded-lg bg-[var(--bg-chrome)] border border-[var(--border-subtle)] px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-border)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[var(--text-secondary)] mb-1">Max Salary</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={form.maxSalary}
+                      onChange={(e) => setForm({ ...form, maxSalary: e.target.value })}
+                      placeholder="Optional"
+                      className="w-full rounded-lg bg-[var(--bg-chrome)] border border-[var(--border-subtle)] px-3 py-2 text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-border)]"
+                    />
+                  </div>
+                </div>
+                {salaryHint && (
+                  <p className="text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-3 py-1.5 flex items-center gap-1.5">
+                    <DollarSign className="w-3.5 h-3.5 shrink-0" />
+                    <span>{salaryHint.recommendation}</span>
+                  </p>
+                )}
                 <div>
                   <label className="block text-[var(--text-secondary)] mb-1">Justification / description</label>
                   <textarea

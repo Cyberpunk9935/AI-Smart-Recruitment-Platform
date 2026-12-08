@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import PhoneInputWithCountry from '@/components/ui/PhoneInputWithCountry';
 import SkillSelectorCard from '@/components/candidate/SkillSelectorCard';
 import SkillTierBadge from '@/components/candidate/SkillTierBadge';
+import ProfileAvatarUploader from '@/components/ProfileAvatarUploader';
 import { normalizeSkills } from '@/lib/formatters';
 import {
   DEFAULT_COUNTRY_ISO,
@@ -21,7 +22,7 @@ import {
 import { User, Mail, MapPin, Globe, CheckCircle2, Save, AlertCircle } from 'lucide-react';
 
 export default function CandidateProfilePage() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const router = useRouter();
   const [formData, setFormData] = useState({
     firstName: '',
@@ -104,7 +105,9 @@ export default function CandidateProfilePage() {
         setError(err.message || null);
       })
       .finally(() => setLoading(false));
-  }, [user]);
+  // Only re-fetch when the signed-in user ID changes so avatar/profile refreshes do not overwrite form input
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,6 +148,10 @@ export default function CandidateProfilePage() {
                 .filter(Boolean),
             }),
       });
+      await refreshUser();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('workspace-metrics-update'));
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 3500);
     } catch (err: any) {
@@ -181,6 +188,8 @@ export default function CandidateProfilePage() {
               </div>
             )}
           </div>
+
+          <ProfileAvatarUploader compact />
 
           {error && (
             <div className="p-3.5 rounded-xl bg-[#2A1014]/90 border border-[#F87171]/40 text-[#FECACA] text-xs flex items-center gap-2">

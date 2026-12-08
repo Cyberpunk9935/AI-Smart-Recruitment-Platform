@@ -27,6 +27,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { VideoBackgroundToggle } from '@/components/VideoBackground';
+import UserAvatar from '@/components/ui/UserAvatar';
 import { api } from '@/lib/api';
 import { getDashboardRouteForRole } from '@/components/auth/authUtils';
 import { triggerCommandPalette } from './CommandPalette';
@@ -427,22 +428,23 @@ export default function Navbar() {
               <span className="text-xs text-[var(--text-secondary)] hidden md:inline">
                 Role: <strong className="font-medium text-[var(--text-primary)]">{user.role}</strong>
               </span>
-              <div className="w-8 h-8 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-xs font-medium text-[var(--text-primary)]">
-                {(user.firstName?.[0] || user.email[0]).toUpperCase()}
-              </div>
+              <UserAvatar user={user} size="sm" shape="circle" />
               <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
             </button>
 
             {menuOpen && (
               <div className="absolute right-0 mt-2 w-60 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-2xl p-2 text-xs z-50 space-y-1">
-                <div className="px-3 py-2 border-b border-[var(--border-subtle)]">
-                  <p className="font-medium text-[var(--text-primary)] truncate">
-                    {user.firstName} {user.lastName}
-                  </p>
-                  <p className="text-[11px] text-[var(--text-muted)] truncate font-mono">{user.email}</p>
-                  <span className="inline-block mt-1 text-[11px] font-mono text-[#C89B3C]">
-                    {user.role}
-                  </span>
+                <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center gap-2.5">
+                  <UserAvatar user={user} size="md" shape="circle" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-[var(--text-primary)] truncate">
+                      {user.firstName} {user.lastName}
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)] truncate font-mono">{user.email}</p>
+                    <span className="inline-block mt-0.5 text-[11px] font-mono text-[#C89B3C]">
+                      {user.role}
+                    </span>
+                  </div>
                 </div>
 
                 {user.role === 'CANDIDATE' && (

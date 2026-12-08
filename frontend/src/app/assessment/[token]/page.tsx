@@ -23,6 +23,10 @@ import {
 } from 'lucide-react';
 import { useAssessmentPosterLock } from '@/context/BackgroundContext';
 import VoiceAnswerRecorder, { VoiceAnswerValue } from '@/components/candidate/VoiceAnswerRecorder';
+import CodingSandboxRunner, {
+  CodingSandboxValue,
+  SandboxTestCase,
+} from '@/components/candidate/CodingSandboxRunner';
 import { AnimatePresence, motion } from 'motion/react';
 
 interface QuestionView {
@@ -30,14 +34,20 @@ interface QuestionView {
   skill: string;
   difficulty: string;
   category: string;
-  type?: 'MCQ' | 'VOICE';
+  type?: 'MCQ' | 'VOICE' | 'CODING';
   minDurationSeconds?: number;
   prompt: string;
   codeSnippet?: string;
+  starterCode?: string;
+  language?: 'javascript' | 'system_design';
+  functionName?: string;
+  testCases?: SandboxTestCase[];
+  rubricCriteria?: string[];
   options: string[];
   correctIndex?: number;
   selectedIndex?: number;
   voiceResponse?: VoiceAnswerValue;
+  codingResponse?: CodingSandboxValue;
   explanation?: string;
 }
 
@@ -49,6 +59,7 @@ interface PortalSession {
   totalQuestions: number;
   mcqCount?: number;
   voiceCount?: number;
+  codingCount?: number;
   status: string;
   expiresAt: string;
   startedAt?: string;
@@ -78,6 +89,7 @@ export default function AssessmentPortalPage() {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [voiceResponses, setVoiceResponses] = useState<Record<string, VoiceAnswerValue>>({});
+  const [codingResponses, setCodingResponses] = useState<Record<string, CodingSandboxValue>>({});
   const [submitting, setSubmitting] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
 
@@ -102,13 +114,15 @@ export default function AssessmentPortalPage() {
     eligibleForInterview?: boolean;
     breakdown: Array<{
       id: string;
-      type?: 'MCQ' | 'VOICE';
+      type?: 'MCQ' | 'VOICE' | 'CODING';
+      language?: 'javascript' | 'system_design';
       skill: string;
       prompt: string;
       selectedIndex: number;
       correctIndex: number;
       isCorrect: boolean;
       voiceResponse?: VoiceAnswerValue;
+      codingResponse?: CodingSandboxValue;
       explanation: string;
     }>;
   } | null>(null);
@@ -236,6 +250,17 @@ export default function AssessmentPortalPage() {
           };
         }
 
+        const cleanCodingPayload: Record<string, CodingSandboxValue> = {};
+        for (const [qId, val] of Object.entries(codingResponses)) {
+          cleanCodingPayload[qId] = {
+            code: val.code,
+            notes: val.notes,
+            language: val.language,
+            clientPassedCount: val.clientPassedCount,
+            clientTotalCount: val.clientTotalCount,
+          };
+        }
+
         const res = await fetch(
           `${API_BASE}/assessments/portal/${encodeURIComponent(token)}/submit`,
           {
@@ -244,6 +269,7 @@ export default function AssessmentPortalPage() {
             body: JSON.stringify({
               answers,
               voiceResponses: cleanVoicePayload,
+              codingResponses: cleanCodingPayload,
               proctoring: {
                 cameraGranted,
                 microphoneGranted,
@@ -276,6 +302,7 @@ export default function AssessmentPortalPage() {
       token,
       answers,
       voiceResponses,
+      codingResponses,
       cameraGranted,
       microphoneGranted,
       tabSwitchCount,
@@ -441,10 +468,19 @@ export default function AssessmentPortalPage() {
 
   if (!session) return null;
 
-  const isQuestionAnswered = (q: QuestionView) =>
-    q.type === 'VOICE'
-      ? Boolean(voiceResponses[q.id]?.audioCaptured)
-      : typeof answers[q.id] === 'number';
+  const isQuestionAnswered = (q: QuestionView) => {
+    if (q.type === 'VOICE') return Boolean(voiceResponses[q.id]?.audioCaptured);
+    if (q.type === 'CODING') {
+      const cr = codingResponses[q.id];
+      const starter = (q.starterCode || '').trim();
+      return Boolean(
+        cr &&
+          ((cr.code && cr.code.trim() !== starter && cr.code.trim().length > 15) ||
+            (cr.notes && cr.notes.trim().length > 15))
+      );
+    }
+    return typeof answers[q.id] === 'number';
+  };
 
   const answeredCount = session.questions.filter(isQuestionAnswered).length;
   const activeQuestion = session.questions[currentIdx];
@@ -454,6 +490,8 @@ export default function AssessmentPortalPage() {
     session.mcqCount ?? session.questions.filter((q) => (q.type || 'MCQ') === 'MCQ').length;
   const voiceTotal =
     session.voiceCount ?? session.questions.filter((q) => q.type === 'VOICE').length;
+  const codingTotal =
+    session.codingCount ?? session.questions.filter((q) => q.type === 'CODING').length;
 
   return (
     <div className="relative min-h-screen bg-transparent text-[var(--text-primary)] pb-16">
@@ -484,7 +522,8 @@ export default function AssessmentPortalPage() {
             </div>
 
             <div className="px-3 py-1.5 rounded-lg bg-[#08080A]/85 border border-white/[0.08] text-xs font-mono text-[#D4D4D8] shrink-0">
-              {mcqTotal} MCQs{voiceTotal > 0 ? ` + ${voiceTotal} Voice` : ''} · {session.durationMinutes} mins
+              {mcqTotal} MCQs{voiceTotal > 0 ? ` + ${voiceTotal} Voice` : ''}
+              {codingTotal > 0 ? ` + ${codingTotal} Sandbox` : ''} · {session.durationMinutes} mins
             </div>
           </div>
         </header>
@@ -512,6 +551,11 @@ export default function AssessmentPortalPage() {
               {voiceTotal > 0 ? (
                 <>
                   {' '}and <strong className="text-[#EDEDED]">{voiceTotal} Voice-Only questions</strong> that can only be answered using your microphone
+                </>
+              ) : null}
+              {codingTotal > 0 ? (
+                <>
+                  {' '}plus <strong className="text-[#EDEDED]">{codingTotal} Live Coding / System Design sandbox challenges</strong>
                 </>
               ) : null}
               . Camera monitoring, microphone capture, and locked fullscreen mode are mandatory.
@@ -727,10 +771,18 @@ export default function AssessmentPortalPage() {
                         className={`text-[11px] font-mono px-2.5 py-0.5 rounded border ${
                           activeQuestion.type === 'VOICE'
                             ? 'bg-[#1F170B] text-[#F3D792] border-[#C89B3C]/45'
-                            : 'bg-[#10141D] text-blue-300 border-blue-500/30'
+                            : activeQuestion.type === 'CODING'
+                              ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40'
+                              : 'bg-[#10141D] text-blue-300 border-blue-500/30'
                         }`}
                       >
-                        {activeQuestion.type === 'VOICE' ? 'VOICE-ONLY RESPONSE' : 'MCQ'}
+                        {activeQuestion.type === 'VOICE'
+                          ? 'VOICE-ONLY RESPONSE'
+                          : activeQuestion.type === 'CODING'
+                            ? activeQuestion.language === 'system_design'
+                              ? 'SYSTEM DESIGN SANDBOX'
+                              : 'LIVE CODING SANDBOX'
+                            : 'MCQ'}
                       </span>
                     </div>
                     <span className="text-[11px] font-mono text-[#B4B4BE]">
@@ -757,6 +809,22 @@ export default function AssessmentPortalPage() {
                       minDurationSeconds={activeQuestion.minDurationSeconds}
                       onChange={(nextVal) =>
                         setVoiceResponses((prev) => ({
+                          ...prev,
+                          [activeQuestion.id]: nextVal,
+                        }))
+                      }
+                    />
+                  ) : activeQuestion.type === 'CODING' ? (
+                    <CodingSandboxRunner
+                      questionId={activeQuestion.id}
+                      language={activeQuestion.language || 'javascript'}
+                      functionName={activeQuestion.functionName}
+                      starterCode={activeQuestion.starterCode}
+                      testCases={activeQuestion.testCases}
+                      rubricCriteria={activeQuestion.rubricCriteria}
+                      value={codingResponses[activeQuestion.id]}
+                      onChange={(nextVal) =>
+                        setCodingResponses((prev) => ({
                           ...prev,
                           [activeQuestion.id]: nextVal,
                         }))
@@ -881,7 +949,13 @@ export default function AssessmentPortalPage() {
                         key={q.id}
                         type="button"
                         onClick={() => setCurrentIdx(idx)}
-                        title={q.type === 'VOICE' ? `Q${idx + 1} (Voice Only)` : `Q${idx + 1} (MCQ)`}
+                        title={
+                          q.type === 'VOICE'
+                            ? `Q${idx + 1} (Voice Only)`
+                            : q.type === 'CODING'
+                              ? `Q${idx + 1} (Sandbox)`
+                              : `Q${idx + 1} (MCQ)`
+                        }
                         className={`h-9 rounded-lg font-mono text-xs border transition-colors flex items-center justify-center gap-0.5 ${
                           isCurrent
                             ? 'bg-[#EDEDED] text-[#141415] border-[#EDEDED] font-bold'
@@ -889,10 +963,13 @@ export default function AssessmentPortalPage() {
                               ? 'bg-[#0C1C15] text-[#6EE7B7] border-[#4CC38A]/45'
                               : q.type === 'VOICE'
                                 ? 'bg-[#171510] text-[#F3D792] border-[#C89B3C]/40'
-                                : 'bg-[#090B0E] text-[#B4B4BE] border-white/10 hover:border-white/25'
+                                : q.type === 'CODING'
+                                  ? 'bg-[#0B1915] text-emerald-300 border-emerald-500/35'
+                                  : 'bg-[#090B0E] text-[#B4B4BE] border-white/10 hover:border-white/25'
                         }`}
                       >
                         {q.type === 'VOICE' && <Mic className="w-2.5 h-2.5 shrink-0" />}
+                        {q.type === 'CODING' && <Code2 className="w-2.5 h-2.5 shrink-0" />}
                         <span>{idx + 1}</span>
                       </button>
                     );
@@ -921,7 +998,7 @@ export default function AssessmentPortalPage() {
             </div>
             <h2 className="text-2xl font-semibold text-[#EDEDED]">Assessment Completed</h2>
             <p className="text-sm text-[#A1A1A6]">
-              Your MCQ &amp; Voice responses and proctoring report have been recorded for{' '}
+              Your MCQ, Voice, and Sandbox responses along with proctoring telemetry have been recorded for{' '}
               <strong className="text-[#EDEDED]">{session.job.title}</strong>.
             </p>
             <div className="inline-flex flex-wrap items-center justify-center gap-5 px-6 py-4 rounded-xl bg-[#070709]/85 border border-white/[0.08] mt-2">
@@ -980,7 +1057,15 @@ export default function AssessmentPortalPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="font-semibold text-white">
-                      Q{idx + 1}. ({item.skill} · {item.type === 'VOICE' ? 'Voice Answer' : 'MCQ'}) {item.prompt}
+                      Q{idx + 1}. ({item.skill} ·{' '}
+                      {item.type === 'VOICE'
+                        ? 'Voice Answer'
+                        : item.type === 'CODING'
+                          ? item.language === 'system_design'
+                            ? 'System Design'
+                            : 'Coding Sandbox'
+                          : 'MCQ'}
+                      ) {item.prompt}
                     </span>
                     {item.isCorrect ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -993,6 +1078,20 @@ export default function AssessmentPortalPage() {
                       Captured Speech ({Math.round(item.voiceResponse.durationSeconds || 0)}s):{' '}
                       {item.voiceResponse.transcript}
                     </p>
+                  )}
+                  {item.type === 'CODING' && item.codingResponse?.code && (
+                    <div className="bg-[#0B0D12] p-3 rounded-lg border border-white/10 space-y-1.5">
+                      {typeof item.codingResponse.clientTotalCount === 'number' &&
+                        item.codingResponse.clientTotalCount > 0 && (
+                          <p className="text-[11px] font-mono text-emerald-300">
+                            Sandbox Tests: {item.codingResponse.clientPassedCount ?? 0}/
+                            {item.codingResponse.clientTotalCount} passed
+                          </p>
+                        )}
+                      <pre className="text-[11px] font-mono text-[#E4E4E7] overflow-x-auto whitespace-pre-wrap">
+                        {item.codingResponse.code}
+                      </pre>
+                    </div>
                   )}
                   <p className="text-slate-300 leading-relaxed">{item.explanation}</p>
                 </div>

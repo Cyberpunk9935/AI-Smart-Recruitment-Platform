@@ -29,8 +29,8 @@ const createCandidateSchema = z.object({
 });
 
 const updateCandidateSchema = z.object({
-  firstName: z.string().optional(),
-  lastName: z.string().optional(),
+  firstName: z.string().trim().min(1, 'First name is required').max(100).optional(),
+  lastName: z.string().trim().min(1, 'Last name is required').max(100).optional(),
   phone: optionalPhoneSchema.or(z.literal('')),
   location: z.string().optional(),
   linkedIn: z.string().optional(),
@@ -181,12 +181,56 @@ export class CandidateController {
     }
   }
 
+  async getMyAtsFitCheck(req: AuthRequest, res: Response) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+      }
+      let candidateId = req.user.candidateId;
+      if (!candidateId) {
+        const byEmail = await prisma.candidate.findUnique({
+          where: { email: req.user.email },
+          select: { id: true },
+        });
+        candidateId = byEmail?.id || null;
+      }
+      if (!candidateId) {
+        return res.status(404).json({
+          success: false,
+          error: 'Candidate profile not found for your account',
+        });
+      }
+
+      const { jobId } = req.params;
+      if (!jobId) {
+        return res.status(400).json({ success: false, error: 'Job ID is required' });
+      }
+
+      const report = await screeningService.analyzeCandidateAtsFit(candidateId, jobId);
+      res.status(200).json({ success: true, data: report });
+    } catch (error: any) {
+      const status =
+        error.message?.includes('not found') ? 404 : 400;
+      res.status(status).json({
+        success: false,
+        error: error.message || 'Failed to run ATS Fit Check',
+      });
+    }
+  }
+
   async updateMyCandidateProfile(req: AuthRequest, res: Response) {
     try {
       if (!req.user) {
         return res.status(401).json({ success: false, error: 'Unauthorized' });
       }
-      const candidateId = req.user.candidateId;
+      let candidateId = req.user.candidateId;
+      if (!candidateId) {
+        const byEmail = await prisma.candidate.findUnique({
+          where: { email: req.user.email },
+          select: { id: true },
+        });
+        candidateId = byEmail?.id || null;
+      }
       if (!candidateId) {
         return res.status(404).json({
           success: false,
@@ -216,6 +260,27 @@ export class CandidateController {
       }
 
       const candidate = await candidateService.updateCandidate(candidateId, safeFields);
+
+      const userSyncData: Record<string, any> = {};
+      if (safeFields.firstName !== undefined && safeFields.firstName.trim()) {
+        userSyncData.firstName = safeFields.firstName.trim();
+      }
+      if (safeFields.lastName !== undefined && safeFields.lastName.trim()) {
+        userSyncData.lastName = safeFields.lastName.trim();
+      }
+      if (safeFields.phone !== undefined) {
+        userSyncData.phone = safeFields.phone.trim() || null;
+      }
+      if (!req.user.candidateId) {
+        userSyncData.candidateId = candidateId;
+      }
+      if (Object.keys(userSyncData).length > 0) {
+        await prisma.user.update({
+          where: { id: req.user.id },
+          data: userSyncData,
+        });
+      }
+
       res.status(200).json({ success: true, data: candidate });
     } catch (error: any) {
       res.status(400).json({
@@ -885,6 +950,23 @@ export class CandidateController {
       }
 
       const candidate = await candidateService.updateCandidate(id, safePayload);
+
+      const userSyncData: Record<string, any> = {};
+      if (safePayload.firstName !== undefined && safePayload.firstName.trim()) {
+        userSyncData.firstName = safePayload.firstName.trim();
+      }
+      if (safePayload.lastName !== undefined && safePayload.lastName.trim()) {
+        userSyncData.lastName = safePayload.lastName.trim();
+      }
+      if (safePayload.phone !== undefined) {
+        userSyncData.phone = safePayload.phone.trim() || null;
+      }
+      if (Object.keys(userSyncData).length > 0) {
+        await prisma.user.updateMany({
+          where: { candidateId: id },
+          data: userSyncData,
+        });
+      }
 
       res.status(200).json({
         success: true,

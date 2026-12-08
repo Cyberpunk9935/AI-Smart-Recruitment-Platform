@@ -40,6 +40,7 @@ const safeUserSelect = {
   firstName: true,
   lastName: true,
   phone: true,
+  avatar: true,
   role: true,
   accountStatus: true,
   requestedRole: true,

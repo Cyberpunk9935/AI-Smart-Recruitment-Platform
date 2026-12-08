@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/layout/AppShell';
+import ProfileAvatarUploader from '@/components/ProfileAvatarUploader';
 import { api } from '@/lib/api';
 import { Shield, CheckCircle2, Save, Bell } from 'lucide-react';
 
@@ -70,6 +71,7 @@ export default function CandidateSettingsPage() {
           </div>
 
           <form onSubmit={handleSave} className="space-y-6 text-xs">
+            <ProfileAvatarUploader compact />
             <div className="glass-panel p-6 rounded-2xl border border-[var(--border-subtle)] space-y-4">
               <h2 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
                 <Bell className="w-4 h-4 text-blue-400" /> Notification Preferences

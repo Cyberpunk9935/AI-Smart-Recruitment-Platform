@@ -6,6 +6,8 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { LogOut, LogIn, Layers, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getNavItemsForRole } from '@/config/navigation';
+import UserAvatar from '@/components/ui/UserAvatar';
+import SidebarVideoBackground from '@/components/layout/SidebarVideoBackground';
 import { motion } from 'motion/react';
 
 function formatRoleLabel(role: string): string {
@@ -67,10 +69,12 @@ function SidebarContent() {
       <aside
         className={`${
           mobileOpen ? 'fixed inset-y-0 left-0 flex z-40 shadow-2xl' : 'hidden md:flex sticky top-0 z-30'
-        } w-64 bg-[var(--chrome-surface,#090B0F)] border-r border-[var(--border-subtle)] flex-col h-screen shrink-0 transition-colors duration-200`}
+        } overflow-hidden w-64 bg-[var(--chrome-surface,#090B0F)] border-r border-[var(--border-subtle)] flex-col h-screen shrink-0 transition-colors duration-200`}
       >
+        <SidebarVideoBackground />
+
         {/* Brand Header */}
-        <div className="px-4 h-16 border-b border-[var(--border-subtle)] bg-[var(--chrome-surface,#090B0F)] flex items-center justify-between gap-3">
+        <div className="relative z-10 px-4 h-16 border-b border-[var(--border-subtle)] bg-[var(--chrome-surface,#090B0F)]/30 backdrop-blur-[2px] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
               <Layers className="w-4 h-4 text-[#C89B3C]" strokeWidth={1.5} />
@@ -95,7 +99,7 @@ function SidebarContent() {
         </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <nav className="relative z-10 flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         <div className="px-2.5 pb-2 text-xs font-medium text-[var(--text-muted)] flex items-center justify-between">
           <span>Navigation</span>
           <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
@@ -117,8 +121,8 @@ function SidebarContent() {
                 href={item.href}
                 className={`relative flex items-center justify-between h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors duration-150 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)] ${
                   isActive
-                    ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)]'
-                    : 'text-[var(--text-secondary)] border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)]/60'
+                    ? 'bg-[var(--bg-surface-elevated)]/92 backdrop-blur-sm text-[var(--text-primary)] border-[var(--border-subtle)] shadow-sm'
+                    : 'text-[var(--text-secondary)] border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)]/75'
                 }`}
               >
                 {isActive && (
@@ -150,7 +154,7 @@ function SidebarContent() {
 
       {/* Operational System Details (Authorized Administrators Only) */}
       {role === 'ADMIN' && (
-        <div className="p-3 mx-3 mb-3 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]">
+        <div className="relative z-10 p-3 mx-3 mb-3 rounded-xl bg-[var(--bg-surface-elevated)]/85 backdrop-blur-sm border border-[var(--border-subtle)] shrink-0">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] mb-1">
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[#4CC38A]" />
@@ -165,14 +169,15 @@ function SidebarContent() {
       )}
 
       {/* User Section */}
-      <div className="p-3 border-t border-[var(--border-subtle)] bg-[var(--chrome-surface,#090B0F)]">
+      <div className="relative z-10 p-3 border-t border-[var(--border-subtle)] bg-[var(--chrome-surface,#090B0F)]/30 backdrop-blur-[2px] shrink-0">
         {user ? (
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-xs font-medium text-[var(--text-primary)] shrink-0">
-                {(user.firstName?.[0] || user.email[0]).toUpperCase()}
-                {(user.lastName?.[0] || '').toUpperCase()}
-              </div>
+            <Link
+              href={user.role === 'CANDIDATE' ? '/candidate/profile' : '/settings'}
+              title="Manage profile & picture"
+              className="flex items-center gap-2.5 min-w-0 flex-1 rounded-lg p-1 -m-1 hover:bg-[var(--bg-surface-elevated)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
+            >
+              <UserAvatar user={user} size="sm" shape="circle" />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-[var(--text-primary)] truncate">
                   {user.firstName} {user.lastName}
@@ -182,7 +187,7 @@ function SidebarContent() {
                   {user.role}
                 </p>
               </div>
-            </div>
+            </Link>
             <button
               type="button"
               onClick={logout}

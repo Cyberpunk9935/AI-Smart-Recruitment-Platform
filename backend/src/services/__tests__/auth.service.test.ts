@@ -51,6 +51,7 @@ describe('AuthService', () => {
       candidate: {
         findUnique: jest.fn(),
         create: jest.fn(),
+        updateMany: jest.fn(),
       },
       recruiter: {
         create: jest.fn(),
@@ -597,6 +598,84 @@ describe('AuthService', () => {
         isActive: false,
       });
       await expect(authService.getCurrentUser('inactive-1')).rejects.toThrow('User not found');
+    });
+  });
+
+  describe('updateProfile (avatar & profile fields)', () => {
+    it('updates user avatar data URL and allows clearing it cleanly', async () => {
+      const sampleAvatar = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-ava-1',
+        isActive: true,
+      });
+      mockPrisma.user.update.mockResolvedValueOnce({
+        id: 'user-ava-1',
+        email: 'user@example.com',
+        firstName: 'Ava',
+        lastName: 'Recruiter',
+        role: 'RECRUITER',
+        avatar: sampleAvatar,
+        isActive: true,
+      });
+
+      const saved = await authService.updateProfile('user-ava-1', { avatar: sampleAvatar });
+      expect(mockPrisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'user-ava-1' },
+          data: expect.objectContaining({ avatar: sampleAvatar }),
+        })
+      );
+      expect(saved.avatar).toBe(sampleAvatar);
+
+      mockPrisma.user.update.mockResolvedValueOnce({
+        id: 'user-ava-1',
+        email: 'user@example.com',
+        firstName: 'Ava',
+        lastName: 'Recruiter',
+        role: 'RECRUITER',
+        avatar: null,
+        isActive: true,
+      });
+      const cleared = await authService.updateProfile('user-ava-1', { avatar: null });
+      expect(cleared.avatar).toBeNull();
+    });
+
+    it('syncs updated firstName, lastName, and phone to linked Candidate record', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        id: 'user-cand-1',
+        email: 'cand@example.com',
+        role: 'CANDIDATE',
+        candidateId: 'cand-profile-1',
+        isActive: true,
+      });
+      mockPrisma.user.update.mockResolvedValueOnce({
+        id: 'user-cand-1',
+        email: 'cand@example.com',
+        firstName: 'Maya',
+        lastName: 'Lin',
+        phone: '+1 555 234 5678',
+        role: 'CANDIDATE',
+        candidateId: 'cand-profile-1',
+        isActive: true,
+      });
+      mockPrisma.candidate.updateMany.mockResolvedValueOnce({ count: 1 });
+
+      const updated = await authService.updateProfile('user-cand-1', {
+        firstName: '  Maya  ',
+        lastName: ' Lin ',
+        phone: '+1 555 234 5678',
+      });
+
+      expect(updated.firstName).toBe('Maya');
+      expect(updated.lastName).toBe('Lin');
+      expect(mockPrisma.candidate.updateMany).toHaveBeenCalledWith({
+        where: { id: 'cand-profile-1' },
+        data: {
+          firstName: 'Maya',
+          lastName: 'Lin',
+          phone: '+1 555 234 5678',
+        },
+      });
     });
   });
 });

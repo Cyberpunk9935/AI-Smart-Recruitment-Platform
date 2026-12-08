@@ -410,6 +410,7 @@ export class AuthService {
             firstName: staffUser.firstName,
             lastName: staffUser.lastName,
             phone: staffUser.phone || null,
+            avatar: (staffUser as any).avatar || null,
             role: staffUser.role,
             accountStatus: staffUser.accountStatus || 'ACTIVE',
             candidateId: null,
@@ -556,6 +557,7 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         phone: user.phone || null,
+        avatar: (user as any).avatar || null,
         role: user.role,
         accountStatus: user.accountStatus || 'ACTIVE',
         candidateId: user.candidateId || null,
@@ -668,6 +670,7 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         phone: (user as any).phone || null,
+        avatar: (user as any).avatar || null,
         role: user.role,
         accountStatus: (user as any).accountStatus || 'ACTIVE',
         candidateId: user.candidateId || null,
@@ -687,6 +690,7 @@ export class AuthService {
         firstName: true,
         lastName: true,
         phone: true,
+        avatar: true,
         role: true,
         accountStatus: true,
         candidateId: true,
@@ -705,7 +709,13 @@ export class AuthService {
 
   async updateProfile(
     userId: string,
-    input: { firstName?: string; lastName?: string; phone?: string | null; company?: string | null }
+    input: {
+      firstName?: string;
+      lastName?: string;
+      phone?: string | null;
+      company?: string | null;
+      avatar?: string | null;
+    }
   ) {
     const existing = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -722,6 +732,7 @@ export class AuthService {
         ...(input.lastName !== undefined ? { lastName: input.lastName.trim() } : {}),
         ...(input.phone !== undefined ? { phone: input.phone?.trim() || null } : {}),
         ...(input.company !== undefined ? { company: input.company?.trim() || null } : {}),
+        ...(input.avatar !== undefined ? { avatar: input.avatar?.trim() || null } : {}),
       },
       select: {
         id: true,
@@ -729,6 +740,7 @@ export class AuthService {
         firstName: true,
         lastName: true,
         phone: true,
+        avatar: true,
         role: true,
         accountStatus: true,
         candidateId: true,
@@ -737,6 +749,30 @@ export class AuthService {
         createdAt: true,
       },
     });
+
+    const candidateSyncData: Record<string, any> = {};
+    if (input.firstName !== undefined && input.firstName.trim()) {
+      candidateSyncData.firstName = input.firstName.trim();
+    }
+    if (input.lastName !== undefined && input.lastName.trim()) {
+      candidateSyncData.lastName = input.lastName.trim();
+    }
+    if (input.phone !== undefined) {
+      candidateSyncData.phone = input.phone?.trim() || null;
+    }
+
+    if (
+      Object.keys(candidateSyncData).length > 0 &&
+      (existing.candidateId || existing.role === 'CANDIDATE') &&
+      typeof (this.prisma.candidate as any)?.updateMany === 'function'
+    ) {
+      await (this.prisma.candidate as any).updateMany({
+        where: existing.candidateId
+          ? { id: existing.candidateId }
+          : { email: existing.email },
+        data: candidateSyncData,
+      });
+    }
 
     return updated;
   }

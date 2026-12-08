@@ -370,6 +370,47 @@ export class JobController {
       });
     }
   }
+
+  async generateAiDraft(req: AuthRequest, res: Response) {
+    try {
+      const schema = z.object({
+        title: z.string().trim().min(2, 'Enter a job title of at least 2 characters to draft'),
+        department: z.string().trim().optional(),
+        level: z.string().trim().optional(),
+        workMode: z.enum(['REMOTE', 'HYBRID', 'ON_SITE']).optional(),
+        employmentType: z.enum(['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP']).optional(),
+        location: z.string().trim().optional(),
+        currency: z
+          .string()
+          .trim()
+          .transform((v) => v.toUpperCase())
+          .pipe(currencyEnum)
+          .optional(),
+        skills: z.array(z.string()).optional(),
+        currentMinSalary: z.number().nonnegative().nullable().optional(),
+        currentMaxSalary: z.number().nonnegative().nullable().optional(),
+      });
+
+      const payload = schema.parse(req.body || {});
+      const draft = await jobService.generateJobDraftAndSalaryBand(payload);
+
+      res.status(200).json({
+        success: true,
+        data: draft,
+      });
+    } catch (error: any) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          success: false,
+          error: error.errors[0]?.message || 'Validation error',
+        });
+      }
+      res.status(400).json({
+        success: false,
+        error: error.message || 'Failed to generate job draft & salary benchmark',
+      });
+    }
+  }
 }
 
 export default new JobController();

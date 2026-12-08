@@ -43,7 +43,7 @@ app.use(
   })
 );
 app.use(morgan('dev'));
-app.use(express.json());
+app.use(express.json({ limit: '512kb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 // Health check route

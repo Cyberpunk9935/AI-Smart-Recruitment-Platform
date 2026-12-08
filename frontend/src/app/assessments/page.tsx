@@ -43,6 +43,7 @@ interface AssessmentRecord {
     fullscreenExitCount?: number;
   } | null;
   voiceResponsesCount?: number;
+  codingResponsesCount?: number;
   candidate?: { id: string; firstName: string; lastName: string; email: string };
   job?: { id: string; title: string; department: string; level: string };
 }
@@ -376,6 +377,7 @@ function SkillAssessmentsContent() {
                       <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#0C1219] border border-white/10 text-[#D4D4D8]">
                         Cam:{item.proctoring.cameraGranted ? 'OK' : 'No'} · Mic:{item.proctoring.microphoneGranted ? 'OK' : 'No'} · Warnings:{(item.proctoring.tabSwitchCount ?? 0) + (item.proctoring.fullscreenExitCount ?? 0)}
                         {item.voiceResponsesCount ? ` · Voice:${item.voiceResponsesCount}` : ''}
+                        {item.codingResponsesCount ? ` · Sandbox:${item.codingResponsesCount}` : ''}
                       </span>
                     )}
                   </p>

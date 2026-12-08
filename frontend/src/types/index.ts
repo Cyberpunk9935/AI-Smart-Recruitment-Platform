@@ -14,6 +14,7 @@ export interface User {
   firstName: string;
   lastName: string;
   phone?: string | null;
+  avatar?: string | null;
   role: UserRole;
   accountStatus?: 'ACTIVE' | 'PENDING_APPROVAL' | 'REJECTED' | 'SUSPENDED' | string;
   requestedRole?: string | null;
@@ -860,6 +861,70 @@ export interface CareerRoleJobsData {
   availableWorkModes: string[];
   jobs: CareerRelatedJob[];
 }
+
+export interface CandidateAtsFitTip {
+  skill: string;
+  priority: 'HIGH' | 'MEDIUM';
+  tip: string;
+}
+
+export interface CandidateAtsFitResult {
+  job: {
+    id: string;
+    title: string;
+    company?: string | null;
+    department: string;
+    level: string;
+    experienceRequired?: string | null;
+    education?: string | null;
+  };
+  fitScore: number;
+  verdict: 'STRONG_FIT' | 'GOOD_FIT' | 'PARTIAL_FIT' | 'GAP_HEAVY';
+  verdictLabel: string;
+  matchedRequiredSkills: string[];
+  missingRequiredSkills: string[];
+  matchedPreferredSkills: string[];
+  missingPreferredSkills: string[];
+  experienceAlignment: {
+    candidateYears: number;
+    expectedYears: number;
+    expectedLabel: string;
+    status: 'EXCEEDS' | 'MEETS' | 'BELOW';
+    note: string;
+  };
+  educationAlignment: {
+    candidateEducation: string | null;
+    jobEducation: string | null;
+    matched: boolean;
+    note: string;
+  };
+  resumeStrengths: string[];
+  gapBridgingTips: CandidateAtsFitTip[];
+  suggestedSummaryBullet: string;
+  hasResumeText: boolean;
+  verifiedTier?: string | null;
+}
+
+export interface GeneratedJobDraftResult {
+  description: string;
+  responsibilities: string;
+  requirements: string[];
+  skills: string[];
+  preferredSkills: string[];
+  experienceRequired: string;
+  education: string;
+  eligibility: string;
+  recruitmentProcess: string;
+  salaryBand: {
+    currency: string;
+    salary_min: number;
+    salary_max: number;
+    midpoint: number;
+    currentStatus: 'UNSPECIFIED' | 'BELOW_MARKET' | 'COMPETITIVE' | 'ABOVE_MARKET';
+    recommendation: string;
+  };
+}
+
 
 
 

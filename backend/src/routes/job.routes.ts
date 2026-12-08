@@ -9,6 +9,9 @@ const router = Router();
 router.use(authMiddleware);
 
 // Job routes
+router.post('/ai-draft', requireRole('HR', 'RECRUITER', 'HIRING_MANAGER', 'ADMIN'), (req, res) =>
+  jobController.generateAiDraft(req, res)
+);
 router.post('/', requireRole('HR', 'RECRUITER', 'HIRING_MANAGER', 'ADMIN'), (req, res) =>
   jobController.createJob(req, res)
 );

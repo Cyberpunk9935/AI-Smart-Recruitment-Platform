@@ -19,13 +19,13 @@ export default function AppShell({ children }: AppShellProps) {
       <Sidebar />
       <div className="relative flex-1 flex flex-col min-w-0 h-screen overflow-hidden bg-transparent">
         <Navbar />
-        <div className="relative flex-1 min-h-0 overflow-hidden bg-transparent">
-          <main className="relative z-10 h-full overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-8 bg-transparent">
+        <div className="flex-1 min-h-0 overflow-hidden bg-transparent">
+          <main className="h-full overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-8 bg-transparent">
             <div className="max-w-[1480px] w-full mx-auto">
               <motion.div
                 key={pathname}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               >
                 {children}

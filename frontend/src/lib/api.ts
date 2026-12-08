@@ -34,6 +34,8 @@ import {
   OnboardingListResponse,
   OnboardingPlan,
   OnboardingTaskStatus,
+  CandidateAtsFitResult,
+  GeneratedJobDraftResult,
 } from '@/types';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
@@ -225,7 +227,7 @@ class ApiClient {
   }
 
   async getCurrentUser(): Promise<User> {
-    return this.request<User>('/auth/me');
+    return this.request<User>('/auth/me', { cache: 'no-store' });
   }
 
   // --- Candidate APIs ---
@@ -253,7 +255,7 @@ class ApiClient {
   }
 
   async getMyCandidateProfile(): Promise<Candidate> {
-    return this.request<Candidate>('/candidates/me');
+    return this.request<Candidate>('/candidates/me', { cache: 'no-store' });
   }
 
   async getMyCareerExplorer(params?: {
@@ -312,6 +314,13 @@ class ApiClient {
       method: 'PUT',
       body: JSON.stringify(data),
     });
+  }
+
+  async getMyAtsFitCheck(jobId: string): Promise<CandidateAtsFitResult> {
+    return this.request<CandidateAtsFitResult>(
+      `/candidates/me/ats-fit/${encodeURIComponent(jobId)}`,
+      { cache: 'no-store' }
+    );
   }
 
   async getMySkillStatus(): Promise<CandidateSkillStatus> {
@@ -484,6 +493,24 @@ class ApiClient {
   async deleteJob(id: string): Promise<{ message: string }> {
     return this.request<{ message: string }>(`/jobs/${id}`, {
       method: 'DELETE',
+    });
+  }
+
+  async generateJobAiDraft(payload: {
+    title: string;
+    department?: string;
+    level?: string;
+    workMode?: 'REMOTE' | 'HYBRID' | 'ON_SITE';
+    employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'INTERNSHIP';
+    location?: string;
+    currency?: string;
+    skills?: string[];
+    currentMinSalary?: number | null;
+    currentMaxSalary?: number | null;
+  }): Promise<GeneratedJobDraftResult> {
+    return this.request<GeneratedJobDraftResult>('/jobs/ai-draft', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
   }
 
@@ -987,6 +1014,7 @@ class ApiClient {
     lastName?: string;
     phone?: string | null;
     company?: string | null;
+    avatar?: string | null;
   }): Promise<User> {
     return this.request<User>('/auth/me', {
       method: 'PUT',
