@@ -2,7 +2,6 @@
 
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
 import { motion, useScroll, useSpring, useTransform } from 'motion/react';
 import {
   ArrowRight,
@@ -23,18 +22,10 @@ import { useAuth } from '@/context/AuthContext';
 import { getDashboardRouteForRole } from '@/components/auth/authUtils';
 import SculpturalCoilCanvas from './SculpturalCoilCanvas';
 
-const displaySerif = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  style: ['normal', 'italic'],
-  variable: '--font-editorial-serif',
-});
-
-const uiSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-editorial-sans',
-});
+const EDITORIAL_SERIF_FONT =
+  "'Cormorant Garamond', 'Playfair Display', 'Palatino Linotype', 'Book Antiqua', Georgia, serif";
+const EDITORIAL_SANS_FONT =
+  "'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
 const CAPABILITY_CARDS = [
   {
@@ -190,8 +181,14 @@ export default function ScrollLandingPage() {
   return (
     <div
       ref={containerRef}
-      className={`${displaySerif.variable} ${uiSans.variable} relative min-h-screen bg-[#050507] text-[#F4F4F6] overflow-x-clip selection:bg-white/25 selection:text-white`}
-      style={{ fontFamily: 'var(--font-editorial-sans), system-ui, sans-serif' }}
+      className="relative min-h-screen bg-[#050507] text-[#F4F4F6] overflow-x-clip selection:bg-white/25 selection:text-white"
+      style={
+        {
+          fontFamily: EDITORIAL_SANS_FONT,
+          '--font-editorial-serif': EDITORIAL_SERIF_FONT,
+          '--font-editorial-sans': EDITORIAL_SANS_FONT,
+        } as React.CSSProperties
+      }
     >
       {/* Fixed 3D Scroll-Driven Sculptural Kinetic Backdrop */}
       <SculpturalCoilCanvas scrollProgress={smoothProgress} />

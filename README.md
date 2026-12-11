@@ -2,41 +2,77 @@
 
 An end-to-end, role-based enterprise recruitment and HR automation platform built with **Next.js 14**, **TypeScript**, **Tailwind CSS**, **Motion**, **Express**, **Prisma ORM**, and **Socket.IO**.
 
-It streamlines the complete hiring lifecycle—from public job discovery, resume OCR/NLP parsing, AI multi-factor candidate screening, proctored AI skill assessments (MCQs + voice answers), and Kanban pipeline orchestration to interviewer-only rubric evaluations, offer generation with digital e-signatures, and automated new-hire onboarding.
+It streamlines the complete hiring lifecycle—from the scroll-animated editorial landing page, public job discovery, resume OCR/NLP parsing, candidate ATS Fit Checks, AI multi-factor screening, and proctored skill assessments (MCQs + voice answers + live coding & system design sandboxes) to Kanban pipeline orchestration, AI interview playbooks, interviewer-only rubric evaluations, offer generation with digital e-signatures, and automated new-hire onboarding.
 
 ---
 
-## Dashboard & Portal Screenshots
+## Landing Page & Scroll Experience
 
-### 1. Multi-Role Sign-In & Portal Switcher
+### Editorial Hero (`/` — Scroll-Driven 3D Sculptural Coil)
+![Landing Page Hero](docs/screenshots/00-landing-hero.png)
+
+### Platform Overview & End-to-End Lifecycle
+![Landing Page Platform Overview](docs/screenshots/00b-landing-platform.png)
+
+### Capabilities Staggered Parallax Grid
+![Landing Page Capabilities Grid](docs/screenshots/00c-landing-capabilities.png)
+
+---
+
+## Authentication & Public Portal
+
+### 1. Multi-Role Sign-In & Portal Switcher (`/login`)
 ![Login & Role Selector Portal](docs/screenshots/01-login-portal.png)
 
-### 2. Public Careers Portal
+### 2. Public Careers Portal (`/careers`)
 ![Public Careers Portal](docs/screenshots/02-careers-portal.png)
 
-### 3. Recruiter Overview Dashboard
-![Recruiter Dashboard](docs/screenshots/03-recruiter-dashboard.png)
+---
 
-### 4. Hiring Pipeline & Selection (Kanban Board)
-![Hiring Pipeline Kanban](docs/screenshots/04-pipeline-kanban.png)
+## Role Workspaces (with Hexagon Video Sidebar & Profile Avatars)
 
-### 5. AI Resume Screening & Multi-Factor Match Engine
-![AI Screening Engine](docs/screenshots/05-ai-screening.png)
+### 3. Candidate Dashboard (`/dashboard/candidate`)
+![Candidate Dashboard](docs/screenshots/03-candidate-dashboard.png)
 
-### 6. Pre-Interview Skill Assessments & Qualification Gates
-![Pre-Interview Skill Assessments](docs/screenshots/06-skill-assessments.png)
+### 4. Recruiter Dashboard (`/dashboard/recruiter`)
+![Recruiter Dashboard](docs/screenshots/04-recruiter-dashboard.png)
 
-### 7. Executive Recruitment & Pipeline Analytics
-![Recruitment Analytics Dashboard](docs/screenshots/07-analytics-dashboard.png)
+### 5. HR Operations Dashboard (`/dashboard/hr`)
+![HR Dashboard](docs/screenshots/05-hr-dashboard.png)
 
-### 8. Candidate Pool & Tier Badges
-![Candidate Pool Management](docs/screenshots/08-candidate-management.png)
+### 6. Interviewer Evaluation Console (`/dashboard/interviewer`)
+![Interviewer Dashboard](docs/screenshots/06-interviewer-dashboard.png)
 
-### 9. Interview Lifecycle, Playbooks & Offer Gating
-![Interview Lifecycle Console](docs/screenshots/09-interviews-console.png)
+### 7. Administrator & Audit Console (`/dashboard/admin`)
+![Admin Dashboard](docs/screenshots/07-admin-dashboard.png)
 
-### 10. Onboarding & IT Provisioning Workspace
-![Onboarding Provisioning Console](docs/screenshots/10-onboarding-workspace.png)
+---
+
+## Highlighted Features
+
+### 8. Interactive Career Explorer (`/candidate/career-explorer`)
+![Career Explorer](docs/screenshots/08-career-explorer.png)
+
+### 9. Candidate ATS Fit Check & Resume Gap Coach (`/candidate/jobs`)
+![ATS Fit Check & Resume Coach](docs/screenshots/09-ats-fit-check.png)
+
+### 10. AI Interview Question Playbook & Live Scorecard (`/screening`)
+![AI Interview Question Playbook](docs/screenshots/10-ai-playbook-modal.png)
+
+### 11. Hiring Pipeline & Selection Kanban (`/pipeline`)
+![Hiring Pipeline Kanban](docs/screenshots/11-pipeline-kanban.png)
+
+### 12. Pre-Interview Skill Assessments & Qualification Gates (`/assessments`)
+![Pre-Interview Skill Assessments](docs/screenshots/12-skill-assessments.png)
+
+### 13. AI Job Description Generator & Market Salary Band Checker (`/jobs`)
+![AI Job Description Generator & Salary Band Checker](docs/screenshots/13-ai-job-draft.png)
+
+### 14. Executive Recruitment & Pipeline Analytics (`/analytics`)
+![Recruitment Analytics Dashboard](docs/screenshots/14-analytics-dashboard.png)
+
+### 15. Onboarding & IT Provisioning Workspace (`/hr/onboarding`)
+![Onboarding Provisioning Console](docs/screenshots/15-onboarding-workspace.png)
 
 ---
 
@@ -48,25 +84,29 @@ It streamlines the complete hiring lifecycle—from public job discovery, resume
 - **Interactive Career Explorer (`/candidate/career-explorer` & Dashboard Widget):**
   - Ranks career paths using transparent skill-overlap scoring (`coreSkills` weighted higher than `preferredSkills`) with alias normalization (`JS` → `JavaScript`, `py` → `Python`, etc.), experience-level guidance, matching skills vs. skill gaps (`Why this role?`), and separate job-level requirements.
   - Two-pane interactive visual dashboard on `/candidate/career-explorer` featuring a clickable & keyboard-navigable **Skill Match Horizontal Bar Chart** (`0–100%` scale, top 5 + searchable `All career paths` selector) and a Recharts **Open Jobs by Employment Type Donut Chart** (`Full-time`, `Part-time`, `Contract`, `Internship`, plus custom types) with one-click filtering, pre-pagination counts, and URL query preservation (`returnTo`).
+- **Candidate ATS Fit Check & Resume Gap Coach (`/candidate/jobs`, `GET /api/candidates/me/ats-fit/:jobId`):** Compares normalized candidate skills, resume text, bio, education, verified skill tier, and experience years against any open posting before applying—surfacing an ATS fit score (`0–99%`), matched/missing skills, gap-bridging recommendations, and a copyable tailored resume summary bullet.
 - **Public Careers Portal (`/careers`):** Open job listings with department, work mode, experience level, and keyword filters plus Quick Apply resume upload.
 - **Self-Service Onboarding & Offer Portal (`/offers/[token]`, `/candidate/offers`):** Formal offer review, canvas digital signature acceptance, and theme-aware onboarding document upload.
 
-### Workspace Shell, Navigation & Visual Craft
-- **Persistent Shared Video & Frosted Glassmorphism (`VideoBackground` + `BackgroundContext`):** Single root-mounted decorative background loop (`object-fit: cover`, `pointer-events-none`) persisting seamlessly across client navigation behind frosted outer glass cards (`.glass-welcome` / `.glass-panel`) and opaque chrome surfaces (`Sidebar`, `Navbar`). Automatically holds still on the extracted poster during active assessments (`/assessment/[token]` and `/candidate/skill-test`) and honors `prefers-reduced-motion`, while excluding `/login` and `/register` so authentication retains its original split-screen experience (streamlined without optional phone input on sign-in).
-- **Dark & Light Theme Persistence (`ThemeContext`) & Global Play/Pause:** Defaults to Dark mode (`recruitai_theme` persisted in `localStorage`) with a warm-white Light mode overlay and header-mounted controls (`VideoBackgroundToggle` persisted via `recruitai_bg_paused`).
+### Workspace Shell, Landing Page & Visual Craft
+- **Editorial Monochrome Scroll-Animation Landing Page (`/`):** Scroll-choreographed landing experience (`ScrollLandingPage` + `SculpturalCoilCanvas`) pairing `Cormorant Garamond` serif display typography with a real-time 3D ribbed metallic coil/vortex backdrop reacting smoothly to `scrollYProgress`.
+- **Hexagon Video Sidebar & Shared Backdrop (`SidebarVideoBackground` + `VideoBackground` + `BackgroundContext`):** Anchored hexagon video background inside the shared `Sidebar` (and mobile drawer) with theme-calibrated Dark charcoal and Light readable tints, paired with the root workspace video backdrop behind frosted glass cards (`.glass-welcome` / `.glass-panel`). Automatically holds still on posters during active assessments and honors `prefers-reduced-motion` while keeping `/login` and `/register` excluded.
+- **Profile Pictures Across All Roles & Two-Way Profile Sync (`UserAvatar` + `ProfileAvatarUploader`):** Supports cropped `256x256` raster avatar uploads (`PNG`, `JPEG`, `WEBP`, `GIF`) for all 6 roles across `Sidebar`, `Navbar`, `/settings`, `/candidate/profile`, `/candidate/settings`, and Admin User Management, alongside automatic two-way `User` <-> `Candidate` name/phone synchronization.
+- **Dark & Light Theme Persistence (`ThemeContext`) & Global Play/Pause:** Defaults to Dark mode (`recruitai_theme` persisted in `localStorage`) with header-mounted playback and theme controls (`VideoBackgroundToggle` persisted via `recruitai_bg_paused`).
 - **Global Command Palette (`Ctrl+K`) & Live Socket.IO Sync:** Role-scoped quick navigation plus live debounced lookup across open jobs and candidates (`CommandPalette.tsx`), alongside Socket.IO (`metrics-update`) listeners refreshing notifications and dashboard counts in real time.
 
 ### Proctored Pre-Interview Skill Assessments (`/assessments` & `/assessment/[token]`)
 - **Email Assessment Keys:** Recruiters and HR dispatch role-specific assessments via email containing an assessment access key.
-- **AI Job-Role Question Generation:** Dynamically builds 18–20 MCQs per candidate tailored to the target job requisition's skills so candidates do not receive identical question sets.
+- **AI Job-Role Question Generation + Live Coding & System Design Sandbox (`CodingSandboxRunner`):** Dynamically builds 18–20 tailored MCQs, 2 voice-only probes, 1 live JavaScript coding challenge (executed client-side inside an isolated `Blob` Web Worker with a `1500ms` watchdog timeout and per-case diff output), and 1 System Design architecture blueprint challenge graded safely on the server.
 - **Voice-Only Questions & Live Waveform:** Supports voice-only prompts with typing disabled, Web Audio API (`AnalyserNode`) live spectrum bars, and speech transcription.
 - **Mandatory Proctoring & Tab-Lock:** Requires Camera and Microphone permissions plus locked Fullscreen mode with violation tracking (`MAX_WARNINGS` auto-submission).
 - **Qualification Gate (≥ 60%):** Candidates scoring at least **60%** on a completed job assessment become eligible for interview scheduling (`ScheduleFromAssessmentModal`), locking candidate and job role while assigning an Interviewer.
 
-### AI Screening, Playbooks & Evaluation Governance
+### AI Screening, JD Drafting, Playbooks & Evaluation Governance
+- **AI Job Description Generator & Market Salary Band Checker (`/jobs`, `/hr/requisitions`, `POST /api/jobs/ai-draft`):** Generates role-tailored descriptions, responsibilities, requirements, and skills while evaluating entered compensation against currency- and seniority-adjusted market bands (`BELOW_MARKET`, `COMPETITIVE`, `ABOVE_MARKET`) with one-click band application.
 - **Multi-Factor Screening & Comparison (`/screening`):** Scores candidate alignment across **Skill Match (50%)**, **Experience Alignment (30%)**, and **Keyword Relevance (20%)**, alongside a side-by-side multi-candidate comparison matrix (`CandidateComparisonModal`).
 - **Resume Parsing & OCR:** Extracts candidate details and skills from PDF (with OCR fallback via `tesseract.js`), DOCX (`mammoth`), TXT, and image resumes.
-- **Interviewer Playbooks (`/screening` & `InterviewPlaybookModal`):** Interviewers receive scoped access to assigned candidates for resume screening, comparison, and AI-generated interview guides with expandable 1–5 scoring rubrics.
+- **Full-Viewport Portaled Interview Playbooks (`/screening` & `InterviewPlaybookModal`):** Interviewers and recruiters open role-tailored interview guides with expandable 1–5 scoring rubrics via a clean `document.body` portal centered above all navigation chrome.
 - **Strict Interviewer-Only Evaluation & Offer Gating (`/interviews`):** Only `INTERVIEWER` accounts assigned to a session can submit evaluation scores; HR, Recruiters, Hiring Managers, and Admins are blocked (`403`) from scoring interviews, and offer generation/extension requires an evaluated interview score.
 
 ### Recruitment Pipeline, Analytics & Administration
@@ -140,9 +180,9 @@ AI Smart Recruitment/
 | Mount Path | Purpose |
 | :--- | :--- |
 | `GET /api/health` | Service health check |
-| `/api/auth` | Registration, email verification codes, login, logout, current user, password reset |
-| `/api/candidates` | Candidate directory (scoped for interviewers), profile updates, resume parsing/upload, skill lock & retake requests, Career Explorer (`/me/career-explorer`) |
-| `/api/jobs` | Job requisition CRUD, status transitions, search |
+| `/api/auth` | Registration, email verification codes, login, logout, current user, profile/avatar updates, password reset |
+| `/api/candidates` | Candidate directory (scoped for interviewers), profile updates, resume parsing/upload, skill lock & retake requests, Career Explorer (`/me/career-explorer`), ATS Fit Check (`/me/ats-fit/:jobId`) |
+| `/api/jobs` | Job requisition CRUD, AI JD & market salary band drafting (`/ai-draft`), status transitions, search |
 | `/api/applications` | Job applications, pipeline stage updates, pre-interview eligibility mapping |
 | `/api/assessments` | Candidate self skill test, AI job-role pre-interview assessment dispatch, key lookup, proctored submission |
 | `/api/screening` | Single-candidate screening, batch screening, multi-candidate comparison matrix (with interviewer candidate isolation) |
