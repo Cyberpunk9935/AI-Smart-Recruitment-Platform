@@ -88,6 +88,7 @@ export default function VideoBackground({
 }: VideoBackgroundProps) {
   const pathname = usePathname() || '';
   const isExcludedAuthRoute =
+    pathname === '/' ||
     pathname === '/login' ||
     pathname === '/register' ||
     pathname.startsWith('/login/') ||
